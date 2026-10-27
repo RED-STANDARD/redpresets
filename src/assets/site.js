@@ -4,10 +4,12 @@ const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 // mobile nav
 const toggle = document.querySelector('.nav-toggle');
 const nav = document.getElementById('site-nav');
-if (toggle && nav) toggle.addEventListener('click', () => {
-  const open = nav.classList.toggle('open');
-  toggle.setAttribute('aria-expanded', String(open));
-});
+if (toggle && nav) {
+  const setOpen = open => { nav.classList.toggle('open', open); toggle.setAttribute('aria-expanded', String(open)); };
+  toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) { setOpen(false); toggle.focus(); } });
+  nav.addEventListener('click', e => { if (e.target.closest('a')) setOpen(false); });
+}
 
 // copy buttons (also used for code blocks the lock-down tool renders later)
 document.addEventListener('click', async e => {
@@ -16,7 +18,7 @@ document.addEventListener('click', async e => {
   const code = btn.parentElement.querySelector('pre');
   try {
     await navigator.clipboard.writeText(code.innerText);
-    btn.textContent = 'Copied ✓'; btn.classList.add('done');
+    btn.textContent = 'Copied'; btn.classList.add('done');
   } catch { btn.textContent = 'Select & copy'; }
   setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600);
 });
@@ -36,8 +38,9 @@ function initTabs(root = document) {
     list.forEach((t, i) => {
       t.addEventListener('click', () => select(t));
       t.addEventListener('keydown', e => {
-        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-        if (d) { const n = list[(i + d + list.length) % list.length]; select(n); n.focus(); e.preventDefault(); }
+        const n = e.key === 'ArrowRight' ? list[(i + 1) % list.length] : e.key === 'ArrowLeft' ? list[(i - 1 + list.length) % list.length]
+          : e.key === 'Home' ? list[0] : e.key === 'End' ? list[list.length - 1] : null;
+        if (n) { select(n); n.focus(); e.preventDefault(); }
       });
     });
   }

@@ -87,16 +87,22 @@ test('Codex TOML output is well-formed', () => {
   assert.match(t, /\[mcp_servers\.aws\.env\]\nAWS_PROFILE = "prod-admin"\nREAD_OPERATIONS_ONLY = "true"/);
   assert.match(t, /\[mcp_servers\.cloudflare-workers\]/);
   // ${VAR} placeholders are forwarded, not written literally
-  assert.match(t, /\[mcp_servers\.grafana\]\ncommand = "docker"\nargs = .*\n# export GRAFANA_SERVICE_ACCOUNT_TOKEN .*\nenv_vars = \["GRAFANA_SERVICE_ACCOUNT_TOKEN"\]/);
+  assert.match(t, /\[mcp_servers\.grafana\]\n# export GRAFANA_SERVICE_ACCOUNT_TOKEN .*\ncommand = "docker"\nargs = .*\nenv_vars = \["GRAFANA_SERVICE_ACCOUNT_TOKEN"\]/);
   assert.ok(!t.includes('"${GRAFANA_TOKEN}"'));
   assert.match(t, /\[mcp_servers\.grafana\.env\]\nGRAFANA_URL = "http:\/\/localhost:3000"\n\n/);
   // removed credentials stay removed
   assert.ok(!/TFE_TOKEN/.test(t.split('[mcp_servers.terraform]')[1].split('[mcp_servers.aws]')[0]));
-  // every server table sets the approval mode before any sub-table
+  // every server table sets the approval mode before any sub-table:
+  // "writes" for servers we locked, "prompt" (ask every time) for the rest
+  const status = Object.fromEntries(r.results.map(x => [x.name, x.status]));
   for (const block of t.split(/\n(?=\[mcp_servers\.[^.\]]+\]\n)/).filter(b => b.startsWith('[mcp_servers'))) {
+    const name = block.match(/^\[mcp_servers\.([^\]]+)\]/)[1];
     const head = block.split(/\n\n\[/)[0];
-    assert.match(head, /default_tools_approval_mode = "writes"/);
+    const want = ['locked', 'already', 'readonly'].includes(status[name]) ? 'writes' : 'prompt';
+    assert.match(head, new RegExp(`default_tools_approval_mode = "${want}"`), name);
   }
+  // deprecated servers are switched off in Codex
+  assert.match(t.split('[mcp_servers.circleci]')[1].split('\n\n')[0], /enabled = false/);
 });
 
 test('bad input gives friendly errors', () => {

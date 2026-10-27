@@ -39,7 +39,8 @@
   "lockdown": {
     "priority": 40,
     "match": [
-      "holmes"
+      "holmesgpt",
+      "(^|[\\s/\\\\])holmes(\\.exe)?(\\s|$)"
     ],
     "actions": []
   },

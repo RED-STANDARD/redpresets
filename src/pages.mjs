@@ -1,5 +1,5 @@
 import { esc, md, plain, join, ext, fmtDate, num } from './html.mjs';
-import { CLASS, FLAG, classBadge, flagChips, statusBadge, unverified, classPath, toolTable, toolCard, sourcesList, codeBlock, tabs, newsletterForm } from './components.mjs';
+import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, classPath, toolTable, toolCard, sourcesList, codeBlock, tabs, newsletterForm } from './components.mjs';
 
 const isDead = t => t.status === 'deprecated' || t.status === 'archived';
 const crumbs = (site, items) => ({
@@ -10,8 +10,8 @@ const crumbNav = items => `<nav class="crumbs" aria-label="Breadcrumb">${items.m
 
 const LAYER_LABEL = { credential: 'Credential layer', 'server-flag': 'Server flag layer', environment: 'Environment separation', 'agent-rules': 'Agent rules layer' };
 const INC_STATUS = {
-  'confirmed-by-operator': ['Confirmed by the affected team', 'ok'],
-  'confirmed-by-vendor': ['Confirmed by the vendor', 'ok'],
+  'confirmed-by-operator': ['Confirmed by the affected team', 'fact'],
+  'confirmed-by-vendor': ['Confirmed by the vendor', 'fact'],
   disputed: ['Disputed', 'warn'],
   advisory: ['Security advisory', 'info']
 };
@@ -22,17 +22,29 @@ export function home(d) {
   const live = tools.filter(t => !isDead(t));
   const withPreset = live.filter(t => t.labels.preset_class === 'read').length;
   const noRo = live.filter(t => !t.labels.preset_class).length;
+  const gf = tools.find(t => t.slug === 'mcp-grafana');
   const body = `
 <section class="hero">
-  <div class="wrap">
-    <p class="eyebrow"><span class="dot"></span> ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
-    <h1>Let your AI agent look at prod.<br><span class="green">Not change it.</span></h1>
+  <div class="wrap hero-grid">
+  <div>
+    <p class="eyebrow">${icon('lock')} ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
+    <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
     <p class="lead">Read-only MCP setups for Kubernetes, Terraform, cloud, observability and CI — for Claude Code, Codex and Cursor. Every server is labeled <strong>read</strong>, <strong>write</strong> or <strong>destructive</strong>, with the exact flag that makes it read-only.</p>
     <div class="cta-row">
-      <a class="btn" href="/lockdown/">Lock down my mcp.json</a>
+      <a class="btn" href="/lockdown/">${icon('lock')}Lock down my mcp.json</a>
       <a class="btn ghost" href="#tools">Browse ${live.length} tools</a>
     </div>
-    <p class="small muted">All labels and presets are provisional until we test them in a sandbox. <a href="/how-we-label/">How we label</a>.</p>
+    <p class="small note">All labels and presets are provisional until we test them in a sandbox. <a href="/how-we-label/">How we label</a>.</p>
+  </div>
+  <figure class="hero-demo">
+    <div class="demo-head"><span class="demo-file">.mcp.json · grafana</span><span class="demo-path">${classBadge(gf?.labels.default_class || 'write', { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}</span></div>
+<pre><code>"args": [
+  "run", "--rm", "-i", "-e", …,
+  "grafana/mcp-grafana",
+  "-t", "stdio",
+<ins><span class="sr">Added: </span>  "--disable-write"</ins>]</code></pre>
+    <figcaption><a href="/tools/mcp-grafana/">See the Grafana preset</a> for Claude Code, Codex and Cursor.</figcaption>
+  </figure>
   </div>
 </section>
 
@@ -41,7 +53,7 @@ export function home(d) {
   <ol class="layer-list">
     <li><span class="n">1</span><div><strong>Credential.</strong> Give the agent a read-only role or token (Kubernetes <code>view</code>, AWS ViewOnlyAccess, a read-only PAT). This is the only layer that holds if everything else fails.</div></li>
     <li><span class="n">2</span><div><strong>Server flag.</strong> Turn on the server's read-only mode, like <code>--read-only</code> or <code>--disable-write</code>. Our presets do this.</div></li>
-    <li><span class="n">3</span><div><strong>Agent rules.</strong> Deny or prompt for write tools in Claude Code, Codex or Cursor. Helpful, but the vendors say themselves it's not a security boundary.</div></li>
+    <li><span class="n">3</span><div><strong>Agent rules.</strong> Deny or prompt for write tools in Claude Code, Codex or Cursor. Helpful, but not a boundary: Cursor's own docs call its allowlist "not a security boundary", and a prompt only helps if someone reads it.</div></li>
   </ol>
 </section>
 
@@ -65,7 +77,7 @@ export function home(d) {
     <input id="q" type="search" placeholder="Search: grafana, terraform, argo…" data-filter-input autocomplete="off">
     <div class="seg" role="group" aria-label="Filter by preset">
       <button type="button" class="on" data-filter="all" aria-pressed="true">All</button>
-      <button type="button" data-filter="read" aria-pressed="false">✓ Read-only preset</button>
+      <button type="button" data-filter="read" aria-pressed="false">${icon('lock')}Read-only preset</button>
       <button type="button" data-filter="none" aria-pressed="false">No read-only mode</button>
     </div>
   </div>
@@ -124,7 +136,7 @@ export function toolPage(d, t, preset) {
     ${tabs('preset', [
       { label: 'Claude Code', html: codeBlock(preset.claude, { file: '.mcp.json', lang: 'json' }) + (preset.claudeSettings ? codeBlock(preset.claudeSettings, { file: '.claude/settings.json', lang: 'json' }) : `<p class="small muted">Optional third layer: add <code>"deny": ["mcp__${esc(preset.key)}__&lt;write tool&gt;"]</code> under <code>permissions</code> in <code>.claude/settings.json</code>.</p>`) + extra },
       { label: 'Codex', html: codeBlock(preset.codex, { file: '~/.codex/config.toml', lang: 'toml' }) + `<p class="small muted"><code>default_tools_approval_mode = "${preset.locked ? 'writes' : 'prompt'}"</code> ${preset.locked ? 'asks before any tool the server does not mark read-only.' : 'asks before every tool call.'}</p>` + extra },
-      { label: 'Cursor', html: codeBlock(preset.cursor, { file: '.cursor/mcp.json', lang: 'json' }) + `<p class="small muted">Don't add write tools to <code>mcpAllowlist</code> in <code>.cursor/permissions.json</code> — leave them on approval. Cursor's docs say the allowlist is not a security boundary.</p>` + extra }
+      { label: 'Cursor', html: codeBlock(preset.cursor, { file: '.cursor/mcp.json', lang: 'json' }) + `<p class="small muted">Don't add write tools to <code>mcpAllowlist</code> in <code>.cursor/permissions.json</code> — leave them on approval. ${ext('https://cursor.com/docs/reference/permissions', "Cursor's docs")} say the allowlist is not a security boundary.</p>` + extra }
     ])}`;
   }
 
@@ -208,7 +220,7 @@ export function categoryPage(d, c) {
 <div class="wrap">
   ${crumbNav([['Home', '/'], [c.name, `/category/${c.slug}/`]])}
   <header class="page-head"><h1>${esc(c.name)} MCP servers</h1><p class="lead">${esc(c.blurb)}</p>
-  <div class="callout ok"><strong>Credential first:</strong> ${md(c.credential)}</div></header>
+  <div class="callout note"><strong>Credential first:</strong> ${md(c.credential)}</div></header>
   ${toolTable(list, categories, 'cat-tools')}
   ${dead.length ? `<h2>Deprecated in this category</h2><ul>${join(dead, t => `<li><a href="/tools/${t.slug}/">${esc(t.name)}</a> — ${t.status}</li>`)}</ul>` : ''}
 </div>`;
@@ -257,11 +269,11 @@ export function incidentsPage(d) {
     const [sl, sc] = INC_STATUS[i.status];
     const relTools = i.related_tools.map(s => tools.find(t => t.slug === s)).filter(Boolean);
     return `<article class="card incident" id="${i.slug}">
-    <div class="inc-meta"><span class="badge ${sc} sm">${sl}</span><span class="muted small">${esc(i.date_label)} · ${esc(i.who)} · ${esc(i.agent)}</span></div>
+    <div class="inc-meta"><span class="badge ${sc} sm">${icon(sc === 'warn' ? 'q' : sc === 'info' ? 'info' : 'check')}${sl}</span><span class="muted small">${esc(i.date_label)} · ${esc(i.who)} · ${esc(i.agent)}</span></div>
     <h2><a href="#${i.slug}">${esc(i.title)}</a></h2>
     <p>${esc(i.what)}</p>
     ${i.operator_fixes.length ? `<p class="small"><strong>Fixes reported:</strong> ${esc(i.operator_fixes.join('; '))}.</p>` : ''}
-    <div class="callout ok"><strong>${esc(LAYER_LABEL[i.layer] || i.layer)}:</strong> ${esc(i.lesson)}</div>
+    <div class="callout note"><strong>${esc(LAYER_LABEL[i.layer] || i.layer)}:</strong> ${esc(i.lesson)}</div>
     ${relTools.length ? `<p class="small"><strong>Related presets:</strong> ${relTools.map(t => `<a href="/tools/${t.slug}/">${esc(t.name)}</a>`).join(', ')}</p>` : ''}
     <h3 class="small-h">Sources</h3>${sourcesList(i.sources)}
   </article>`;
@@ -289,15 +301,24 @@ export function methodPage(d) {
   <h2>Verification status</h2>
   <dl class="defs">
     <div><dt>${unverified()}</dt><dd>We read the vendor's docs or source and wrote the preset from them. We have not run it. <strong>Every preset on the site is in this state today.</strong></dd></div>
-    <div><dt><span class="badge read sm">✓ Sandbox-tested</span></dt><dd>Planned. We run the preset against a throwaway cluster/account, call each write tool directly (not just check the tool list), and publish the log with the server version and date.</dd></div>
+    <div><dt><span class="badge fact sm">${icon('check')}Sandbox-tested</span></dt><dd>Planned. We run the preset against a throwaway cluster/account, call each write tool directly (not just check the tool list), and publish the log with the server version and date.</dd></div>
   </dl>
   <p>Why call tools directly? Because in <a href="/incidents/#cve-2026-46519-k8s-readonly-bypass">CVE-2026-46519</a> a read-only mode hid write tools from the list but still let clients call them.</p>
   <h2>The three layers</h2>
   <ol>
     <li><strong>Credential</strong> — read-only RBAC, IAM role or token scope. The only layer that's a real boundary.</li>
     <li><strong>Server flag</strong> — the server's own read-only mode. Our presets set this.</li>
-    <li><strong>Agent rules</strong> — Claude Code <code>permissions.deny</code> (<code>mcp__server__tool</code>), Codex <code>default_tools_approval_mode</code> and <code>disabled_tools</code>, Cursor <code>permissions.json</code>. Useful, but Cursor's docs call its allowlist "not a security boundary". MCP's <code>readOnlyHint</code> is a hint, not enforcement.</li>
+    <li><strong>Agent rules</strong> — Claude Code <code>permissions.deny</code> (<code>mcp__server__tool</code>), Codex <code>default_tools_approval_mode</code> and <code>disabled_tools</code>, Cursor <code>mcpAllowlist</code> in <code>permissions.json</code>. Useful, but Cursor's docs call allowlists "not a security boundary". MCP's <code>readOnlyHint</code> is a hint, not enforcement.</li>
   </ol>
+  <h2 id="client-formats">Client formats we follow</h2>
+  <p>Each preset is written in the format the client documents. These are the pages we checked (${fmtDate(site.data_checked)}):</p>
+  <ul class="sources">
+    <li>${ext('https://code.claude.com/docs/en/mcp', 'Claude Code: MCP')} <span class="muted small">— <code>.mcp.json</code>; remote servers need <code>"type": "http"</code>; <code>\${VAR}</code> and <code>\${VAR:-default}</code> expansion</span></li>
+    <li>${ext('https://code.claude.com/docs/en/permissions', 'Claude Code: permissions')} <span class="muted small">— <code>mcp__server</code> and <code>mcp__server__tool</code> rules in <code>.claude/settings.json</code></span></li>
+    <li>${ext('https://developers.openai.com/codex/mcp', 'Codex: MCP')} <span class="muted small">— <code>[mcp_servers.name]</code> in <code>~/.codex/config.toml</code>, <code>env_http_headers</code>, <code>bearer_token_env_var</code>, <code>default_tools_approval_mode</code></span></li>
+    <li>${ext('https://cursor.com/docs/mcp', 'Cursor: MCP')} <span class="muted small">— <code>.cursor/mcp.json</code>; <code>\${env:NAME}</code> interpolation</span></li>
+    <li>${ext('https://cursor.com/docs/reference/permissions', 'Cursor: permissions.json')} <span class="muted small">— <code>mcpAllowlist</code>; "Not a security boundary"</span></li>
+  </ul>
   <h2>Sources and dates</h2>
   <p>Every claim links the page we read and the date we read it. GitHub stats come from the GitHub API and are refreshed by a script that flags changes (stars, releases, archived, renamed, license). If a repo hasn't been pushed in 180 days we mark it stale.</p>
   <h2>What we don't do</h2>
@@ -306,7 +327,7 @@ export function methodPage(d) {
     <li>We don't invent incidents. If a story is disputed, we say so and link both sides.</li>
   </ul>
 </div>`;
-  return { path: '/how-we-label/', title: 'How we label MCP servers', description: 'What read, write and destructive mean on REDPresets.dev, how presets are verified, and the three layers of read-only access for AI agents.', body, jsonld: [crumbs(site, [['Home', '/'], ['How we label', '/how-we-label/']])] };
+  return { path: '/how-we-label/', title: 'How we label MCP servers', description: 'What read, write and destructive mean on RED Presets, how presets are verified, and the three layers of read-only access for AI agents.', body, jsonld: [crumbs(site, [['Home', '/'], ['How we label', '/how-we-label/']])] };
 }
 
 // ---------------- About ----------------
@@ -317,7 +338,7 @@ export function aboutPage(d) {
   ${crumbNav([['Home', '/'], ['About', '/about/']])}
   <h1>About &amp; disclaimer</h1>
   <p class="lead">${esc(site.name)} is a directory of MCP servers for DevOps and SRE work, with read-only presets for Claude Code, Codex and Cursor. It's a RED product.</p>
-  <p>The name is about the company, not red-teaming: this site is about keeping agents <span class="green">read-only ✓</span>.</p>
+  <p>The name comes from the company, not from red-teaming. The job here is the opposite of attacking: letting agents look at production without being able to change it.</p>
   <h2 id="disclaimer">Disclaimer</h2>
   <ul>
     <li><strong>Not legal, security or compliance advice.</strong> This site is general information. Check your own setup and your vendor's current docs before you rely on any preset.</li>
@@ -330,7 +351,7 @@ export function aboutPage(d) {
   <h2>Privacy</h2>
   <p>The <a href="/lockdown/">lock-down tool</a> runs entirely in your browser; your config is not uploaded. The site loads no third-party scripts. The newsletter form is not connected yet.</p>
 </div>`;
-  return { path: '/about/', title: 'About & disclaimer', description: 'About REDPresets.dev, plus disclaimer (not legal advice), affiliate disclosure and privacy.', body, jsonld: [crumbs(site, [['Home', '/'], ['About', '/about/']])] };
+  return { path: '/about/', title: 'About & disclaimer', description: 'About RED Presets, plus disclaimer (not legal advice), affiliate disclosure and privacy.', body, jsonld: [crumbs(site, [['Home', '/'], ['About', '/about/']])] };
 }
 
 // ---------------- Newsletter ----------------
@@ -361,7 +382,7 @@ export function lockdownPage(d) {
   ${crumbNav([['Home', '/'], ['Lock down my config', '/lockdown/']])}
   <header class="page-head"><h1>Lock down my config</h1>
   <p class="lead">Paste your <code>mcp.json</code>. We recognize ${known} servers (including deprecated ones), switch on their read-only modes, and tell you which ones have none.</p>
-  <p class="privacy"><span aria-hidden="true">🔒</span> Runs entirely in your browser. Nothing is uploaded — this page has no network access beyond loading itself. Still, consider removing tokens before pasting.</p></header>
+  <p class="privacy">${icon('lock')}<span>Runs entirely in your browser. Nothing is uploaded — this page has no network access beyond loading itself. Still, consider removing tokens before pasting.</span></p></header>
   <div class="lock-grid">
     <div>
       <label for="cfg" class="label">Your config <span class="muted small">(Claude Code <code>.mcp.json</code>, Cursor <code>.cursor/mcp.json</code>, VS Code <code>mcp.json</code>; comments OK)</span></label>
@@ -372,8 +393,9 @@ export function lockdownPage(d) {
         <button class="btn ghost" type="button" data-sample="cursor">Cursor sample</button>
       </div>
       <p id="err" class="error" role="alert" hidden></p>
+      <p id="ld-status" class="sr" role="status" aria-live="polite"></p>
     </div>
-    <div id="out" aria-live="polite">
+    <div id="out">
       <div class="card soft empty"><p class="muted">Results show up here: a locked-down <code>mcp.json</code>, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">Every change comes from documented flags. None are sandbox-tested yet. ${unverified()}</p></div>
     </div>
   </div>
@@ -387,5 +409,5 @@ export function lockdownPage(d) {
 }
 
 export function notFound(d) {
-  return { path: '/404.html', title: 'Not found', description: 'This page does not exist on REDPresets.dev. Browse read-only MCP presets instead.', noindex: true, body: `<div class="wrap narrow"><h1>Not found</h1><p>That page doesn't exist. <a href="/">Go home</a> or <a href="/#tools">browse tools</a>.</p></div>` };
+  return { path: '/404.html', title: 'Not found', description: 'This page does not exist on RED Presets. Browse read-only MCP presets instead.', noindex: true, body: `<div class="wrap narrow"><h1>Not found</h1><p>That page doesn't exist. <a href="/">Go home</a> or <a href="/#tools">browse tools</a>.</p></div>` };
 }

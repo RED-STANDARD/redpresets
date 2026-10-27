@@ -1,4 +1,4 @@
-# REDPresets.dev
+# RED Presets (redpresets.dev)
 
 Read-only MCP presets for DevOps/SRE AI agents (Claude Code, Codex, Cursor).
 A static site with no runtime dependencies, built from JSON files in `data/`.
@@ -10,7 +10,9 @@ A static site with no runtime dependencies, built from JSON files in `data/`.
 ```sh
 npm run build          # data/ -> dist/ (about 0.1 s)
 npm run validate       # data schema, links, anchors, sitemap, SEO, CSP checks
-npm test               # lock-down engine + preset tests (node --test)
+npm test               # engine, edge-case, preset and contrast tests (node --test)
+npm run contrast       # WCAG AA check of every colour-token pair, light + dark
+npm run brand          # regenerate favicon.svg/.ico, apple-touch-icon.png, og.png into src/static/
 npm run preview        # build + serve at http://localhost:4173
 npm run screenshots    # headless Chrome: pages x desktop/mobile, plus a lock-down tool run (needs playwright-core and Chrome)
 npm run refresh-stats  # GitHub stats: dry run, flags changes; add -- --write to update data
@@ -29,9 +31,10 @@ src/
   data.mjs html.mjs components.mjs layout.mjs pages.mjs presets.mjs
   assets/lockdown.js       lock-down engine (pure ESM; used by the browser, the build and the tests)
   assets/lockdown-ui.js    browser UI for /lockdown/
-  assets/site.js style.css
-scripts/ build.mjs serve.mjs validate.mjs screenshots.mjs refresh-stats.mjs
-test/    lockdown.test.mjs presets.test.mjs samples/
+  assets/site.js style.css  brand: red accent, ink read-only badge, amber write, magenta destructive/errors (no green)
+  static/                  favicon, OG image, touch icon (from scripts/brand.mjs), copied to dist/ as-is
+scripts/ build.mjs serve.mjs validate.mjs screenshots.mjs refresh-stats.mjs brand.mjs contrast.mjs
+test/    lockdown.test.mjs edge-cases.test.mjs presets.test.mjs contrast.test.mjs samples/
 ```
 
 ## How presets are made

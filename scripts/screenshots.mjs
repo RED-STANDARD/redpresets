@@ -33,6 +33,18 @@ try {
     }
     await ctx.close();
   }
+  // dark mode: a few key pages
+  const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: 'dark' });
+  for (const p of ['/', '/tools/mcp-grafana/', '/how-we-label/', '/lockdown/']) {
+    const page = await dctx.newPage();
+    page.on('pageerror', e => problems.push(`dark ${p}: ${e.message}`));
+    await page.goto(base + p, { waitUntil: 'networkidle' });
+    if (p === '/lockdown/') { await page.click('[data-sample=mixed]'); await page.waitForSelector('.results li'); }
+    const name = (p === '/' ? 'home' : p.replace(/^\/|\/$/g, '').replace(/\//g, '_')) + '.dark.png';
+    await page.screenshot({ path: path.join(OUT, name), fullPage: true });
+    await page.close();
+  }
+  await dctx.close();
   // interactive: lock-down tool
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
   page.on('pageerror', e => problems.push(`lockdown: ${e.message}`));

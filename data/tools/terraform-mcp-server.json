@@ -50,7 +50,8 @@
         "type": "remove_args",
         "args": [
           "--tools"
-        ]
+        ],
+        "with_value": true
       },
       {
         "type": "remove_env",

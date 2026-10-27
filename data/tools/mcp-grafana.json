@@ -31,7 +31,7 @@
   },
   "readonly": {
     "mode": "flag",
-    "summary": "`--disable-write` turns off write tools. `--enable-write-tools=` can re-enable specific ones — remove it."
+    "summary": "`--disable-write` turns off write tools, including the raw-SQL query tools. `--enable-write-tools=` and `--enable-query` opt tools back in — remove them."
   },
   "lockdown": {
     "priority": 20,
@@ -46,7 +46,8 @@
       {
         "type": "remove_args",
         "args": [
-          "--enable-write-tools"
+          "--enable-write-tools",
+          "--enable-query"
         ]
       }
     ]
@@ -79,7 +80,10 @@
     "archived": false,
     "fetched": "2026-10-27"
   },
-  "gotchas": [],
+  "gotchas": [
+    "Raw-SQL query tools (query_sql, query_influxdb) run whatever query they get, including DROP TABLE, if the datasource credentials allow it. --disable-write removes them; --enable-query brings them back.",
+    "The service account token still decides what Grafana allows. Use a Viewer token."
+  ],
   "sources": [
     {
       "claim": "README: --disable-write, --enable-write-tools, -t stdio",

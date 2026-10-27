@@ -41,7 +41,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src/assets'))) fs.copyFileSync(p
 fs.writeFileSync(path.join(assets, 'rules.json'), JSON.stringify({ generated: d.site.data_checked, rules }));
 for (const f of fs.readdirSync(path.join(ROOT, 'test/samples'))) fs.copyFileSync(path.join(ROOT, 'test/samples', f), path.join(assets, 'sample-' + f));
 
-fs.writeFileSync(path.join(DIST, 'favicon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M16 2 4 7v8c0 7.2 5 13.2 12 15 7-1.8 12-7.8 12-15V7z" fill="#0f7a3d"/><path d="m10 16 4.2 4.2L22.5 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+for (const f of fs.readdirSync(path.join(ROOT, 'src/static'))) fs.copyFileSync(path.join(ROOT, 'src/static', f), path.join(DIST, f));
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${d.site.url}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `  <url><loc>${d.site.url}${p}</loc><lastmod>${d.site.data_checked}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 // Cloudflare Pages: security headers (CSP is also in a meta tag)

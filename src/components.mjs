@@ -1,9 +1,11 @@
 import { esc, md, join, ext, fmtDate } from './html.mjs';
 
+export const icon = n => `<span class="i i-${n}" aria-hidden="true"></span>`;
+
 export const CLASS = {
-  read: { label: 'Read-only', icon: '✓', cls: 'read', desc: 'Cannot change anything it connects to.' },
-  write: { label: 'Can write', icon: '✎', cls: 'write', desc: 'Can create or change things, but not delete.' },
-  destructive: { label: 'Can delete', icon: '!', cls: 'destructive', desc: 'Can delete, destroy, or run arbitrary commands.' }
+  read: { label: 'Read-only', icon: 'lock', cls: 'read', desc: 'Cannot change anything it connects to.' },
+  write: { label: 'Can write', icon: 'pen', cls: 'write', desc: 'Can create or change things, but not delete.' },
+  destructive: { label: 'Can delete', icon: 'warn', cls: 'destructive', desc: 'Can delete, destroy, or run arbitrary commands.' }
 };
 export const FLAG = {
   exec: { label: 'exec', desc: 'Can run commands (e.g. exec into a pod or run a CLI).' },
@@ -13,25 +15,25 @@ export const FLAG = {
 };
 export const STATUS = {
   active: null,
-  stale: { label: 'Stale', cls: 'warn' },
-  renamed: { label: 'Renamed', cls: 'info' },
-  deprecated: { label: 'Deprecated', cls: 'stop' },
-  archived: { label: 'Archived', cls: 'stop' }
+  stale: { label: 'Stale', cls: 'warn', icon: 'info' },
+  renamed: { label: 'Renamed', cls: 'info', icon: 'info' },
+  deprecated: { label: 'Deprecated', cls: 'stop', icon: 'no' },
+  archived: { label: 'Archived', cls: 'stop', icon: 'no' }
 };
 
 export function classBadge(c, { provisional = true, small = false } = {}) {
-  if (!c) return `<span class="badge none${small ? ' sm' : ''}" title="No known read-only mode">No read-only mode</span>`;
+  if (!c) return `<span class="badge none${small ? ' sm' : ''}" title="No known read-only mode">${icon('no')}No read-only mode</span>`;
   const k = CLASS[c];
-  return `<span class="badge ${k.cls}${small ? ' sm' : ''}" title="${esc(k.desc)}${provisional ? ' (provisional label)' : ''}"><span aria-hidden="true">${k.icon}</span> ${k.label}${provisional ? '<sup title="Provisional label">*</sup>' : ''}</span>`;
+  return `<span class="badge ${k.cls}${small ? ' sm' : ''}" title="${esc(k.desc)}${provisional ? ' (provisional label)' : ''}">${icon(k.icon)}${k.label}${provisional ? '<sup title="Provisional label">*</sup>' : ''}</span>`;
 }
 export const flagChips = flags => join(flags || [], f => `<span class="chip" title="${esc(FLAG[f]?.desc || f)}">${esc(FLAG[f]?.label || f)}</span>`);
-export const statusBadge = s => STATUS[s] ? `<span class="badge ${STATUS[s].cls} sm">${STATUS[s].label}</span>` : '';
-export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">Unverified — not sandbox-tested${extra}</span>`;
+export const statusBadge = s => STATUS[s] ? `<span class="badge ${STATUS[s].cls} sm">${icon(STATUS[s].icon)}${STATUS[s].label}</span>` : '';
+export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">${icon('q')}Unverified — not sandbox-tested${extra}</span>`;
 
 export function classPath(t) {
   const d = t.labels.default_class, p = t.labels.preset_class;
   if (t.status === 'deprecated' || t.status === 'archived') return `${classBadge(d, { small: true })}`;
-  return `${classBadge(d, { small: true })}<span class="arrow" aria-label="with our preset">→</span>${classBadge(p, { small: true })}`;
+  return `${classBadge(d, { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge(p, { small: true })}`;
 }
 
 export function toolRow(t, cats) {

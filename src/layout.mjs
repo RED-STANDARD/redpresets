@@ -2,12 +2,16 @@ import { esc } from './html.mjs';
 
 const NAV = [
   ['/#tools', 'Tools'],
-  ['/lockdown/', 'Lock down my config'],
   ['/incidents/', 'Incidents'],
   ['/deprecated/', 'Deprecated'],
   ['/how-we-label/', 'How we label'],
-  ['/newsletter/', 'Newsletter']
+  ['/newsletter/', 'Newsletter'],
+  ['/lockdown/', 'Lock down my config', 'nav-cta']
 ];
+
+// "RED" drawn as strokes inside the red block, so the mark never depends on a web font.
+export const MARK = `<svg class="mark" viewBox="0 0 52 30" aria-hidden="true" focusable="false"><rect width="52" height="30" rx="6" fill="#d71f28"/><path d="M9 22V8h5.2a3.6 3.6 0 0 1 0 7.2H9M12.8 15.2L18.4 22M30.5 8H23v14h7.5M23 15h6M34 8v14h3a6.6 7 0 0 0 0-14z" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="square" stroke-linejoin="miter"/></svg>`;
+const wordmark = site => `${MARK}<span class="word">Presets</span><span class="sr"> (${esc(site.domain || 'redpresets.dev')})</span>`;
 
 export function layout({ site, path, title, description, body, jsonld = [], scripts = [], noindex = false }) {
   const url = site.url + path;
@@ -28,9 +32,16 @@ ${noindex ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-<meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#0f7a3d">
+<meta property="og:image" content="${esc(site.url)}/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RED Presets: read-only MCP presets for Claude Code, Codex and Cursor">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${esc(site.url)}/og.png">
+<meta name="theme-color" content="#d71f28">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/style.css">
 ${ld}
 </head>
@@ -38,10 +49,10 @@ ${ld}
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="logo" href="/" aria-label="${esc(site.name)} home"><span class="logo-mark" aria-hidden="true">✓</span><span><b>RED</b>Presets<span class="tld">.dev</span></span></a>
+    <a class="logo" href="/" aria-label="${esc(site.name)} home">${wordmark(site)}</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" aria-label="Main">
-      ${NAV.map(([h, l]) => `<a href="${h}"${(h !== '/#tools' && path.startsWith(h)) ? ' aria-current="page"' : ''}>${l}</a>`).join('')}
+      ${NAV.map(([h, l, c]) => `<a href="${h}"${c ? ` class="${c}"` : ''}${(h !== '/#tools' && path.startsWith(h)) ? ' aria-current="page"' : ''}>${l}</a>`).join('')}
     </nav>
   </div>
 </header>
@@ -52,8 +63,8 @@ ${body}
   <div class="wrap">
     <div class="footer-grid">
       <div>
-        <p class="logo small-logo"><span class="logo-mark" aria-hidden="true">✓</span><span><b>RED</b>Presets<span class="tld">.dev</span></span></p>
-        <p class="muted small">${esc(site.tagline)}. A RED product.</p>
+        <p class="logo small-logo" role="img" aria-label="${esc(site.name)}">${MARK}<span class="word" aria-hidden="true">Presets</span><span class="tld" aria-hidden="true">${esc(site.domain || 'redpresets.dev')}</span></p>
+        <p class="muted small">${esc(site.tagline)}.</p>
       </div>
       <div class="small">
         <p><a href="/how-we-label/">How we label</a> · <a href="/about/">About &amp; disclaimer</a> · <a href="/newsletter/">Newsletter</a> · <a href="/sitemap.xml">Sitemap</a></p>
