@@ -1,0 +1,64 @@
+{
+  "slug": "incident-io-mcp",
+  "name": "incident.io MCP (remote)",
+  "summary": "incident.io's hosted MCP for incidents, alerts and on-call.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "incident.io",
+    "official": true
+  },
+  "source": {
+    "type": "hosted",
+    "repo": null,
+    "url": "https://docs.incident.io/",
+    "license": null
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://mcp.incident.io/mcp"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "search-only"
+  },
+  "readonly": {
+    "mode": "unknown",
+    "summary": "Not yet checked by us."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "mcp\\.incident\\.io"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Use an API key with read-only scopes.",
+  "stats": null,
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "Hosted endpoint (search result only; not re-opened)",
+      "url": "https://docs.incident.io/",
+      "checked": "2026-10-16"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

@@ -1,0 +1,100 @@
+{
+  "slug": "kubernetes-mcp-server",
+  "name": "Kubernetes MCP Server (containers)",
+  "summary": "Go-native Kubernetes and OpenShift MCP server that talks to the API server directly, no kubectl required.",
+  "categories": [
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "containers (Red Hat-led)",
+    "official": false
+  },
+  "source": {
+    "type": "github",
+    "repo": "containers/kubernetes-mcp-server",
+    "url": "https://github.com/containers/kubernetes-mcp-server",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets",
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "toml",
+    "summary": "Set `read_only = true` in a TOML file passed with `--config`. The project moved runtime settings from CLI flags to TOML; old `--read-only` style flags are documented as replaced."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "(^|[\\s/@])kubernetes-mcp-server(@|:|\\s|$)"
+    ],
+    "actions": [
+      {
+        "type": "remove_args",
+        "args": [
+          "--read-only",
+          "--disable-destructive"
+        ]
+      },
+      {
+        "type": "toml_config",
+        "flag": "--config",
+        "path": "./kubernetes-mcp-readonly.toml",
+        "snippet": "read_only = true\n\n# Optional: hide Secrets from the agent entirely\n[[denied_resources]]\ngroup = \"\"\nversion = \"v1\"\nkind = \"Secret\"\n"
+      }
+    ]
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "kubernetes-mcp-server@latest"
+    ]
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 2189,
+    "latest_release": "v0.0.69",
+    "release_date": "2026-10-23",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Exposes pod exec and resource create/delete tools unless read-only is set.",
+    "If you already pass `--config`, add `read_only = true` to that file instead."
+  ],
+  "sources": [
+    {
+      "claim": "Feature list (exec, run, delete)",
+      "url": "https://github.com/containers/kubernetes-mcp-server#readme",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "Runtime settings are TOML, `read_only`, `denied_resources`",
+      "url": "https://github.com/containers/kubernetes-mcp-server/blob/HEAD/docs/configuration-changes.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

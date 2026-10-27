@@ -1,0 +1,109 @@
+{
+  "slug": "mcp-server-kubernetes",
+  "name": "mcp-server-kubernetes (Flux159)",
+  "summary": "Popular TypeScript MCP server wrapping kubectl and Helm for cluster management.",
+  "categories": [
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "Flux159 (community)",
+    "official": false
+  },
+  "source": {
+    "type": "github",
+    "repo": "Flux159/mcp-server-kubernetes",
+    "url": "https://github.com/Flux159/mcp-server-kubernetes",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets",
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "env",
+    "summary": "`ALLOW_ONLY_READONLY_TOOLS=true` (documented in ADVANCED_README). `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS=true` still allows create/apply. Requires v3.6.0+ — older versions only hid tools from the list (CVE-2026-46519)."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "mcp-server-kubernetes"
+    ],
+    "actions": [
+      {
+        "type": "set_env",
+        "env": {
+          "ALLOW_ONLY_READONLY_TOOLS": "true"
+        }
+      },
+      {
+        "type": "remove_env",
+        "keys": [
+          "ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS"
+        ]
+      }
+    ],
+    "min_version": {
+      "package": "mcp-server-kubernetes",
+      "version": "3.6.0",
+      "reason": "CVE-2026-46519: before 3.6.0 the restriction env vars filtered tools/list but not tools/call."
+    }
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "mcp-server-kubernetes"
+    ]
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 1609,
+    "latest_release": "v4.2.1",
+    "release_date": "2026-10-26",
+    "last_push": "2026-10-26",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Main README now documents only non-destructive mode; read-only mode is in ADVANCED_README.md.",
+    "Before 3.6.0, read-only/non-destructive modes could be bypassed by calling hidden tools directly (CVE-2026-46519).",
+    "`ALLOWED_TOOLS` overrides the read-only switch if both are set."
+  ],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/Flux159/mcp-server-kubernetes#readme",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "ALLOW_ONLY_READONLY_TOOLS, precedence order",
+      "url": "https://github.com/Flux159/mcp-server-kubernetes/blob/HEAD/ADVANCED_README.md",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "CVE-2026-46519 (fixed 3.6.0)",
+      "url": "https://github.com/advisories/GHSA-cr22-wjx7-2w6m",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

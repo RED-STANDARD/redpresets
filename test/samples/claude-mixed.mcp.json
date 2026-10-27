@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "grafana": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "-e", "GRAFANA_URL", "-e", "GRAFANA_SERVICE_ACCOUNT_TOKEN", "grafana/mcp-grafana", "-t", "stdio"],
+      "env": { "GRAFANA_URL": "http://localhost:3000", "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${GRAFANA_TOKEN}" }
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
+    },
+    "k8s": { "command": "npx", "args": ["-y", "mcp-server-kubernetes@3.5.2"] },
+    "kubernetes": { "command": "npx", "args": ["-y", "kubernetes-mcp-server@latest", "--read-only"] },
+    "terraform": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "TFE_TOKEN", "-e", "ENABLE_TF_OPERATIONS", "hashicorp/terraform-mcp-server", "--toolsets=all"],
+      "env": { "TFE_TOKEN": "${TFE_TOKEN}", "ENABLE_TF_OPERATIONS": "true" }
+    },
+    "aws": { "command": "uvx", "args": ["awslabs.aws-api-mcp-server@latest"], "env": { "AWS_PROFILE": "prod-admin" } },
+    "eks": { "command": "uvx", "args": ["awslabs.eks-mcp-server@latest", "--allow-write", "--allow-sensitive-data-access"] },
+    "aks": { "command": "/usr/local/bin/mcp-kubernetes", "args": ["--access-level", "admin"] },
+    "cloudflare-workers": { "command": "npx", "args": ["mcp-remote", "https://bindings.mcp.cloudflare.com/mcp"] },
+    "circleci": { "command": "npx", "args": ["-y", "@circleci/mcp-server-circleci"] },
+    "prometheus": { "command": "docker", "args": ["run", "-i", "--rm", "-e", "PROMETHEUS_URL", "ghcr.io/pab1it0/prometheus-mcp-server:latest"] },
+    "my-internal-tool": { "command": "node", "args": ["./tools/internal-mcp.js"] }
+  }
+}

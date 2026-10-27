@@ -1,0 +1,87 @@
+{
+  "slug": "flux-operator-mcp",
+  "name": "Flux Operator MCP",
+  "summary": "MCP server shipped with the Flux Operator for GitOps reconciliation, debugging and diffs.",
+  "categories": [
+    "kubernetes",
+    "cicd"
+  ],
+  "vendor": {
+    "name": "ControlPlane (Flux)",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "controlplaneio-fluxcd/flux-operator",
+    "url": "https://github.com/controlplaneio-fluxcd/flux-operator",
+    "license": "AGPL-3.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "`flux-operator-mcp serve --read-only` disables tools that modify cluster state (default false). `diff_kubernetes_manifest` stays available."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "flux-operator-mcp"
+    ],
+    "actions": [
+      {
+        "type": "append_arg",
+        "arg": "--read-only"
+      }
+    ]
+  },
+  "base_config": {
+    "command": "flux-operator-mcp",
+    "args": [
+      "serve"
+    ],
+    "env": {
+      "KUBECONFIG": "/path/to/.kube/config"
+    }
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 781,
+    "latest_release": "v0.62.0",
+    "release_date": "2026-10-26",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Repository license is AGPL-3.0 (per GitHub metadata)."
+  ],
+  "sources": [
+    {
+      "claim": "MCP config docs: --read-only flag",
+      "url": "https://github.com/controlplaneio-fluxcd/flux-operator/blob/HEAD/docs/mcp/mcp-config.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

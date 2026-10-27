@@ -1,0 +1,88 @@
+{
+  "slug": "argocd-mcp",
+  "name": "Argo CD MCP",
+  "summary": "MCP server for Argo CD applications: list, inspect, sync and manage apps.",
+  "categories": [
+    "kubernetes",
+    "cicd"
+  ],
+  "vendor": {
+    "name": "argoproj-labs",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "argoproj-labs/mcp-for-argocd",
+    "url": "https://github.com/argoproj-labs/mcp-for-argocd",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "env",
+    "summary": "`MCP_READ_ONLY=true` disables create/update/delete/sync tools."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "argocd-mcp",
+      "mcp-for-argocd"
+    ],
+    "actions": [
+      {
+        "type": "set_env",
+        "env": {
+          "MCP_READ_ONLY": "true"
+        }
+      }
+    ]
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "argocd-mcp@latest",
+      "stdio"
+    ],
+    "env": {
+      "ARGOCD_BASE_URL": "<argocd_url>",
+      "ARGOCD_API_TOKEN": "<argocd_token>"
+    }
+  },
+  "credential_layer": "Create an Argo CD account/project role with only `get` on applications and use its token. A sync-capable token can redeploy anything.",
+  "stats": {
+    "stars": 597,
+    "latest_release": "v0.9.0",
+    "release_date": "2026-08-11",
+    "last_push": "2026-10-16",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: MCP_READ_ONLY",
+      "url": "https://github.com/argoproj-labs/mcp-for-argocd#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

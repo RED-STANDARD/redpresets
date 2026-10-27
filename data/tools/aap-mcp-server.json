@@ -1,0 +1,78 @@
+{
+  "slug": "aap-mcp-server",
+  "name": "Ansible Automation Platform MCP",
+  "summary": "MCP server for Ansible Automation Platform job templates, inventories and jobs.",
+  "categories": [
+    "cicd"
+  ],
+  "vendor": {
+    "name": "Red Hat Ansible",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "ansible/aap-mcp-server",
+    "url": "https://github.com/ansible/aap-mcp-server",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": "read",
+    "flags": [
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "default",
+    "summary": "Write operations need `ALLOW_WRITE_OPERATIONS=true`; leave it unset."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "aap-mcp"
+    ],
+    "actions": [
+      {
+        "type": "remove_env",
+        "keys": [
+          "ALLOW_WRITE_OPERATIONS"
+        ]
+      }
+    ]
+  },
+  "base_config": null,
+  "credential_layer": "Use an AAP token from a user with Read-only role.",
+  "stats": {
+    "stars": 34,
+    "latest_release": null,
+    "release_date": null,
+    "last_push": "2026-10-26",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: ALLOW_WRITE_OPERATIONS",
+      "url": "https://github.com/ansible/aap-mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

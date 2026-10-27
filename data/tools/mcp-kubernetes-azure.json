@@ -1,0 +1,83 @@
+{
+  "slug": "mcp-kubernetes-azure",
+  "name": "mcp-kubernetes (Azure)",
+  "summary": "Microsoft's Kubernetes MCP server (used by AKS tooling) with access levels.",
+  "categories": [
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "Microsoft Azure",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "Azure/mcp-kubernetes",
+    "url": "https://github.com/Azure/mcp-kubernetes",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "default",
+    "summary": "`--access-level readonly` is the default. `readwrite` and `admin` raise it. Container images are no longer produced; run the released binary."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "(^|[\\s/\\\\])mcp-kubernetes(\\.exe)?(\\s|$)"
+    ],
+    "actions": [
+      {
+        "type": "set_flag_value",
+        "flag": "--access-level",
+        "value": "readonly"
+      }
+    ]
+  },
+  "base_config": {
+    "command": "mcp-kubernetes",
+    "args": [
+      "--access-level",
+      "readonly"
+    ]
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 61,
+    "latest_release": "v0.0.16",
+    "release_date": "2026-08-11",
+    "last_push": "2026-10-24",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: --access-level, binary-only install",
+      "url": "https://github.com/Azure/mcp-kubernetes#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

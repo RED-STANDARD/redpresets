@@ -1,0 +1,72 @@
+{
+  "slug": "docker-mcp-gateway",
+  "name": "Docker MCP Gateway",
+  "summary": "Docker's gateway that runs catalog MCP servers in isolated containers behind one endpoint.",
+  "categories": [
+    "cicd"
+  ],
+  "vendor": {
+    "name": "Docker",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "docker/mcp-gateway",
+    "url": "https://github.com/docker/mcp-gateway",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "The gateway itself has no global read-only mode; each server behind it needs its own read-only setting."
+  },
+  "lockdown": {
+    "priority": 40,
+    "match": [
+      "docker\\s+mcp\\s+gateway",
+      "mcp-gateway"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Configure read-only modes per server inside the gateway.",
+  "stats": {
+    "stars": 1616,
+    "latest_release": null,
+    "release_date": null,
+    "last_push": "2026-10-26",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/docker/mcp-gateway#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

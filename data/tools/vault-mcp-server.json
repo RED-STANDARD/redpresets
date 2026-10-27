@@ -1,0 +1,89 @@
+{
+  "slug": "vault-mcp-server",
+  "name": "Vault MCP Server",
+  "summary": "MCP server for HashiCorp Vault mounts and secrets.",
+  "categories": [
+    "iac"
+  ],
+  "vendor": {
+    "name": "HashiCorp",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "hashicorp/vault-mcp-server",
+    "url": "https://github.com/hashicorp/vault-mcp-server",
+    "license": "MPL-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": null,
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "No read-only switch documented in the README. Reading secrets is itself high-risk: anything the agent reads can end up in prompts and logs."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "vault-mcp-server"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "command": "docker",
+    "args": [
+      "run",
+      "-i",
+      "--rm",
+      "-e",
+      "VAULT_ADDR",
+      "-e",
+      "VAULT_TOKEN",
+      "hashicorp/vault-mcp-server"
+    ],
+    "env": {
+      "VAULT_ADDR": "https://vault.example.com:8200",
+      "VAULT_TOKEN": "${VAULT_TOKEN}"
+    }
+  },
+  "credential_layer": "Use a Vault token with a policy limited to `list` on metadata paths. Avoid `read` on secret data for agents.",
+  "stats": {
+    "stars": 65,
+    "latest_release": "v0.2.0",
+    "release_date": "2025-09-24",
+    "last_push": "2026-10-24",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Secrets read by an agent may be sent to the model provider."
+  ],
+  "sources": [
+    {
+      "claim": "README (no read-only mode documented)",
+      "url": "https://github.com/hashicorp/vault-mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

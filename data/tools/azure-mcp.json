@@ -1,0 +1,90 @@
+{
+  "slug": "azure-mcp",
+  "name": "Azure MCP Server",
+  "summary": "Microsoft's Azure MCP server covering storage, Cosmos DB, monitor, Key Vault and more.",
+  "categories": [
+    "cloud"
+  ],
+  "vendor": {
+    "name": "Microsoft",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "microsoft/mcp",
+    "url": "https://github.com/microsoft/mcp",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "`--read-only` argument to `server start`. Found in the project's source (VS Code extension passes `--read-only`) and contributing guide, not in the main README — confirm before relying on it."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "@azure/mcp(@|\\s|$)",
+      "azmcp"
+    ],
+    "actions": [
+      {
+        "type": "append_arg",
+        "arg": "--read-only"
+      }
+    ]
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "@azure/mcp@latest",
+      "server",
+      "start"
+    ]
+  },
+  "credential_layer": "Sign in with an identity holding only the `Reader` role on the subscriptions the agent needs. Key Vault secret reads need separate denial.",
+  "stats": {
+    "stars": 3803,
+    "latest_release": "Template.Mcp.Server-0.0.12-alpha.7000977",
+    "release_date": "2026-10-26",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "VS Code extension passes --read-only",
+      "url": "https://github.com/microsoft/mcp/blob/HEAD/servers/Azure.Mcp.Server/vscode/src/serverArguments.ts",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "CONTRIBUTING: tools honor --read-only",
+      "url": "https://github.com/microsoft/mcp/blob/HEAD/CONTRIBUTING.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

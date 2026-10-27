@@ -1,0 +1,86 @@
+{
+  "slug": "aws-api-mcp-server",
+  "name": "AWS API MCP Server",
+  "summary": "Runs AWS CLI commands for the agent across services.",
+  "categories": [
+    "cloud"
+  ],
+  "vendor": {
+    "name": "AWS Labs",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "awslabs/mcp",
+    "url": "https://github.com/awslabs/mcp",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "env",
+    "summary": "`READ_OPERATIONS_ONLY=true` limits to read-only operations. `REQUIRE_MUTATION_CONSENT=true` asks before mutations (weaker)."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "aws-api-mcp-server"
+    ],
+    "actions": [
+      {
+        "type": "set_env",
+        "env": {
+          "READ_OPERATIONS_ONLY": "true"
+        }
+      }
+    ]
+  },
+  "base_config": {
+    "command": "uvx",
+    "args": [
+      "awslabs.aws-api-mcp-server@latest"
+    ],
+    "env": {
+      "AWS_REGION": "us-east-1"
+    }
+  },
+  "credential_layer": "Use an IAM role with `ReadOnlyAccess` (or `ViewOnlyAccess`). `ReadOnlyAccess` can still read some data (e.g. S3 objects); `ViewOnlyAccess` is stricter.",
+  "stats": {
+    "stars": 9836,
+    "latest_release": "2026.10.20261027104512",
+    "release_date": "2026-10-27",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: READ_OPERATIONS_ONLY, REQUIRE_MUTATION_CONSENT",
+      "url": "https://github.com/awslabs/mcp/blob/HEAD/src/aws-api-mcp-server/README.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

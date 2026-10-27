@@ -1,0 +1,74 @@
+{
+  "slug": "mcp-server-circleci",
+  "name": "CircleCI MCP Server (npm package)",
+  "summary": "CircleCI's original MCP server package, now deprecated in favor of their toolkit.",
+  "categories": [
+    "cicd"
+  ],
+  "vendor": {
+    "name": "CircleCI",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "CircleCI-Public/mcp-server-circleci",
+    "url": "https://github.com/CircleCI-Public/mcp-server-circleci",
+    "license": "NOASSERTION"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "deprecated",
+  "superseded_by": {
+    "label": "CircleCI toolkit MCP",
+    "url": "https://circleci.com/docs/guides/toolkit/circleci-mcp-overview/"
+  },
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "Deprecated — migrate."
+  },
+  "lockdown": {
+    "priority": 10,
+    "match": [
+      "mcp-server-circleci"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Rotate the CircleCI token you used with it after migrating.",
+  "stats": {
+    "stars": 93,
+    "latest_release": null,
+    "release_date": null,
+    "last_push": "2026-10-21",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: \"This package is deprecated. Please migrate.\"",
+      "url": "https://github.com/CircleCI-Public/mcp-server-circleci#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

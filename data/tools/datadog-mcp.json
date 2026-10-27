@@ -1,0 +1,76 @@
+{
+  "slug": "datadog-mcp",
+  "name": "Datadog MCP (remote)",
+  "summary": "Datadog's hosted MCP server for logs, metrics, traces, monitors and incidents.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "Datadog",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "datadog-labs/mcp-server",
+    "url": "https://github.com/datadog-labs/mcp-server",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://mcp.datadoghq.com/v1/mcp"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "hosted",
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "unknown",
+    "summary": "Access depends on your Datadog role and toolset selection. We have not checked whether a pure read-only mode exists."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "datadoghq\\.(com|eu)",
+      "datadog"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://mcp.datadoghq.com/v1/mcp"
+  },
+  "credential_layer": "Use a Datadog user/service account with a read-only role.",
+  "stats": {
+    "stars": 47,
+    "latest_release": null,
+    "release_date": null,
+    "last_push": "2026-10-16",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: hosted endpoint",
+      "url": "https://github.com/datadog-labs/mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

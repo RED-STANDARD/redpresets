@@ -1,0 +1,72 @@
+{
+  "slug": "cloudflare-mcp",
+  "name": "Cloudflare MCP servers",
+  "summary": "Cloudflare's set of hosted MCP servers (Workers, observability, DNS analytics, Radar and more).",
+  "categories": [
+    "cloud"
+  ],
+  "vendor": {
+    "name": "Cloudflare",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "cloudflare/mcp-server-cloudflare",
+    "url": "https://github.com/cloudflare/mcp-server-cloudflare",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": null,
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "No read-only switch documented. Scope comes from OAuth/API token permissions; some servers (e.g. docs, Radar) are read-only by nature."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "mcp\\.cloudflare\\.com",
+      "mcp-server-cloudflare"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Prefer the read-only servers (docs, observability, Radar). When asked, grant only read permissions in the OAuth/token scope.",
+  "stats": {
+    "stars": 4421,
+    "latest_release": "docs-ai-search@0.5.0",
+    "release_date": "2026-10-22",
+    "last_push": "2026-10-22",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/cloudflare/mcp-server-cloudflare#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

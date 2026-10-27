@@ -1,0 +1,100 @@
+{
+  "slug": "terraform-mcp-server",
+  "name": "Terraform MCP Server",
+  "summary": "HashiCorp's MCP server for Terraform Registry lookups and HCP Terraform / Terraform Enterprise workspaces.",
+  "categories": [
+    "iac"
+  ],
+  "vendor": {
+    "name": "HashiCorp",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "hashicorp/terraform-mcp-server",
+    "url": "https://github.com/hashicorp/terraform-mcp-server",
+    "license": "MPL-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "Limit to registry lookups with `--toolsets=registry`. Workspace/run operations are behind `ENABLE_TF_OPERATIONS` (off by default) — keep it unset."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "terraform-mcp-server"
+    ],
+    "actions": [
+      {
+        "type": "append_arg",
+        "arg": "--toolsets=registry",
+        "replace_prefix": "--toolsets"
+      },
+      {
+        "type": "remove_args",
+        "args": [
+          "--tools"
+        ]
+      },
+      {
+        "type": "remove_env",
+        "keys": [
+          "ENABLE_TF_OPERATIONS",
+          "TFE_TOKEN"
+        ]
+      }
+    ]
+  },
+  "base_config": {
+    "command": "docker",
+    "args": [
+      "run",
+      "-i",
+      "--rm",
+      "hashicorp/terraform-mcp-server"
+    ]
+  },
+  "credential_layer": "Do not give the agent a TFE/HCP Terraform token for registry-only use. Your local `terraform` CLI and cloud credentials are a separate path — see the DataTalks.Club incident.",
+  "stats": {
+    "stars": 1554,
+    "latest_release": "v1.4.1",
+    "release_date": "2026-10-23",
+    "last_push": "2026-10-26",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "This MCP server does not stop an agent from running `terraform destroy` in a shell. Restrict shell commands in your agent too."
+  ],
+  "sources": [
+    {
+      "claim": "README: toolsets, ENABLE_TF_OPERATIONS default false",
+      "url": "https://github.com/hashicorp/terraform-mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

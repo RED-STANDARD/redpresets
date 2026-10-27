@@ -1,0 +1,87 @@
+{
+  "slug": "digitalocean-mcp",
+  "name": "DigitalOcean MCP",
+  "summary": "Manage Droplets, apps, databases, networking and more on DigitalOcean.",
+  "categories": [
+    "cloud"
+  ],
+  "vendor": {
+    "name": "DigitalOcean",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "digitalocean-labs/mcp-digitalocean",
+    "url": "https://github.com/digitalocean-labs/mcp-digitalocean",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": null,
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "No global read-only switch documented; services can be selected. Scope via a custom-scoped API token."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "mcp-digitalocean",
+      "@digitalocean/mcp",
+      "digitalocean\\.com/mcp"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "@digitalocean/mcp",
+      "--services",
+      "apps"
+    ],
+    "env": {
+      "DIGITALOCEAN_API_TOKEN": "${DIGITALOCEAN_API_TOKEN}"
+    }
+  },
+  "credential_layer": "Create a DigitalOcean custom-scoped token with only `read` scopes.",
+  "stats": {
+    "stars": 138,
+    "latest_release": "v1.6.1",
+    "release_date": "2026-10-23",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/digitalocean-labs/mcp-digitalocean#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": {
+    "program": "DigitalOcean referral (planned, not applied)",
+    "disclosed": true,
+    "url": null
+  }
+}

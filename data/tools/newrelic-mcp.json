@@ -1,0 +1,69 @@
+{
+  "slug": "newrelic-mcp",
+  "name": "New Relic MCP (remote)",
+  "summary": "New Relic's hosted MCP server for NRQL, entities and alerts.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "New Relic",
+    "official": true
+  },
+  "source": {
+    "type": "hosted",
+    "repo": null,
+    "url": "https://docs.newrelic.com/docs/agentic-ai/mcp/overview/",
+    "license": null
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://mcp.newrelic.com/mcp/"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": null,
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "vendor-docs"
+  },
+  "readonly": {
+    "mode": "unknown",
+    "summary": "Access requires an org role with permission to read the MCP server (e.g. Organization Read Only). We have not confirmed the endpoint URL or a read-only tool mode on the docs page."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "mcp\\.newrelic\\.com"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Use a user key from a read-only user.",
+  "stats": null,
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "Role requirements (Organization Read Only etc.)",
+      "url": "https://docs.newrelic.com/docs/agentic-ai/mcp/overview/",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "Endpoint mcp.newrelic.com/mcp/ (search result only, not confirmed)",
+      "url": "https://mcp.newrelic.com/mcp/",
+      "checked": "2026-10-16"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

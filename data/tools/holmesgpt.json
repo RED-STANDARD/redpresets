@@ -1,0 +1,74 @@
+{
+  "slug": "holmesgpt",
+  "name": "HolmesGPT",
+  "summary": "AI troubleshooting agent for Kubernetes and observability data; can run as or call MCP servers.",
+  "categories": [
+    "kubernetes",
+    "observability"
+  ],
+  "vendor": {
+    "name": "HolmesGPT (CNCF sandbox; Robusta)",
+    "official": false
+  },
+  "source": {
+    "type": "github",
+    "repo": "HolmesGPT/holmesgpt",
+    "url": "https://github.com/HolmesGPT/holmesgpt",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": "read",
+    "flags": [
+      "egress"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "by-design",
+    "summary": "README: \"By design, HolmesGPT has read-only access and respects RBAC\". The same README says its GitHub integration \"can even open PRs\" — so not every integration is read-only."
+  },
+  "lockdown": {
+    "priority": 40,
+    "match": [
+      "holmes"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 3706,
+    "latest_release": "0.45.0",
+    "release_date": "2026-10-15",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Read-only claim covers its cluster access; the GitHub integration can open PRs. Do not give it a write-scoped GitHub token."
+  ],
+  "sources": [
+    {
+      "claim": "README: read-only by design; GitHub integration can open PRs",
+      "url": "https://github.com/HolmesGPT/holmesgpt#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

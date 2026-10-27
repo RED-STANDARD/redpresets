@@ -1,0 +1,71 @@
+{
+  "slug": "betterstack-mcp",
+  "name": "Better Stack MCP (remote)",
+  "summary": "Better Stack's hosted MCP for uptime, incidents, on-call and logs.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "Better Stack",
+    "official": true
+  },
+  "source": {
+    "type": "hosted",
+    "repo": null,
+    "url": "https://betterstack.com/docs/getting-started/integrations/mcp/",
+    "license": null
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://mcp.betterstack.com"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "vendor-docs"
+  },
+  "readonly": {
+    "mode": "header",
+    "summary": "No single read-only switch, but `X-MCP-Tools-Only` (allowlist) and `X-MCP-Tools-Except` (blocklist) headers restrict which tools are available. Build your allowlist from read tools."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "mcp\\.betterstack\\.com"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://mcp.betterstack.com"
+  },
+  "credential_layer": "Use a read-only team token if available.",
+  "stats": null,
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "Hosted URL; X-MCP-Tools-Only / X-MCP-Tools-Except headers",
+      "url": "https://betterstack.com/docs/getting-started/integrations/mcp/",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": {
+    "program": "Better Stack affiliate (planned, not applied)",
+    "disclosed": true,
+    "url": null
+  }
+}

@@ -1,0 +1,17 @@
+// .cursor/mcp.json with comments and trailing commas
+{
+  "mcpServers": {
+    /* local GitHub server in Docker */
+    "github": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server"],
+      "env": { "GITHUB_PERSONAL_ACCESS_TOKEN": "${env:GITHUB_PAT}" },
+    },
+    "argocd": {
+      "command": "npx",
+      "args": ["argocd-mcp@latest", "stdio"],
+      "env": { "ARGOCD_BASE_URL": "https://argocd.example.com", "ARGOCD_API_TOKEN": "x" },
+    },
+    "grafana": { "command": "mcp-grafana", "args": ["--disable-write"] },
+  },
+}

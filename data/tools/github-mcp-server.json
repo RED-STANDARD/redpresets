@@ -1,0 +1,102 @@
+{
+  "slug": "github-mcp-server",
+  "name": "GitHub MCP Server",
+  "summary": "GitHub's official MCP server for repos, issues, PRs, Actions and security alerts. Local or hosted.",
+  "categories": [
+    "cicd"
+  ],
+  "vendor": {
+    "name": "GitHub",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "github/github-mcp-server",
+    "url": "https://github.com/github/github-mcp-server",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://api.githubcopilot.com/mcp/"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "hosted"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "Local: `--read-only` or `GITHUB_READ_ONLY=1` (read-only wins over `--tools`). Hosted: header `X-MCP-Readonly: true` or add `/readonly` to the URL."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "github-mcp-server",
+      "api\\.githubcopilot\\.com/mcp"
+    ],
+    "actions": [
+      {
+        "type": "set_header",
+        "when": "http",
+        "header": "X-MCP-Readonly",
+        "value": "true"
+      },
+      {
+        "type": "set_env",
+        "when": "docker",
+        "env": {
+          "GITHUB_READ_ONLY": "1"
+        }
+      },
+      {
+        "type": "append_arg",
+        "when": "stdio",
+        "arg": "--read-only"
+      }
+    ]
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "headers": {
+      "Authorization": "Bearer ${GITHUB_PAT}"
+    }
+  },
+  "credential_layer": "Use a fine-grained PAT with read-only repository permissions, limited to the repos the agent needs.",
+  "stats": {
+    "stars": 33998,
+    "latest_release": "v2.0.3",
+    "release_date": "2026-10-21",
+    "last_push": "2026-10-23",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: --read-only, GITHUB_READ_ONLY",
+      "url": "https://github.com/github/github-mcp-server#readme",
+      "checked": "2026-10-27"
+    },
+    {
+      "claim": "Remote: X-MCP-Readonly header and /readonly URLs",
+      "url": "https://github.com/github/github-mcp-server/blob/HEAD/docs/remote-server.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

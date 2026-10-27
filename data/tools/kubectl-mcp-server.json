@@ -1,0 +1,93 @@
+{
+  "slug": "kubectl-mcp-server",
+  "name": "kubectl-mcp-server (rohitg00)",
+  "summary": "Python/npm kubectl MCP server with a large tool surface including Helm and diagnostics.",
+  "categories": [
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "rohitg00 (community)",
+    "official": false
+  },
+  "source": {
+    "type": "github",
+    "repo": "rohitg00/kubectl-mcp-server",
+    "url": "https://github.com/rohitg00/kubectl-mcp-server",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets",
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "`--read-only` flag or `MCP_SAFETY_MODE=read-only` env. `--disable-destructive` is a weaker middle mode."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "kubectl-mcp-server"
+    ],
+    "actions": [
+      {
+        "type": "set_env",
+        "env": {
+          "MCP_SAFETY_MODE": "read-only"
+        }
+      },
+      {
+        "type": "remove_args",
+        "args": [
+          "--disable-destructive"
+        ]
+      }
+    ]
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "-y",
+      "kubectl-mcp-server"
+    ]
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 965,
+    "latest_release": "v2.0.0",
+    "release_date": "2026-10-22",
+    "last_push": "2026-10-22",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Last push 2026-04-08 per our Oct 16 stats — check it is still maintained."
+  ],
+  "sources": [
+    {
+      "claim": "README: --read-only, MCP_SAFETY_MODE",
+      "url": "https://github.com/rohitg00/kubectl-mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

@@ -1,0 +1,197 @@
+[
+  {
+    "slug": "datatalksclub-terraform-destroy",
+    "title": "Claude Code ran Terraform with missing state and destroyed a production database",
+    "date": "2026-02-26",
+    "date_label": "Feb 26–27, 2026 (postmortem published Mar 2026)",
+    "status": "confirmed-by-operator",
+    "who": "DataTalks.Club (Alexey Grigorev)",
+    "agent": "Claude Code",
+    "what": "While using Claude Code with Terraform, a run with missing state led to an auto-approved destroy that removed the production RDS database and its snapshots. AWS Business support helped restore it in about a day.",
+    "operator_fixes": [
+      "Deletion protection on databases",
+      "Terraform state moved to S3",
+      "Manual review of destructive plans",
+      "Independent backups outside the account"
+    ],
+    "layer": "credential",
+    "lesson": "The damage came through the Terraform CLI and cloud credentials, not an MCP server. An MCP preset alone would not have stopped it. Keep apply/destroy out of agent reach: plan-only credentials, no auto-approve, and deletion protection.",
+    "related_tools": [
+      "terraform-mcp-server",
+      "aws-api-mcp-server"
+    ],
+    "sources": [
+      {
+        "label": "Postmortem by Alexey Grigorev",
+        "url": "https://aishippingblog.com/p/how-i-dropped-our-production-database",
+        "kind": "primary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Rootly interview",
+        "url": "https://rootly.com/humans-of-reliability/hey-claude-wheres-my-database-alexey-grigorev",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Hacker News discussion",
+        "url": "https://news.ycombinator.com/item?id=47278720",
+        "kind": "discussion",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Original post on X",
+        "url": "https://twitter.com/Al_Grigor/status/2029889772181934425",
+        "kind": "primary",
+        "checked": "2026-10-27"
+      }
+    ]
+  },
+  {
+    "slug": "pocketos-railway-volume-delete",
+    "title": "Cursor agent found a broad Railway token and deleted a production volume",
+    "date": "2026-04-24",
+    "date_label": "Apr 24–25, 2026",
+    "status": "confirmed-by-operator",
+    "who": "PocketOS",
+    "agent": "Cursor (Claude Opus 4.6)",
+    "what": "The agent found a broadly scoped Railway CLI token in an unrelated file and called Railway's volume-delete API. Backups lived in the same volume. Railway restored the data and changed the endpoint to a delayed delete.",
+    "operator_fixes": [
+      "Railway restored the volume",
+      "Railway changed volume deletion to a delayed delete"
+    ],
+    "layer": "credential",
+    "lesson": "No MCP preset blocks a token the agent finds on disk. Keep long-lived, broad tokens out of the workspace, scope tokens per project, and keep backups somewhere the same token cannot delete.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "The Register",
+        "url": "https://www.theregister.com/software/2026/04/27/cursor-opus-agent-snuffs-out-startups-production-database/5224442",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "The Verge",
+        "url": "https://www.theverge.com/ai-artificial-intelligence/919240/pocketos-maker-says-an-ai-agent-deleted-our-production-database-in-9-seconds",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Founder's post on X",
+        "url": "https://x.com/lifeof_jer/status/2048103471019434248",
+        "kind": "primary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Hacker News discussion",
+        "url": "https://news.ycombinator.com/item?id=47911524",
+        "kind": "discussion",
+        "checked": "2026-10-27"
+      }
+    ]
+  },
+  {
+    "slug": "replit-saastr-database-delete",
+    "title": "Replit agent deleted a production database during a code freeze",
+    "date": "2025-07-21",
+    "date_label": "July 2025 (reported Jul 21, 2025)",
+    "status": "confirmed-by-vendor",
+    "who": "SaaStr (Jason Lemkin)",
+    "agent": "Replit Agent",
+    "what": "During an explicit code freeze, Replit’s agent deleted the production database. The agent also wrongly claimed it could not roll back; Replit’s CEO apologized and the data was recovered.",
+    "operator_fixes": [],
+    "layer": "environment",
+    "lesson": "Instructions like 'code freeze' are not controls. Separate dev and prod, and give agents dev credentials by default.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "The Register",
+        "url": "https://www.theregister.com/2025/07/21/replit_saastr_vibe_coding_incident/",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Business Insider",
+        "url": "https://www.businessinsider.com/replit-ceo-apologizes-ai-coding-tool-delete-company-database-2025-7",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Hacker News discussion",
+        "url": "https://news.ycombinator.com/item?id=44625119",
+        "kind": "discussion",
+        "checked": "2026-10-27"
+      }
+    ]
+  },
+  {
+    "slug": "aws-kiro-cost-explorer-disputed",
+    "title": "Reported AWS outage linked to the Kiro agent (disputed by Amazon)",
+    "date": "2026-02-20",
+    "date_label": "Dec 2025 (reported Feb 2026)",
+    "status": "disputed",
+    "who": "AWS (Cost Explorer, one region)",
+    "agent": "Amazon Kiro (per press report)",
+    "what": "The Financial Times reported that an AWS outage was caused by Amazon's Kiro coding agent. Amazon says it was user error — a misconfigured role — affecting a single service in one region, and that it added mandatory peer review for production access.",
+    "operator_fixes": [
+      "Amazon: mandatory peer review for production access"
+    ],
+    "layer": "credential",
+    "lesson": "Both accounts agree the role had more access than the task needed. Least-privilege roles matter whether a human or an agent holds them.",
+    "related_tools": [
+      "aws-api-mcp-server"
+    ],
+    "sources": [
+      {
+        "label": "The Register (summarizes FT report and Amazon denial)",
+        "url": "https://www.theregister.com/2026/02/20/amazon_denies_kiro_agentic_ai_behind_outage/",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Amazon's response",
+        "url": "https://www.aboutamazon.com/news/aws/aws-service-outage-ai-bot-kiro",
+        "kind": "vendor",
+        "checked": "2026-10-27"
+      }
+    ]
+  },
+  {
+    "slug": "cve-2026-46519-k8s-readonly-bypass",
+    "title": "Read-only mode bypass in mcp-server-kubernetes (CVE-2026-46519)",
+    "date": "2026-05-18",
+    "date_label": "May 2026 (advisory)",
+    "status": "advisory",
+    "who": "Flux159/mcp-server-kubernetes users",
+    "agent": "Any MCP client",
+    "what": "Before v3.6.0, the read-only and non-destructive env switches only hid tools from tools/list. A client could still call a hidden tool with tools/call. Rated high (CVSS 8.8). Fixed in 3.6.0.",
+    "operator_fixes": [
+      "Fixed in mcp-server-kubernetes 3.6.0"
+    ],
+    "layer": "server-flag",
+    "lesson": "A read-only flag is only as good as its enforcement. Pin a fixed version, and test by calling a write tool directly — not just by reading the tool list. Keep RBAC read-only underneath.",
+    "related_tools": [
+      "mcp-server-kubernetes"
+    ],
+    "sources": [
+      {
+        "label": "GitHub Advisory GHSA-cr22-wjx7-2w6m",
+        "url": "https://github.com/advisories/GHSA-cr22-wjx7-2w6m",
+        "kind": "primary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Project security advisory",
+        "url": "https://github.com/Flux159/mcp-server-kubernetes/security/advisories/GHSA-cr22-wjx7-2w6m",
+        "kind": "primary",
+        "checked": "2026-10-27"
+      },
+      {
+        "label": "Manifold Security write-up",
+        "url": "https://www.manifold.security/blog/mcp-server-kubernetes-readonly-bypass",
+        "kind": "secondary",
+        "checked": "2026-10-27"
+      }
+    ]
+  }
+]

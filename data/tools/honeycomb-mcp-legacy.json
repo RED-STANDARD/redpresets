@@ -1,0 +1,72 @@
+{
+  "slug": "honeycomb-mcp-legacy",
+  "name": "Honeycomb MCP (self-hosted, archived)",
+  "summary": "Honeycomb's original self-hosted MCP server; archived and marked deprecated.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "Honeycomb",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "honeycombio/honeycomb-mcp",
+    "url": "https://github.com/honeycombio/honeycomb-mcp",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "archived",
+  "superseded_by": {
+    "label": "Honeycomb hosted MCP",
+    "url": "https://docs.honeycomb.io/integrations/mcp/"
+  },
+  "labels": {
+    "default_class": "read",
+    "preset_class": null,
+    "flags": [],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "Archived — use the hosted server."
+  },
+  "lockdown": {
+    "priority": 10,
+    "match": [
+      "honeycomb-mcp"
+    ],
+    "actions": []
+  },
+  "base_config": null,
+  "credential_layer": "Revoke the API key you used with it.",
+  "stats": {
+    "stars": 43,
+    "latest_release": null,
+    "release_date": null,
+    "last_push": "2025-08-21",
+    "archived": true,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: deprecated, repository archived",
+      "url": "https://github.com/honeycombio/honeycomb-mcp#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

@@ -1,0 +1,75 @@
+{
+  "slug": "cloudtrail-mcp-server",
+  "name": "AWS CloudTrail MCP Server",
+  "summary": "Query CloudTrail events and Lake for audit investigations.",
+  "categories": [
+    "cloud",
+    "observability"
+  ],
+  "vendor": {
+    "name": "AWS Labs",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "awslabs/mcp",
+    "url": "https://github.com/awslabs/mcp",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": "read",
+    "flags": [],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "by-design",
+    "summary": "Event lookup and query tools only."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "cloudtrail-mcp-server"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "command": "uvx",
+    "args": [
+      "awslabs.cloudtrail-mcp-server@latest"
+    ]
+  },
+  "credential_layer": "IAM `AWSCloudTrail_ReadOnlyAccess`.",
+  "stats": {
+    "stars": 9836,
+    "latest_release": "2026.10.20261027104512",
+    "release_date": "2026-10-27",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/awslabs/mcp/blob/HEAD/src/cloudtrail-mcp-server/README.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

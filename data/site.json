@@ -1,0 +1,8 @@
+{
+  "name": "REDPresets.dev",
+  "url": "https://redpresets.dev",
+  "tagline": "Safe MCP presets for Claude Code, Codex & Cursor",
+  "description": "Read-only MCP setups for DevOps and SRE AI agents: Kubernetes, Terraform, cloud, observability and CI. Every tool labeled read / write / destructive, with paste-ready read-only presets.",
+  "data_checked": "2026-10-27",
+  "stats_fetched": "2026-10-27"
+}

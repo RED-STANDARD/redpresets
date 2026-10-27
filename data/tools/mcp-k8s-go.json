@@ -1,0 +1,91 @@
+{
+  "slug": "mcp-k8s-go",
+  "name": "mcp-k8s-go (strowk)",
+  "summary": "Go MCP server for Kubernetes with context allow-listing and secret masking.",
+  "categories": [
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "strowk (community)",
+    "official": false
+  },
+  "source": {
+    "type": "github",
+    "repo": "strowk/mcp-k8s-go",
+    "url": "https://github.com/strowk/mcp-k8s-go",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "stale",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "destructive",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "`--readonly` disables tools that write to the cluster. `--allowed-contexts` limits which kube contexts are reachable; `--mask-secrets` defaults to true."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "@strowk/mcp-k8s",
+      "mcp-k8s-go",
+      "(^|[\\s/])mcp-k8s(\\s|$)"
+    ],
+    "actions": [
+      {
+        "type": "append_arg",
+        "arg": "--readonly"
+      },
+      {
+        "type": "remove_args",
+        "args": [
+          "--mask-secrets=false"
+        ]
+      }
+    ]
+  },
+  "base_config": {
+    "command": "npx",
+    "args": [
+      "@strowk/mcp-k8s"
+    ]
+  },
+  "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
+  "stats": {
+    "stars": 382,
+    "latest_release": "v0.6.1",
+    "release_date": "2025-11-15",
+    "last_push": "2025-12-22",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Last push 2025-12-22 per our Oct 16 stats (possibly stale)."
+  ],
+  "sources": [
+    {
+      "claim": "README: --readonly, --allowed-contexts, --mask-secrets",
+      "url": "https://github.com/strowk/mcp-k8s-go#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

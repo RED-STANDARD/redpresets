@@ -1,0 +1,73 @@
+{
+  "slug": "signoz-mcp-server",
+  "name": "SigNoz MCP Server",
+  "summary": "Query SigNoz logs, traces, metrics, dashboards and alerts.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "SigNoz",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "SigNoz/signoz-mcp-server",
+    "url": "https://github.com/SigNoz/signoz-mcp-server",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "No read-only switch found in the README."
+  },
+  "lockdown": {
+    "priority": 30,
+    "match": [
+      "signoz-mcp",
+      "signoz\\.cloud/mcp"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://mcp.<region>.signoz.cloud/mcp"
+  },
+  "credential_layer": "Use a SigNoz API key from a Viewer-role user.",
+  "stats": {
+    "stars": 128,
+    "latest_release": "v0.16.0",
+    "release_date": "2026-10-23",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/SigNoz/signoz-mcp-server#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

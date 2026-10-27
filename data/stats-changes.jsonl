@@ -1,0 +1,21 @@
+{"date":"2026-10-27","slug":"aws-api-mcp-server","flags":["new release: 2026.10.20261015170211 → 2026.10.20261027104512 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"azure-mcp","flags":["new release: Template.Mcp.Server-0.0.12-alpha.6964643 → Template.Mcp.Server-0.0.12-alpha.7000977 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"cloudflare-mcp","flags":["new release: containers-mcp@0.2.19 → docs-ai-search@0.5.0 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"cloudtrail-mcp-server","flags":["new release: 2026.10.20261015170211 → 2026.10.20261027104512 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"cloudwatch-mcp-server","flags":["new release: 2026.10.20261015170211 → 2026.10.20261027104512 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"digitalocean-mcp","flags":["new release: v1.5.1 → v1.6.1 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"eks-mcp-server","flags":["new release: 2026.10.20261015170211 → 2026.10.20261027104512 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"flux-operator-mcp","flags":["new release: v0.61.0 → v0.62.0 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"github-mcp-server","flags":["new release: v2.0.2 → v2.0.3 (re-check read-only flags)","stars 33666 → 33998 (+332)"]}
+{"date":"2026-10-27","slug":"jenkins-mcp-plugin","flags":["new release: 0.211.v5d12e5b_b_437e → 0.221.v42ee125fc488 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"k8sgpt","flags":["new release: v0.4.40 → v0.4.41 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"kubectl-mcp-server","flags":["new release: v1.24.0 → v2.0.0 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"kubernetes-mcp-server","flags":["new release: v0.0.67 → v0.0.69 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"last9-mcp-server","flags":["new release: v0.19.4 → v0.20.1 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"mcp-grafana","flags":["new release: v2.0.2 → v2.1.1 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"mcp-helm","flags":["new release: v1.4.2 → v1.4.3 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"mcp-k8s-go","flags":["stale: no push in 309 days — consider status \"stale\""]}
+{"date":"2026-10-27","slug":"mcp-server-kubernetes","flags":["new release: v4.1.9 → v4.2.1 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"signoz-mcp-server","flags":["new release: v0.15.0 → v0.16.0 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"terraform-mcp-server","flags":["new release: v1.3.0 → v1.4.1 (re-check read-only flags)"]}
+{"date":"2026-10-27","slug":"trivy-mcp","flags":["stale: no push in 314 days — consider status \"stale\""]}

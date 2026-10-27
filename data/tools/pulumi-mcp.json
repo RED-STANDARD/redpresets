@@ -1,0 +1,70 @@
+{
+  "slug": "pulumi-mcp",
+  "name": "Pulumi MCP (remote)",
+  "summary": "Pulumi's hosted MCP server for registry lookups and Pulumi Cloud resources.",
+  "categories": [
+    "iac"
+  ],
+  "vendor": {
+    "name": "Pulumi",
+    "official": true
+  },
+  "source": {
+    "type": "hosted",
+    "repo": null,
+    "url": "https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/",
+    "license": null
+  },
+  "hosted": {
+    "is_hosted": true,
+    "url": "https://mcp.ai.pulumi.com/mcp"
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "hosted",
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "vendor-docs"
+  },
+  "readonly": {
+    "mode": "unknown",
+    "summary": "Pulumi documents no read-only switch on this page. The agent can list stacks, search resources, check policies and hand tasks to Pulumi Neo, so scope the token instead."
+  },
+  "lockdown": {
+    "priority": 40,
+    "match": [
+      "mcp\\.ai\\.pulumi\\.com",
+      "@pulumi/mcp-server"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://mcp.ai.pulumi.com/mcp"
+  },
+  "credential_layer": "Use a Pulumi access token scoped to a team with read-only stack permissions.",
+  "stats": null,
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "Hosted URL https://mcp.ai.pulumi.com/mcp; separate token recommended",
+      "url": "https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null,
+  "cred": "Create a separate Pulumi access token for the MCP server (Pulumi recommends this) from a team with read-only stack permissions, so you can revoke it independently."
+}

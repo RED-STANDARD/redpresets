@@ -1,0 +1,85 @@
+{
+  "slug": "eks-mcp-server",
+  "name": "Amazon EKS MCP Server",
+  "summary": "EKS cluster management, Kubernetes resources and troubleshooting.",
+  "categories": [
+    "cloud",
+    "kubernetes"
+  ],
+  "vendor": {
+    "name": "AWS Labs",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "awslabs/mcp",
+    "url": "https://github.com/awslabs/mcp",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "read",
+    "preset_class": "read",
+    "flags": [
+      "secrets"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "default",
+    "summary": "Writes need `--allow-write`; pod logs/events/secrets need `--allow-sensitive-data-access`. Leave both off."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "eks-mcp-server"
+    ],
+    "actions": [
+      {
+        "type": "remove_args",
+        "args": [
+          "--allow-write",
+          "--allow-sensitive-data-access"
+        ]
+      }
+    ]
+  },
+  "base_config": {
+    "command": "uvx",
+    "args": [
+      "awslabs.eks-mcp-server@latest"
+    ]
+  },
+  "credential_layer": "IAM read-only plus Kubernetes `view` RBAC.",
+  "stats": {
+    "stars": 9836,
+    "latest_release": "2026.10.20261027104512",
+    "release_date": "2026-10-27",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: --allow-write, --allow-sensitive-data-access",
+      "url": "https://github.com/awslabs/mcp/blob/HEAD/src/eks-mcp-server/README.md",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

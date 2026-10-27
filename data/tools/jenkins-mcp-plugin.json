@@ -1,0 +1,80 @@
+{
+  "slug": "jenkins-mcp-plugin",
+  "name": "Jenkins MCP Server plugin",
+  "summary": "Jenkins plugin exposing jobs, builds and logs over MCP from your Jenkins controller.",
+  "categories": [
+    "cicd"
+  ],
+  "vendor": {
+    "name": "Jenkins (jenkinsci)",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "jenkinsci/mcp-server-plugin",
+    "url": "https://github.com/jenkinsci/mcp-server-plugin",
+    "license": "MIT"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": null,
+    "flags": [
+      "secrets",
+      "exec"
+    ],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "none",
+    "summary": "No read-only switch found in the README. Permissions follow the Jenkins user whose API token you use."
+  },
+  "lockdown": {
+    "priority": 40,
+    "match": [
+      "jenkins"
+    ],
+    "actions": []
+  },
+  "base_config": {
+    "type": "http",
+    "url": "https://jenkins-host/mcp-server/mcp",
+    "headers": {
+      "Authorization": "Basic <user:token base64>"
+    }
+  },
+  "credential_layer": "Use a Jenkins user with Overall/Read and Job/Read only (no Build, Configure).",
+  "stats": {
+    "stars": 118,
+    "latest_release": "0.221.v42ee125fc488",
+    "release_date": "2026-10-26",
+    "last_push": "2026-10-26",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [
+    "Triggering a build can run arbitrary pipeline code."
+  ],
+  "sources": [
+    {
+      "claim": "README",
+      "url": "https://github.com/jenkinsci/mcp-server-plugin#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}

@@ -1,0 +1,98 @@
+{
+  "slug": "mcp-grafana",
+  "name": "Grafana MCP",
+  "summary": "Query dashboards, Prometheus, Loki, alerts, incidents and OnCall in Grafana.",
+  "categories": [
+    "observability"
+  ],
+  "vendor": {
+    "name": "Grafana Labs",
+    "official": true
+  },
+  "source": {
+    "type": "github",
+    "repo": "grafana/mcp-grafana",
+    "url": "https://github.com/grafana/mcp-grafana",
+    "license": "Apache-2.0"
+  },
+  "hosted": {
+    "is_hosted": false,
+    "url": null
+  },
+  "status": "active",
+  "superseded_by": null,
+  "labels": {
+    "default_class": "write",
+    "preset_class": "read",
+    "flags": [],
+    "provisional": true,
+    "verified": false,
+    "basis": "readme"
+  },
+  "readonly": {
+    "mode": "flag",
+    "summary": "`--disable-write` turns off write tools. `--enable-write-tools=` can re-enable specific ones — remove it."
+  },
+  "lockdown": {
+    "priority": 20,
+    "match": [
+      "mcp-grafana"
+    ],
+    "actions": [
+      {
+        "type": "append_arg",
+        "arg": "--disable-write"
+      },
+      {
+        "type": "remove_args",
+        "args": [
+          "--enable-write-tools"
+        ]
+      }
+    ]
+  },
+  "base_config": {
+    "command": "docker",
+    "args": [
+      "run",
+      "--rm",
+      "-i",
+      "-e",
+      "GRAFANA_URL",
+      "-e",
+      "GRAFANA_SERVICE_ACCOUNT_TOKEN",
+      "grafana/mcp-grafana",
+      "-t",
+      "stdio"
+    ],
+    "env": {
+      "GRAFANA_URL": "http://localhost:3000",
+      "GRAFANA_SERVICE_ACCOUNT_TOKEN": "<token>"
+    }
+  },
+  "credential_layer": "Use a Grafana service account with the Viewer role.",
+  "stats": {
+    "stars": 3614,
+    "latest_release": "v2.1.1",
+    "release_date": "2026-10-20",
+    "last_push": "2026-10-27",
+    "archived": false,
+    "fetched": "2026-10-27"
+  },
+  "gotchas": [],
+  "sources": [
+    {
+      "claim": "README: --disable-write, --enable-write-tools, -t stdio",
+      "url": "https://github.com/grafana/mcp-grafana#readme",
+      "checked": "2026-10-27"
+    }
+  ],
+  "tested": {
+    "status": "unverified",
+    "tested_on": null,
+    "server_version": null,
+    "agents": {}
+  },
+  "last_checked": "2026-10-27",
+  "affiliate": null
+}
