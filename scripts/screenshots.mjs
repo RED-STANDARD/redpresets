@@ -64,6 +64,31 @@ try {
   if (!err) problems.push('lockdown: no parse error shown');
   await page.click('#clear');
   if (await page.inputValue('#cfg')) problems.push('lockdown: Clear did not empty the box');
+  // mobile: run the sample at 390px, then check overflow after the run and on every output tab
+  const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const mp = await mctx.newPage();
+  mp.on('pageerror', e => problems.push(`mobile lockdown: ${e.message}`));
+  await mp.goto(base + '/lockdown/', { waitUntil: 'networkidle' });
+  await mp.click('[data-sample=mixed]');
+  await mp.waitForSelector('.results li');
+  const wide = () => mp.evaluate(() => {
+    const over = document.documentElement.scrollWidth - window.innerWidth;
+    const culprit = over > 1 ? [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > window.innerWidth + 1 && !e.closest('pre, [role=tablist]')).slice(0, 3).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : '')) : [];
+    return { over, culprit };
+  });
+  let w = await wide();
+  if (w.over > 1) problems.push(`mobile lockdown after run: horizontal overflow ${w.over}px (${w.culprit.join(', ')})`);
+  await mp.screenshot({ path: path.join(OUT, 'lockdown-result.mobile.png'), fullPage: true });
+  const tabIds = await mp.$$eval('#out [role=tab]', ts => ts.map(t => t.id));
+  for (const id of tabIds) {
+    await mp.click('#' + id);
+    const vis = await mp.$eval('#' + id, t => { const r = t.getBoundingClientRect(), l = t.parentElement.getBoundingClientRect(); return r.right <= l.right + 1 && r.left >= l.left - 1; });
+    if (!vis) problems.push(`mobile lockdown: tab ${id} is clipped after selecting it`);
+    w = await wide();
+    if (w.over > 1) problems.push(`mobile lockdown tab ${id}: horizontal overflow ${w.over}px (${w.culprit.join(', ')})`);
+  }
+  console.log('mobile lockdown tabs checked:', tabIds.length);
+  await mctx.close();
   // home: chip filter + search + empty state
   await page.goto(base + '/', { waitUntil: 'networkidle' });
   await page.click('[data-filter="preset:none"]');

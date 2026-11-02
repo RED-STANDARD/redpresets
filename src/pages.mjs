@@ -144,7 +144,10 @@ export function toolPage(d, t, preset) {
   const rel = incidents.filter(i => i.related_tools.includes(t.slug));
   const st = t.stats;
   const dead = isDead(t);
-  const alt = dead ? null : tools.filter(x => x.slug !== t.slug && !isDead(x) && x.categories.some(c => t.categories.includes(c)) && presetState(x) === 'read').slice(0, 3);
+  // Hand-picked per tool when set (data `alternatives`, [] = none fit); otherwise read-only tools with the same primary category.
+  const alt = dead ? null : t.alternatives
+    ? t.alternatives.map(s => tools.find(x => x.slug === s)).filter(x => x && !isDead(x) && presetState(x) === 'read')
+    : tools.filter(x => x.slug !== t.slug && !isDead(x) && x.categories[0] === t.categories[0] && presetState(x) === 'read').slice(0, 3);
 
   let presetHtml;
   if (dead) {
@@ -159,10 +162,10 @@ export function toolPage(d, t, preset) {
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));
     const absNote = preset.needsAbsolutePath ? `<p class="small muted">Replace <code>/absolute/path/to/</code> with the folder where you saved the file. Codex and Claude Code don't expand <code>\${workspaceFolder}</code>.</p>` : '';
     const head = preset.applied
-      ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="badge info sm">${icon("lock")}Read-only flag applied (unverified)</span>${unverified()}</div>`
+      ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">Read-only flag from the vendor's docs. Not sandbox-tested yet.</span></div>`
       : preset.locked
-        ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="badge info sm">${icon("info")}Documented as read-only (no flag needed)</span>${unverified()}</div>`
-        : `<div class="callout warn"><strong>No read-only mode known.</strong> This config is the vendor default plus an approval prompt on every tool. It is <em>not</em> read-only — the credential is what protects you. ${unverified()}</div>`;
+        ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">The docs say it only reads, so there's no flag to add. Not sandbox-tested yet.</span></div>`
+        : `<div class="callout warn"><strong>No read-only mode known.</strong> This config is the vendor default plus an approval prompt on every tool. It is <em>not</em> read-only. The credential is what protects you.</div>`;
     const claudeExtra = preset.claudeSettings
       ? codeBlock(preset.claudeSettings, { file: '.claude/settings.json', lang: 'json' }) + `<p class="small muted"><code>ask</code> makes Claude Code prompt before every tool from this server.</p>`
       : `<p class="small muted">Optional third layer: add <code>"deny": ["mcp__${esc(preset.key)}__&lt;write tool&gt;"]</code> under <code>permissions</code> in <code>.claude/settings.json</code>.</p>`;
@@ -172,7 +175,8 @@ export function toolPage(d, t, preset) {
       { label: 'Codex', html: codeBlock(preset.codex, { file: '~/.codex/config.toml', lang: 'toml', base: preset.codexBase }) + `<p class="small muted"><code>default_tools_approval_mode = "${preset.applied ? 'writes' : 'prompt'}"</code> ${preset.applied ? 'asks before any tool the server does not mark read-only.' : 'asks before every tool call.'}</p>` + extra + absNote },
       { label: 'Cursor', html: codeBlock(preset.cursor, { file: '.cursor/mcp.json', lang: 'json', base: preset.cursorBase }) + `<p class="small muted">Don't add write tools to <code>mcpAllowlist</code> in <code>.cursor/permissions.json</code> — leave them on approval. ${ext('https://cursor.com/docs/reference/permissions', "Cursor's docs")} say the allowlist is not a security boundary.</p>` + extra }
     ])}
-    <p class="small muted">Highlighted lines are what we changed from the vendor's install command.</p>`;
+    ${[[preset.claude, preset.claudeBase], [preset.codex, preset.codexBase], [preset.cursor, preset.cursorBase]].some(([a, b]) => b != null && a.trim() !== b.trim())
+      ? `<p class="small muted">Lines marked <strong>+</strong> are what we added to the vendor's install command. Struck-through lines marked <strong>−</strong> are what they replaced; Copy leaves those out.</p>` : ''}`;
   }
 
   const facts = [
@@ -476,7 +480,7 @@ export function lockdownPage(d) {
       <p id="ld-status" class="sr" role="status" aria-live="polite"></p>
     </div>
     <div id="out">
-      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">Every change comes from documented flags. None are sandbox-tested yet. ${unverified()}</p></div>
+      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">Every change comes from documented flags. None are sandbox-tested yet.</p></div>
     </div>
   </div>
 </div>`;

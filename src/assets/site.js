@@ -16,9 +16,11 @@ if (toggle && nav) {
 document.addEventListener('click', async e => {
   const btn = e.target.closest('.copy');
   if (!btn) return;
-  const code = btn.closest('.code').querySelector('pre');
+  // Copy the text as it will be used: drop removed (.del) lines and screen-reader labels.
+  const pre = btn.closest('.code').querySelector('pre').cloneNode(true);
+  for (const n of pre.querySelectorAll('.del, .sr')) n.remove();
   try {
-    await navigator.clipboard.writeText(code.innerText);
+    await navigator.clipboard.writeText(pre.textContent);
     btn.textContent = 'Copied'; btn.classList.add('done');
   } catch { btn.textContent = 'Select & copy'; }
   setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1600);
@@ -37,6 +39,10 @@ function initTabs(root = document) {
         x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1;
         document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
       }
+      // keep the selected tab fully in view when the tab row scrolls (narrow screens)
+      const bar = t.parentElement, r = t.getBoundingClientRect(), b = bar.getBoundingClientRect();
+      if (r.right > b.right - 28) bar.scrollLeft += r.right - b.right + 32;
+      else if (r.left < b.left) bar.scrollLeft -= b.left - r.left + 4;
     };
     list.forEach((t, i) => {
       t.addEventListener('click', () => select(t));

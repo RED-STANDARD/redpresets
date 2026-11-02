@@ -6,7 +6,7 @@
   --ink:#18161b; --on-ink:#fff; --lock:#ff4f57;
   --amber:#7a4b00; --amber-bg:#fff4d9; --amber-line:#e3c26f;
   --danger:#a1104e; --danger-bg:#fdebf3; --danger-bg2:#f8dde9; --danger-line:#e2a1c0;
-  --info:#2b4a7c; --info-bg:#eaf0f8;
+  --info:#45414b; --info-bg:#eeecea;
   --code-bg:#141317; --code-fg:#ece9ef; --code-dim:#a9a4ae; --code-line:#2b2930;
   --hero-bg:#121014; --hero-fg:#f6f4f7; --hero-muted:#c3bec8; --hero-red:#ff5a61;
   --r:10px; --shadow:0 1px 2px rgba(20,16,24,.06),0 4px 16px rgba(20,16,24,.05);
@@ -20,7 +20,7 @@
   --ink:#f0eef1; --on-ink:#18161b; --lock:#d71f28;
   --amber:#f2c35a; --amber-bg:#2a2110; --amber-line:#5f4917;
   --danger:#ff94c2; --danger-bg:#33101f; --danger-bg2:#3d1427; --danger-line:#6e2546;
-  --info:#a3c0f2; --info-bg:#16213a;
+  --info:#d2cdd6; --info-bg:#26242a;
   --code-bg:#09080b; --code-line:#232127;
   --hero-bg:#09080b;
   --shadow:none;
@@ -125,6 +125,15 @@ h3{letter-spacing:-.01em}
 
 /* cards */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+/* category cards: rows of 3, and a short last row stretches instead of leaving a hole */
+@media (min-width:901px){
+  .grid.cats{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .grid.cats>*{grid-column:span 2}
+  .grid.cats>:nth-child(3n+1):nth-last-child(2),.grid.cats>:nth-child(3n+1):nth-last-child(2)~*{grid-column:span 3}
+  .grid.cats>:nth-child(3n+1):last-child{grid-column:1/-1}
+}
+@media (min-width:561px) and (max-width:900px){.grid.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.cats>:nth-child(odd):last-child{grid-column:1/-1}}
+@media (max-width:560px){.grid.cats{grid-template-columns:minmax(0,1fr)}}
 .card{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);color:inherit;text-decoration:none}
 a.card:hover{border-color:var(--fg);color:inherit}
 .card.soft{background:var(--soft)}
@@ -219,7 +228,9 @@ table.tools{width:100%;border-collapse:collapse}
 /* tabs + code */
 .tab-h{font-size:.95rem;margin:1.2em 0 .2em}
 .js .tab-h{display:none}
-.tabs [role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:14px;overflow-x:auto}
+.tabs [role=tablist]{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:14px;overflow-x:auto;scrollbar-width:thin;scroll-padding-inline:24px}
+/* on narrow screens the tab row scrolls; fade the edge so a cut-off tab reads as "more" */
+@media (max-width:600px){.tabs [role=tablist]{gap:0;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.tabs [role=tab]{padding:10px 11px}.tabs [role=tab]:last-child{margin-right:24px}}
 .tabs [role=tab]{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;min-height:44px;font:650 .93rem var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap}
 .tabs [role=tab]:hover{color:var(--fg)}
 .tabs [role=tab][aria-selected=true]{color:var(--fg);border-bottom-color:var(--red)}
@@ -230,10 +241,17 @@ table.tools{width:100%;border-collapse:collapse}
 .code pre code{background:none;padding:0;font-size:inherit;color:inherit;overflow-wrap:normal}
 .code .ln{display:block;min-height:1.55em}
 .code.diff pre{padding-left:24px}
-.code .ln.add{background:rgba(255,90,97,.13);box-shadow:inset 3px 0 0 #ff5a61;margin:0 -14px 0 -24px;padding:0 14px 0 24px;position:relative}
-.code .ln.add::before{content:"+";position:absolute;left:9px;color:#ff8a8f;user-select:none}
-.code mark.new{background:rgba(255,90,97,.28);color:#fff;border-radius:3px;padding:0 1px;font-weight:650}
-.tk{color:#9cc4ff}.ts{color:#c8e6a0}.tc{color:#8d8794;font-style:italic}.th{color:#ffb86b;font-weight:650}.tn{color:#f5a3d0}
+/* diff convention (same as the hero demo): added = white band, white rule, "+";
+   removed = red, struck through, "−", never copied */
+.code .ln.add,.code .ln.del{margin:0 -14px 0 -24px;padding:0 14px 0 24px;position:relative}
+.code .ln.add{background:rgba(255,255,255,.09);box-shadow:inset 3px 0 0 #f6f4f7}
+.code .ln.add::before{content:"+";position:absolute;left:9px;color:#f6f4f7;font-weight:700;user-select:none}
+.code .ln.del{background:rgba(255,90,97,.12);box-shadow:inset 3px 0 0 #ff5a61;color:#ff9da1;text-decoration:line-through;text-decoration-color:rgba(255,157,161,.7);user-select:none}
+.code .ln.del span{color:inherit}
+.code .ln.del::before{content:"\2212";position:absolute;left:9px;color:#ff8a8f;font-weight:700;text-decoration:none}
+.code mark.new{background:rgba(255,255,255,.18);color:#fff;border-radius:3px;padding:0 1px;font-weight:700}
+/* code tokens: red / neutral only (no green, no lime; see test/brand-colors.test.mjs) */
+.tk{color:#f4f1f5}.ts{color:#ffb3b8}.tc{color:#8d8794;font-style:italic}.th{color:#fff;font-weight:700}.tn{color:#ff7a80}
 .code-more>summary{cursor:pointer;padding:8px 14px;font:600 .8rem var(--sans);color:var(--code-dim);border-top:1px solid var(--code-line);list-style:none}
 .code-more>summary::-webkit-details-marker{display:none}.code-more>summary::before{content:"▸ ";}.code-more[open]>summary::before{content:"▾ ";}
 .code-more[open]>summary{border-top:0;border-bottom:1px solid var(--code-line)}
@@ -255,7 +273,8 @@ table.tools{width:100%;border-collapse:collapse}
 
 /* prose */
 .prose p,.prose li{max-width:70ch}
-.defs{display:grid;gap:10px}.defs div{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:baseline}
+.defs{display:grid;gap:10px}.defs div{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:12px;align-items:baseline}
+.defs dt{min-width:0}.defs dt .badge{white-space:normal;max-width:100%}
 .defs dd{margin:0}
 @media (max-width:600px){.defs div{grid-template-columns:1fr;gap:2px}}
 
@@ -263,7 +282,9 @@ table.tools{width:100%;border-collapse:collapse}
 .privacy{display:inline-flex;gap:8px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:.92rem}
 .privacy .i{color:var(--red-ink);margin-top:.25em}
 .lock-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin:16px 0 50px}
-@media (max-width:900px){.lock-grid{grid-template-columns:1fr}}
+@media (max-width:900px){.lock-grid{grid-template-columns:minmax(0,1fr)}}
+/* grid/flex children must be allowed to shrink, or a long <pre> line widens the whole page */
+.lock-grid>*,#out,#out .tabs,#out [role=tabpanel],.code{min-width:0;max-width:100%}
 .label{display:block;font-weight:650;margin-bottom:6px}
 textarea{width:100%;font:.84rem/1.5 var(--mono);padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--fg);resize:vertical;min-height:300px}
 textarea:focus-visible{outline:3px solid var(--fg);outline-offset:1px}
