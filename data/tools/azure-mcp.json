@@ -56,7 +56,18 @@
     ],
     "subcommands": [
       "server start"
-    ]
+    ],
+    "vet": {
+      "value_flags": [
+        "--namespace",
+        "--mode",
+        "--transport",
+        "--tool"
+      ],
+      "env": [
+        "AZURE_MCP_COLLECT_TELEMETRY"
+      ]
+    }
   },
   "base_config": {
     "command": "npx",

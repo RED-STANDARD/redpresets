@@ -72,7 +72,19 @@
     "subcommands": [
       "stdio",
       "streamable-http"
-    ]
+    ],
+    "vet": {
+      "value_flags": [
+        "--log-file"
+      ],
+      "env": [
+        "TFE_ADDRESS",
+        "TFE_SKIP_TLS_VERIFY",
+        "TRANSPORT_MODE",
+        "TRANSPORT_HOST",
+        "TRANSPORT_PORT"
+      ]
+    }
   },
   "base_config": {
     "command": "docker",

@@ -70,7 +70,8 @@
         ],
         "with_value": true
       }
-    ]
+    ],
+    "vet": {}
   },
   "base_config": {
     "command": "npx",

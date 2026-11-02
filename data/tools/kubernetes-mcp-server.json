@@ -79,7 +79,16 @@
         "arg": "--config-dir",
         "why": "a folder of drop-in TOML files we can't see. Drop-in files load after --config and can turn read_only back off, so we changed nothing. Add a last drop-in file (for example zz-readonly.toml) containing read_only = true, check the others, and paste again without --config-dir if you want us to lock it."
       }
-    ]
+    ],
+    "vet": {
+      "legacy_flags": [
+        "--port",
+        "--kubeconfig",
+        "--toolsets",
+        "--list-output",
+        "--log-level"
+      ]
+    }
   },
   "base_config": {
     "command": "npx",

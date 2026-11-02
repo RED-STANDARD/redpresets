@@ -65,7 +65,12 @@
       "stdio",
       "http",
       "sse"
-    ]
+    ],
+    "vet": {
+      "value_flags": [
+        "--port"
+      ]
+    }
   },
   "base_config": {
     "command": "npx",

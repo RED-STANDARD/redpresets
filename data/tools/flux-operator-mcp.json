@@ -57,7 +57,16 @@
     ],
     "subcommands": [
       "serve"
-    ]
+    ],
+    "vet": {
+      "value_flags": [
+        "--transport",
+        "--port"
+      ],
+      "flags": [
+        "--mask-secrets"
+      ]
+    }
   },
   "base_config": {
     "command": "flux-operator-mcp",

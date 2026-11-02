@@ -37,14 +37,16 @@ test('B2: flags go before the first positional argument', () => {
   const { entry, result } = one({ command: 'mcp-grafana', args: ['--enable-write-tools', 'update_dashboard'] });
   assert.deepEqual(entry.args, ['--disable-write'], 'write-tools value removed with its flag');
   assert.equal(result.status, 'locked');
-  const g = one({ command: 'mcp-grafana', args: ['-t', 'stdio', 'extra-positional'] }).entry;
-  assert.equal(g.args[0], '--disable-write', 'Go flag parsing stops at the first positional');
+  // A stray positional is not a shape we know: unknown, unchanged (allowlist gate).
+  const g = one({ command: 'mcp-grafana', args: ['-t', 'stdio', 'extra-positional'] });
+  assert.equal(g.result.status, 'unknown');
+  assert.deepEqual(g.entry.args, ['-t', 'stdio', 'extra-positional']);
   // azure: after the subcommand, not after a stray positional
   const a = one({ command: 'npx', args: ['-y', '@azure/mcp@latest', 'server', 'start', '--namespace', 'storage'] }).entry;
   assert.deepEqual(a.args, ['-y', '@azure/mcp@latest', 'server', 'start', '--read-only', '--namespace', 'storage']);
   // npx's own flags before the package are not touched or mistaken for the server's
-  const f = one({ command: 'npx', args: ['--yes', 'kubectl-mcp-server'] }).entry;
-  assert.deepEqual(f.args, ['--yes', 'kubectl-mcp-server', '--read-only']);
+  const f = one({ command: 'npx', args: ['--yes', 'kubectl-mcp-server', 'serve'] }).entry;
+  assert.deepEqual(f.args, ['--yes', 'kubectl-mcp-server', 'serve', '--read-only']);
 });
 
 test('B2: docker value flags (full table) and unknown docker options fail closed', () => {
@@ -101,7 +103,8 @@ test('M2: mcp-server-kubernetes below 3.6.0, docker tags and prereleases are uns
 test('M3: kubectl-mcp-server conflicting destructive flags are stripped; --read-only added', () => {
   for (const args of [['-y', 'kubectl-mcp-server', '--confirm-destructive'], ['-y', 'kubectl-mcp-server', '--disable-destructive=false']]) {
     const { entry } = one({ command: 'npx', args });
-    assert.deepEqual(entry.args, ['-y', 'kubectl-mcp-server', '--read-only']);
+    // --read-only only exists on `serve`; without it the env switch does the work.
+    assert.deepEqual(entry.args, ['-y', 'kubectl-mcp-server']);
     assert.equal(entry.env.MCP_SAFETY_MODE, 'read-only');
   }
 });

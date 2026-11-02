@@ -75,7 +75,15 @@
       "--disabled-tools",
       "--enabled-tools"
     ],
-    "flag_style": "go"
+    "flag_style": "go",
+    "vet": {
+      "flags": [
+        "--debug"
+      ],
+      "flag_patterns": [
+        "^--disable-[a-z][a-z-]*$"
+      ]
+    }
   },
   "base_config": {
     "command": "docker",

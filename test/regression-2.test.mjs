@@ -137,9 +137,11 @@ test('N7: kubernetes-mcp-server in docker mounts the config and uses the in-cont
 test('N8: runner flags go after the executable (uvx --from, npx -p)', () => {
   let { s, res } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp'] });
   assert.equal(res.status, 'locked');
-  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp', '--read-only']);
-  ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp'] }));
-  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server', 'kubectl-mcp', '--read-only']);
+  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp'], 'no serve: env switch only');
+  ({ s } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] }));
+  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve', '--read-only']);
+  ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] }));
+  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve', '--read-only']);
   ({ s } = one({ command: 'npx', args: ['--package=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
   assert.deepEqual(s.args, ['--package=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
   // an unknown runner option: we can't tell where the package is

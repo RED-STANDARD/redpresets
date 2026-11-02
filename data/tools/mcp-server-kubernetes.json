@@ -69,6 +69,18 @@
       "package": "mcp-server-kubernetes",
       "version": "3.6.0",
       "reason": "CVE-2026-46519: before 3.6.0 the restriction env vars filtered tools/list but not tools/call."
+    },
+    "vet": {
+      "env": [
+        "KUBECONFIG_PATH",
+        "KUBECONFIG_YAML",
+        "K8S_CONTEXT",
+        "K8S_NAMESPACE",
+        "K8S_SERVER",
+        "K8S_TOKEN",
+        "K8S_CA_DATA",
+        "K8S_SKIP_TLS_VERIFY"
+      ]
     }
   },
   "base_config": {

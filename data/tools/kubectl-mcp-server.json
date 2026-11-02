@@ -62,7 +62,8 @@
       },
       {
         "type": "append_arg",
-        "arg": "--read-only"
+        "arg": "--read-only",
+        "only_after_subcommand": true
       },
       {
         "type": "set_env",
@@ -76,6 +77,10 @@
       "--transport",
       "--port",
       "--host"
+    ],
+    "vet": {},
+    "subcommands": [
+      "serve"
     ]
   },
   "base_config": {

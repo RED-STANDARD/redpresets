@@ -51,7 +51,18 @@
         "flag": "--access-level",
         "value": "readonly"
       }
-    ]
+    ],
+    "vet": {
+      "value_flags": [
+        "--transport",
+        "--host",
+        "--port",
+        "--timeout",
+        "--additional-tools",
+        "--allow-namespaces",
+        "--otlp-endpoint"
+      ]
+    }
   },
   "base_config": {
     "command": "mcp-kubernetes",

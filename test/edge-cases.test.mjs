@@ -25,7 +25,7 @@ test('BOM, empty and wrong-shape configs give clear errors', () => {
   assert.throws(() => parseConfig('{"mcpServers": null}'), /must be an object/);
   assert.throws(() => parseConfig('[]'), /JSON object/);
   assert.throws(() => parseConfig('[mcp_servers.github]\nurl = "https://x"'), /TOML/);
-  assert.throws(() => parseConfig('{"projects": {"/p": {"mcpServers": {"a": {"command": "x"}}}}}'), /claude\.json/);
+  assert.equal(parseConfig('{"projects": {"/p": {"mcpServers": {"a": {"command": "x"}}}}}').maps[0].label, 'projects["/p"].mcpServers');
   assert.throws(() => parseConfig('x'.repeat(2_000_001)), /limit/);
 });
 

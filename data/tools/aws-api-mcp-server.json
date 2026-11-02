@@ -57,7 +57,14 @@
           "READ_OPERATIONS_ONLY": "true"
         }
       }
-    ]
+    ],
+    "vet": {
+      "env": [
+        "AWS_API_MCP_WORKING_DIR",
+        "AWS_API_MCP_TELEMETRY",
+        "AWS_API_MCP_PROFILE_NAME"
+      ]
+    }
   },
   "base_config": {
     "command": "uvx",

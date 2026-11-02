@@ -2,7 +2,7 @@
 // Runs in the browser (lockdown page), in Node (build presets) and in tests.
 // Nothing here makes network requests.
 
-export const MAX_INPUT = 2_000_000; // characters; larger pastes are rejected with a clear message
+export const MAX_INPUT = 1_500_000; // characters; larger pastes are rejected with a clear message
 
 /** Strip line/block comments and trailing commas (outside strings) so JSONC configs parse. */
 export function stripJsonc(text) {
@@ -19,7 +19,7 @@ export function stripJsonc(text) {
     if (c === '/' && n === '*') {
       const end = text.indexOf('*/', i + 2);
       if (end < 0) throw new Error('A /* comment is never closed.');
-      i = end + 2; out += ' '; continue;
+      out += text.slice(i, end + 2).replace(/[^\n]/g, ' '); i = end + 2; continue;
     }
     if (c === ',') {
       // Trailing comma: next significant char (skipping whitespace and comments) is } or ]
@@ -69,10 +69,13 @@ export function findDuplicateKeys(json) {
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const SERVER_KEYS = ['command', 'url', 'serverUrl', 'httpUrl'];
+const URL_KEYS = ['url', 'serverUrl', 'httpUrl'];
 const looksLikeServer = v => isObj(v) && SERVER_KEYS.some(k => k in v);
 
 /** Parse an MCP config. Supports {mcpServers:{}} (Claude Code, Cursor, Claude Desktop),
- *  {servers:{}} (VS Code) and a bare map of servers. */
+ *  {servers:{}} (VS Code), ~/.claude.json (top-level mcpServers plus projects[path].mcpServers)
+ *  and a bare map of servers. Every server map found is returned in `maps`; `key`,
+ *  `servers` and `duplicates` describe the first one (kept for older callers). */
 export function parseConfig(text) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Paste an mcp.json first.');
   if (text.length > MAX_INPUT) throw new Error(`That config is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${MAX_INPUT / 1e6} MB. Paste just the MCP servers.`);
@@ -83,36 +86,96 @@ export function parseConfig(text) {
     if (/^\s*\[\s*mcp_servers\b/m.test(src) || /^\s*[A-Za-z0-9_]+\s*=\s*\S/m.test(src) && !/^\s*[{[]/.test(src)) {
       throw new Error('That looks like TOML (Codex config.toml). Paste a JSON mcp.json instead; we write the Codex TOML for you.');
     }
-    throw new Error('That is not valid JSON: ' + e.message);
+    throw new Error('That is not valid JSON: ' + jsonErrorWhere(e.message, stripped ?? src));
   }
   if (!isObj(root)) throw new Error('Expected a JSON object like {"mcpServers": {…}}.');
-  let key = null;
-  if ('mcpServers' in root) key = 'mcpServers';
-  else if ('servers' in root) key = 'servers';
-  if (key && !isObj(root[key])) throw new Error(`"${key}" must be an object that maps server names to configs.`);
-  const servers = key ? root[key] : root;
-  if (!key) {
-    if (isObj(root.projects) && Object.values(root.projects).some(p => isObj(p?.mcpServers))) {
-      throw new Error('This looks like ~/.claude.json. Paste just one "mcpServers" object from it (top level or under a project).');
-    }
-    const vals = Object.values(servers);
-    if (!vals.length || !vals.every(looksLikeServer)) throw new Error('No "mcpServers" or "servers" object found.');
+  const maps = [];
+  for (const key of ['mcpServers', 'servers']) {
+    if (!(key in root)) continue;
+    if (!isObj(root[key])) throw new Error(`"${key}" must be an object that maps server names to configs.`);
+    maps.push({ path: [key], label: key, format: key, servers: root[key] });
   }
-  if (!Object.keys(servers).length) throw new Error(`"${key}" is empty, so there are no servers to lock down.`);
-  const prefix = key ? [key] : [];
-  const duplicates = findDuplicateKeys(stripped)
-    .filter(d => d.path.length === prefix.length && d.path.every((p, i) => p === prefix[i]))
-    .map(d => d.key);
-  return { root, key, servers, duplicates: [...new Set(duplicates)] };
+  if (isObj(root.projects)) {
+    for (const [p, proj] of Object.entries(root.projects)) {
+      if (!isObj(proj) || !('mcpServers' in proj)) continue;
+      if (!isObj(proj.mcpServers)) throw new Error(`projects["${p}"].mcpServers must be an object that maps server names to configs.`);
+      maps.push({ path: ['projects', p, 'mcpServers'], label: `projects["${p}"].mcpServers`, format: 'mcpServers', servers: proj.mcpServers });
+    }
+  }
+  if (!maps.length) {
+    const vals = Object.values(root);
+    if (!vals.length || !vals.every(looksLikeServer)) throw new Error('No "mcpServers" or "servers" object found.');
+    maps.push({ path: [], label: '', format: null, servers: root });
+  }
+  const live = maps.filter(m => Object.keys(m.servers).length);
+  if (!live.length) throw new Error(`"${maps[0].label || 'mcpServers'}" is empty, so there are no servers to lock down.`);
+  const dupAll = findDuplicateKeys(stripped);
+  for (const m of live) {
+    m.duplicates = [...new Set(dupAll.filter(d => d.path.length === m.path.length && d.path.every((p, i) => p === m.path[i])).map(d => d.key))];
+  }
+  const first = live[0];
+  return { root, maps: live, key: first.path.length === 1 ? first.path[0] : first.path.length ? 'mcpServers' : null, servers: first.servers, duplicates: first.duplicates };
+}
+
+/** Add "(line 7, column 3)" to a JSON.parse error. V8 does not always say where. */
+function jsonErrorWhere(msg, text) {
+  if (/line \d+/.test(msg)) return msg;
+  const pos = jsonErrorPos(String(text));
+  if (pos < 0) return msg;
+  const before = String(text).slice(0, pos);
+  const line = before.split('\n').length, col = pos - before.lastIndexOf('\n');
+  return `${msg.replace(/ in JSON at position \d+.*$/, '')} (line ${line}, column ${col})`;
+}
+/** Index of the first syntax error in `t`, or -1. A small iterative JSON scanner. */
+function jsonErrorPos(t) {
+  let i = 0;
+  const ws = () => { while (i < t.length && ' \t\n\r'.includes(t[i])) i++; };
+  const str = () => {
+    if (t[i] !== '"') return false;
+    for (i++; i < t.length; i++) {
+      const c = t[i];
+      if (c === '"') { i++; return true; }
+      if (c === '\\') { i++; if (!'"\\/bfnrtu'.includes(t[i])) return false; if (t[i] === 'u') { if (!/^[0-9a-fA-F]{4}$/.test(t.slice(i + 1, i + 5))) return false; i += 4; } }
+      else if (c < ' ') return false;
+    }
+    return false;
+  };
+  const stack = [];
+  const value = () => {
+    ws();
+    const c = t[i];
+    if (c === '"') return str();
+    if (c === '{' || c === '[') { stack.push({ c, n: 0 }); i++; return true; }
+    const m = t.slice(i).match(/^(-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?|true|false|null)/);
+    if (!m) return false;
+    i += m[0].length; return true;
+  };
+  if (!value()) return i;
+  for (;;) {
+    ws();
+    const top = stack[stack.length - 1];
+    if (!top) return i < t.length ? i : -1;
+    const close = top.c === '{' ? '}' : ']';
+    if (t[i] === close) { stack.pop(); i++; continue; }
+    if (top.n > 0) { if (t[i] !== ',') return i; i++; ws(); }
+    top.n++;
+    if (top.c === '{') { if (!str()) return i; ws(); if (t[i] !== ':') return i; i++; }
+    if (!value()) return i;
+  }
 }
 
 const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 'ws']);
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 5;
+export const ENGINE_VERSION = 6;
 
-function basename(p) { return String(p).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ''); }
+// Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
+const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
+function basename(p) {
+  const b = String(p).split(/[\\/]/).pop().toLowerCase();
+  return WIN_SHIMS.test(b) ? b.replace(/\.[a-z0-9]+$/, '') : b.replace(/\.exe$/, '');
+}
 const argsOf = entry => Array.isArray(entry.args) ? entry.args.map(String) : [];
 
 // ---------- how the server is started ----------
@@ -246,13 +309,22 @@ function containerLaunch(cmd, args) {
 export function launchOf(entry) {
   if (!isObj(entry)) return { kind: 'invalid' };
   const type = typeof entry.type === 'string' ? entry.type.toLowerCase() : '';
-  const url = entry.url || entry.serverUrl || entry.httpUrl;
-  if (url || HTTP_TYPES.has(type)) return { kind: 'http', url: typeof url === 'string' ? url : '' };
+  const urlKeys = URL_KEYS.filter(k => k in entry);
+  const url = urlKeys.length ? entry[urlKeys[0]] : undefined;
+  // Clients disagree on which wins when both are set (Claude Code reads type, others the
+  // first key they know), so we can't tell which server actually starts.
+  if (urlKeys.length && 'command' in entry) return { kind: 'unknown', reason: 'mixed', why: 'this entry has both "command" and a URL, and clients disagree on which one they use' };
+  if (urlKeys.length > 1) return { kind: 'unknown', reason: 'mixed', why: `this entry has more than one URL key (${urlKeys.join(', ')}), and clients disagree on which one they use` };
+  if (url !== undefined || HTTP_TYPES.has(type)) {
+    if ('command' in entry) return { kind: 'unknown', reason: 'mixed', why: `"type" is ${entry.type} but the entry also has a "command"` };
+    return { kind: 'http', url: typeof url === 'string' ? url : '' };
+  }
   if (typeof entry.command !== 'string' || !entry.command.trim()) return { kind: 'invalid' };
   const raw = entry.command.trim();
   const args = argsOf(entry);
-  // A command string with spaces is how some clients pass a whole command line.
-  if (/\s/.test(raw) && (!/[\\/]/.test(raw.split(/\s/)[0]) || /\s(-|&&|\||;|\$)/.test(raw))) return { kind: 'wrapped', why: 'a whole command line in "command"' };
+  // A command string with spaces is how some clients pass a whole command line. The only
+  // spaces we accept are inside a Windows drive path (C:\Program Files\…\server.exe).
+  if (/\s/.test(raw) && (!/^[A-Za-z]:\\/.test(raw) || /\s[-/]|&&|\||;|\$|\s[A-Za-z]:\\/.test(raw))) return { kind: 'wrapped', why: 'a whole command line in "command"' };
   const cmd = basename(raw);
   if (CONTAINER_CLIS.has(cmd) || (cmd === 'lima' && args[0] === 'nerdctl')) {
     const c = containerLaunch(cmd, args);
@@ -291,11 +363,26 @@ export function transportOf(entry) {
 /** Kept for callers of the old API: a description of the wrapper, or null. */
 export function shellWrapper(entry) { const l = launchOf(entry); return l.kind === 'wrapped' ? l.why : null; }
 
-/** `host/path` of a URL, lowercased host, no scheme, port, user, query or fragment. */
-function hostPath(u) {
-  const m = String(u).trim().match(/^[a-z][a-z0-9+.-]*:\/\/(?:[^@/?#]*@)?([^/?#:]*)(?::\d+)?([^?#]*)/i);
-  return m ? m[1].toLowerCase() + (m[2] || '/') : '';
+/** Parse a server URL with the WHATWG parser (what Node and browsers use to connect).
+ *  Returns {hostPath, url} or {why} for anything we won't match on: a backslash, user
+ *  info, an unexpanded ${VAR}, a non-default port, a query, or a non-http(s) scheme. */
+export function parseServerUrl(raw) {
+  const s = String(raw ?? '');
+  if (!s.trim()) return { why: 'no URL' };
+  if (s !== s.trim() || /[\s\u0000-\u001f\u007f]/.test(s)) return { why: 'the URL has spaces or control characters' };
+  if (s.includes('\\')) return { why: 'the URL has a backslash, which URL parsers read as /' };
+  if (/\$\{|\$[A-Za-z_]/.test(s)) return { why: 'the URL has a ${…} placeholder, so we can\'t see where it points' };
+  let u;
+  try { u = new URL(s); } catch { return { why: 'the URL does not parse' }; }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return { why: `the URL uses ${u.protocol}` };
+  const authority = s.slice(s.indexOf('//') + 2).split(/[/?#]/)[0];
+  if (u.username || u.password || authority.includes('@')) return { why: 'the URL has a user name or @ before the host' };
+  if (u.port) return { why: 'the URL has a port, so it may not be the vendor\'s server' };
+  if (u.search || u.hash) return { why: 'the URL has a query or fragment' };
+  return { hostPath: u.hostname + u.pathname, url: u };
 }
+// Docs placeholders like https://mcp.<region>.example.com still name the vendor's host.
+function hostPath(u) { return parseServerUrl(u).hostPath || parseServerUrl(String(u ?? '').replace(/<[a-z0-9_-]+>/gi, 'placeholder')).hostPath || ''; }
 const imageRepo = img => String(img).toLowerCase().replace(/@sha256:.*$/, '').replace(/:[^/:]*$/, '').replace(/^(docker\.io|index\.docker\.io|registry-1\.docker\.io)\//, '').replace(/^library\//, '');
 
 const reCache = new Map();
@@ -388,6 +475,39 @@ export function dockerImageIndex(args, from = 1) {
   return -1;
 }
 
+/** Split combined short options between `run` and the image (-ie K, -ieK=V, -it) into
+ *  one option per token, so every later step sees -e K=V. Returns the new image index. */
+const SHORT_VALUED = new Set(['a', 'c', 'e', 'h', 'l', 'm', 'p', 'u', 'v', 'w']);
+const SHORT_BOOL = new Set(['d', 'i', 't', 'q', 'P']);
+function splitShortClusters(args, from, img, ctx) {
+  for (let i = from; i < img; i++) {
+    const a = String(args[i]);
+    if (a.startsWith('--')) { if (!a.includes('=') && DOCKER_VALUED.has(a)) i++; continue; }
+    if (!a.startsWith('-') || a.length < 2) continue;
+    if (a.length === 2 || !SHORT_BOOL.has(a[1])) { if (DOCKER_VALUED.has(a)) i++; continue; } // -e, -it handled below, -eK=V stays
+    const letters = a.slice(1), out = [];
+    if (![...letters].some(c => SHORT_VALUED.has(c))) continue; // -it: nothing hidden in it
+    let k = 0, extra = 0;
+    for (; k < letters.length; k++) {
+      const c = letters[k];
+      if (SHORT_BOOL.has(c)) { out.push('-' + c); continue; }
+      if (SHORT_VALUED.has(c)) {
+        const rest = letters.slice(k + 1).replace(/^=/, '');
+        if (rest) out.push('-' + c, rest); else { out.push('-' + c); extra = 1; }
+        break;
+      }
+      return img; // unknown letter: leave it, the vet will refuse
+    }
+    if (out.length === 1 && !extra) continue;
+    if (out.length === 1 && extra) { i++; continue; }
+    args.splice(i, 1, ...out);
+    ctx?.changes.push(`Split ${a} into ${out.join(' ')}`);
+    img += out.length - 1;
+    i += out.length - 1 + extra;
+  }
+  return img;
+}
+
 /** Parse the -e/--env options between `run` and the image: [{i, len, key, value}] */
 function dockerEnvOpts(args, img, from = 1) {
   const out = [];
@@ -397,7 +517,7 @@ function dockerEnvOpts(args, img, from = 1) {
     if (a === '-e' || a === '--env') { val = String(args[i + 1] ?? ''); len = 2; }
     else if (a.startsWith('--env=')) val = a.slice(6);
     else if (/^-e[^-]/.test(a)) val = a.slice(2);
-    else if (DOCKER_VALUED.has(a.split('=')[0]) && !a.includes('=')) { i++; continue; }
+    else if (DOCKER_VALUED.has(a) || (a.startsWith('--') && DOCKER_VALUED.has(a.split('=')[0]) && !a.includes('='))) { i++; continue; }
     if (val === null) continue;
     const eq = val.indexOf('=');
     out.push({ i, len, key: eq < 0 ? val : val.slice(0, eq), value: eq < 0 ? undefined : val.slice(eq + 1) });
@@ -530,9 +650,15 @@ function applyAction(entry, action, ctx, rule) {
     case 'set_env': {
       entry.env = { ...(isObj(entry.env) ? entry.env : {}) };
       for (const [k, v] of Object.entries(action.env)) {
+        // Windows treats env names case-insensitively: drop other spellings of ours.
+        for (const other of Object.keys(entry.env)) if (other !== k && other.toUpperCase() === k.toUpperCase()) { ctx.changes.push(`Removed env ${other} (another spelling of ${k})`); delete entry.env[other]; }
         if (entry.env[k] === v) ctx.already.push(`${k}=${v} already set`);
         else { ctx.changes.push(entry.env[k] !== undefined ? `Changed ${k}=${entry.env[k]} → ${v}` : `Set ${k}=${v}`); entry.env[k] = v; }
         if (t === 'docker') {
+          for (const o of dockerEnvOpts(args, ctx.image, ctx.launch.run + 1).filter(o => o.key !== k && o.key.toUpperCase() === k.toUpperCase()).reverse()) {
+            ctx.changes.push(`Removed ${o.len === 2 ? args[o.i] + ' ' + args[o.i + 1] : args[o.i]} (another spelling of ${k})`);
+            args.splice(o.i, o.len); ctx.image -= o.len;
+          }
           const img = ctx.image;
           const opts = dockerEnvOpts(args, img, ctx.launch.run + 1).filter(o => o.key === k);
           // Inline values (-e K=x, --env=K=x, -eK=x) override the passthrough: fix them in place.
@@ -557,9 +683,10 @@ function applyAction(entry, action, ctx, rule) {
     }
     case 'remove_env': {
       for (const k of action.keys) {
-        if (isObj(entry.env) && Object.hasOwn(entry.env, k)) { ctx.changes.push(`Removed env ${k}`); const e = { ...entry.env }; delete e[k]; entry.env = e; }
+        const K = k.toUpperCase();
+        if (isObj(entry.env)) for (const ek of Object.keys(entry.env)) if (ek.toUpperCase() === K) { ctx.changes.push(`Removed env ${ek}`); const e = { ...entry.env }; delete e[ek]; entry.env = e; }
         if (t === 'docker') {
-          for (const o of dockerEnvOpts(args, ctx.image, ctx.launch.run + 1).filter(o => o.key === k).reverse()) {
+          for (const o of dockerEnvOpts(args, ctx.image, ctx.launch.run + 1).filter(o => o.key.toUpperCase() === K).reverse()) {
             ctx.changes.push(`Removed ${o.len === 2 ? args[o.i] + ' ' + args[o.i + 1] : args[o.i]}`);
             args.splice(o.i, o.len); ctx.image -= o.len;
           }
@@ -585,13 +712,12 @@ function applyAction(entry, action, ctx, rule) {
         break;
       }
       entry.headers = { ...(isObj(entry.headers) ? entry.headers : {}) };
-      const existing = Object.keys(entry.headers).find(h => h.toLowerCase() === action.header.toLowerCase());
-      if (existing && String(entry.headers[existing]).toLowerCase() === String(action.value).toLowerCase()) ctx.already.push(`${action.header} already set`);
-      else {
-        if (existing && existing !== action.header) delete entry.headers[existing];
-        entry.headers[action.header] = action.value;
-        ctx.changes.push(existing ? `Changed header ${existing}: ${action.value}` : `Added header ${action.header}: ${action.value}`);
-      }
+      // Header names are case-insensitive: keep exactly one copy, in the documented spelling.
+      const copies = Object.keys(entry.headers).filter(h => h.toLowerCase() === action.header.toLowerCase());
+      if (copies.length === 1 && copies[0] === action.header && String(entry.headers[copies[0]]).trim().toLowerCase() === String(action.value).toLowerCase()) { ctx.already.push(`${action.header} already set`); break; }
+      for (const h of copies) { ctx.changes.push(`Removed header ${h}: ${entry.headers[h]}`); delete entry.headers[h]; }
+      entry.headers[action.header] = action.value;
+      ctx.changes.push(`Added header ${action.header}: ${action.value}`);
       break;
     }
     case 'toml_config': {
@@ -622,6 +748,372 @@ function applyAction(entry, action, ctx, rule) {
   if (entry.args.length === 0 && !ctx.hadArgs) delete entry.args;
   return true;
 }
+// ---------- the allowlist gate ----------
+// lockServer edits the entry, then vetEntry re-reads the result from scratch with a strict
+// parser. "Read-only flag applied" (locked/already) is only reported when every part of the
+// entry is a shape we know: the executable that actually runs is the rule's server, every
+// option and variable is on a list, the read-only switch is there exactly once and nothing
+// that undoes it is left. Anything else is "unknown" and the original entry is returned.
+const STDIO_KEYS = new Set(['command', 'args', 'env', 'type', 'disabled', 'cwd', 'timeout', 'description', 'autoApprove', 'alwaysAllow']);
+const HTTP_KEYS = new Set(['type', 'url', 'serverUrl', 'httpUrl', 'headers', 'disabled', 'timeout', 'description', 'autoApprove', 'alwaysAllow', 'oauth']);
+const KEY_WHY = {
+  headersHelper: '"headersHelper" runs a command that can set any header, including one that turns read-only off',
+  envFile: '"envFile" loads variables from a file we can\'t see',
+  env_file: '"env_file" loads variables from a file we can\'t see'
+};
+// Variables that change how a runner, interpreter or container CLI loads code or settings.
+const DANGER_ENV = /^(NODE_|NPM_CONFIG_|NPX_|UV_|PIP_|PIPX_|PYTHON|VIRTUAL_ENV|CONDA|LD_|DYLD_|DOCKER_|PODMAN_|CONTAINERS?_|BUILDKIT|BUN_|DENO_|PNPM_|YARN_|COREPACK_|GEM_|RUBY|PERL|DOTNET_|COMPLUS_|CORECLR_|XDG_|(JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS|GODEBUG|GOFLAGS|GOPATH|GOROOT|GOTOOLCHAIN|BASH_ENV|ENV|PATH|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|SHELL|COMSPEC|TMPDIR|TEMP|TMP|SYSTEMROOT|PROMPT_COMMAND|IFS|PS4)$)/i;
+const GLOBAL_ENV = new Set(('KUBECONFIG AWS_PROFILE AWS_REGION AWS_DEFAULT_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN ' +
+  'HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy LOG_LEVEL TZ LANG LC_ALL NO_COLOR FORCE_COLOR TERM DEBUG FASTMCP_LOG_LEVEL').split(' '));
+// NAME_TOKEN, NAME_URL, …: credentials and addresses. The part before the suffix must not
+// contain a word that could be a switch.
+const CRED_SUFFIX = /^([A-Z][A-Z0-9_]*?)_(TOKEN|API_TOKEN|ACCESS_TOKEN|AUTH_TOKEN|PAT|KEY|API_KEY|SECRET|CLIENT_SECRET|CLIENT_ID|PASSWORD|USERNAME|USER|EMAIL|URL|BASE_URL|API_URL|URI|HOST|ENDPOINT|SERVER|ID|ORG|ORG_ID|ORGANIZATION|PROJECT|PROJECT_ID|ACCOUNT|ACCOUNT_ID|TENANT|TENANT_ID|SUBSCRIPTION_ID|REGION|PROFILE|NAMESPACE|CONTEXT|CLUSTER|SITE|DOMAIN|PORT|TIMEOUT)$/;
+const RISKY_WORD = /WRITE|ALLOW|ENABLE|DISABLE|READ|MODE|TOOL|SAFE|DESTRUCT|ACCESS|PERMI|SCOPE|OPERATION|LEVEL|ADMIN|SKIP|CONFIG|FILE|DIR|PATH|POLICY|DENY|BLOCK|RESTRICT|FEATURE|ACTION|COMMAND|EXEC|DANGER|UNSAFE|PLUGIN|EXTENSION|LOAD|INCLUDE|EXCLUDE|FILTER|PRESET|LOCK/;
+const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+// Package runners, strict: only options that cannot change which code runs.
+const S_NPX = { bool: new Set('-y --yes -q --quiet -s --silent --prefer-online --ignore-existing --offline --prefer-offline --no-install'.split(' ')), offline: new Set(['--offline', '--prefer-offline', '--no-install']), valued: new Set(['--loglevel']), pkg: new Set(['-p', '--package']), eco: 'npm' };
+const S_UVX = { bool: new Set('-q --quiet -v --verbose -n --no-cache --refresh --reinstall -U --upgrade --native-tls --no-progress --isolated --managed-python --no-managed-python --no-python-downloads --offline'.split(' ')), offline: new Set(['--offline']), valued: new Set(['-p', '--python', '--color', '--python-preference']), pkg: new Set(['--from']), eco: 'pypi' };
+const S_PIPX = { bool: new Set('--no-cache -q --quiet -v --verbose'.split(' ')), offline: new Set(), valued: new Set(['--python']), pkg: new Set(['--spec']), eco: 'pypi' };
+const S_RUNNERS = { npx: [0, S_NPX], bunx: [0, S_NPX], pnpx: [0, S_NPX], 'npm exec': [1, S_NPX], 'npm x': [1, S_NPX], 'pnpm dlx': [1, S_NPX], 'bun x': [1, S_NPX], uvx: [0, S_UVX], 'uv tool run': [2, S_UVX], 'pipx run': [1, S_PIPX] };
+const NPM_SPEC = /^((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)(?:@([A-Za-z0-9.^~<>=*+_-]+))?$/i;
+const PYPI_SPEC = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:(==|@)([A-Za-z0-9.*+!_-]+))?$/;
+const strictSpec = (tok, eco) => {
+  const m = String(tok).match(eco === 'npm' ? NPM_SPEC : PYPI_SPEC);
+  return m ? { name: m[1], spec: (eco === 'npm' ? m[2] : m[3]) || '' } : null;
+};
+const BARE_EXE = /^[a-z0-9][a-z0-9._-]*$/i;
+
+/** Strict runner parse → {pkg:{name,spec}, exe, start, offline} or {why}. */
+function strictRunner(key, args) {
+  const [skip, o] = S_RUNNERS[key];
+  const pkgs = [];
+  let offline = false, i = skip;
+  for (; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--') { i++; break; }
+    if (!a.startsWith('-')) break;
+    const eq = a.indexOf('='), name = eq > 0 ? a.slice(0, eq) : a, val = eq > 0 ? a.slice(eq + 1) : undefined;
+    if (o.pkg.has(name)) { const v = val ?? args[++i]; if (v === undefined) return { why: `${key} ${a} has no value` }; pkgs.push(v); continue; }
+    if (o.valued.has(name)) { if (val === undefined) i++; continue; }
+    if (o.bool.has(name) && val === undefined) { if (o.offline.has(name)) offline = true; continue; }
+    return { why: `${key} ${a} is a runner option we haven't checked` };
+  }
+  if (i >= args.length) return { why: `${key} has no package to run` };
+  if (pkgs.length > 1) return { why: `${key} installs more than one package (${pkgs.join(', ')}), so we can't tell which code runs` };
+  const exeTok = args[i];
+  if (pkgs.length) {
+    const pkg = strictSpec(pkgs[0], o.eco);
+    if (!pkg) return { why: `${key} installs ${pkgs[0]}, which is not a plain registry package` };
+    if (!BARE_EXE.test(exeTok)) return { why: `${key} runs ${exeTok}, which is not a plain command name` };
+    return { pkg, exe: exeTok.toLowerCase(), start: i + 1, offline, viaOpt: true };
+  }
+  const pkg = strictSpec(exeTok, o.eco);
+  if (!pkg) return { why: `${key} runs ${exeTok}, which is not a plain registry package` };
+  return { pkg, exe: pkg.name.toLowerCase().split('/').pop(), start: i + 1, offline, viaOpt: false };
+}
+
+const S_DOCKER_BOOL = new Set('-i --interactive -t --tty --rm --init -d --detach -q --quiet --read-only --no-healthcheck --sig-proxy'.split(' '));
+const S_DOCKER_VAL = new Set(('-e --env --name --network --net -p --publish -u --user -w --workdir --platform --add-host --dns --dns-search --cap-drop --cap-add ' +
+  '--security-opt -m --memory --memory-swap --cpus --pids-limit --ulimit --shm-size --tmpfs -h --hostname -l --label --log-driver --log-opt --restart ' +
+  '--stop-timeout --stop-signal --pull -v --volume --mount -a --attach').split(' '));
+const S_DOCKER_GLOBAL_VAL = new Set(['--context', '-c', '--log-level', '-l', '--connection', '-H', '--host', '--url']);
+const S_DOCKER_GLOBAL_BOOL = new Set(['-D', '--debug']);
+const DOCKER_WHY = {
+  '--env-host': 'passes your whole environment into the container, including any variable that turns writes back on',
+  '--env-file': 'loads variables from a file we can\'t see',
+  '--entrypoint': 'replaces the server\'s own start command',
+  '--privileged': 'is an option we don\'t accept on a locked server',
+  '--volumes-from': 'mounts volumes we can\'t see'
+};
+// Mount targets we accept: cloud and cluster credentials, and our own config folder.
+const MOUNT_OK = /(^|\/)\.kube(\/|$)|(^|\/)kubeconfig[^/]*$|(^|\/)\.aws(\/|$)|(^|\/)\.azure(\/|$)|(^|\/)\.config\/gcloud(\/|$)|^\/etc\/redpresets\/[A-Za-z0-9._-]+$/;
+function mountTarget(kind, v) {
+  if (kind === 'mount') {
+    const m = String(v).split(',').map(p => p.split('=')).find(([k]) => /^(target|dst|destination)$/.test(k));
+    return m ? m[1] : '';
+  }
+  const parts = String(v).replace(/^[A-Za-z]:\\/, 'X').split(':');
+  return parts.length >= 2 ? parts[1] : parts[0];
+}
+
+/** Strict container parse → {image, start, envs:[{key,value}], pulls:[]} or {why}. */
+function strictContainer(cli, args) {
+  let i = 0;
+  for (; i < args.length && args[i].startsWith('-'); i++) {
+    const a = args[i], name = a.split('=')[0];
+    if (S_DOCKER_GLOBAL_VAL.has(name)) { if (!a.includes('=')) i++; continue; }
+    if (S_DOCKER_GLOBAL_BOOL.has(a)) continue;
+    return { why: `${cli} ${a} is a global option we haven't checked` };
+  }
+  if (args[i] === 'run') i++;
+  else if (args[i] === 'container' && args[i + 1] === 'run') i += 2;
+  else return { why: `${cli} ${args[i] ?? ''} is not a plain "${cli} run"` };
+  const envs = [], pulls = [];
+  const take = (name, v) => {
+    if (name === '-e' || name === '--env') {
+      const eq = v.indexOf('='), key = eq < 0 ? v : v.slice(0, eq);
+      if (!ENV_NAME.test(key)) return `${cli} -e ${v} is not a plain variable name`;
+      envs.push({ key, value: eq < 0 ? undefined : v.slice(eq + 1) });
+    } else if (name === '--pull') pulls.push(v);
+    else if (name === '-v' || name === '--volume' || name === '--mount') {
+      const t = mountTarget(name === '--mount' ? 'mount' : 'v', v);
+      if (!MOUNT_OK.test(t)) return `${cli} mounts something at ${t || v}, a path we haven't checked`;
+    }
+    return null;
+  };
+  for (; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--') { i++; break; }
+    if (!a.startsWith('-') || a === '-') break;
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('='), name = eq > 0 ? a.slice(0, eq) : a;
+      if (DOCKER_WHY[name]) return { why: `${cli} ${name} ${DOCKER_WHY[name]}` };
+      if (S_DOCKER_VAL.has(name)) {
+        const v = eq > 0 ? a.slice(eq + 1) : args[++i];
+        if (v === undefined) return { why: `${cli} ${a} has no value` };
+        const bad = take(name, v); if (bad) return { why: bad };
+        continue;
+      }
+      if (S_DOCKER_BOOL.has(name) && eq < 0) continue;
+      return { why: `${cli} ${a} is a run option we haven't checked` };
+    }
+    // Short options, alone or combined: -i, -it, -ie KEY, -ieKEY=V, -p8080:80
+    const letters = a.slice(1);
+    for (let k = 0; k < letters.length; k++) {
+      const f = '-' + letters[k];
+      if (S_DOCKER_BOOL.has(f)) continue;
+      if (S_DOCKER_VAL.has(f)) {
+        const rest = letters.slice(k + 1).replace(/^=/, '');
+        const v = rest || args[++i];
+        if (v === undefined) return { why: `${cli} ${a} has no value` };
+        const bad = take(f, v); if (bad) return { why: bad };
+        k = letters.length; continue;
+      }
+      return { why: `${cli} ${a} has an option we haven't checked (-${letters[k]})` };
+    }
+  }
+  if (i >= args.length) return { why: `${cli} run has no image` };
+  return { image: args[i], start: i + 1, envs, pulls };
+}
+
+/** Is this the rule's executable? `how` is a short description for the message. */
+function exeMatches(rule, l) {
+  const ids = rule.ids || {};
+  const bins = new Set((ids.bins || []).map(s => s.toLowerCase()));
+  const pk = new Set((ids.packages || []).map(normPkg));
+  if (l.kind === 'runner') return pk.has(normPkg(l.pkg.name)) && (!l.viaOpt || bins.has(l.exe));
+  if (l.kind === 'docker') { const repo = imageRepo(l.image); return (ids.images || []).some(i => repo === i || repo.endsWith('/' + i)); }
+  if (l.kind === 'direct') return bins.has(l.exe);
+  return false;
+}
+
+/** Which switches the rule's actions require on this transport. */
+function requirements(rule, transport, sub) {
+  const req = { bool: new Map(), value: new Map(), absent: new Set(), setEnv: new Map(), removeEnv: new Set(), header: null };
+  const go = rule.flag_style === 'go';
+  const fname = a => flagOf(a, go)?.name || a;
+  for (const a of rule.actions || []) {
+    if (a.when && !(a.when === transport || (a.when === 'http' && transport === 'proxy'))) continue;
+    const remote = transport === 'http' || transport === 'proxy';
+    if (remote !== (a.type === 'set_header')) continue;
+    switch (a.type) {
+      case 'append_arg': {
+        if (a.only_after_subcommand && !sub) break;
+        const f = flagOf(a.arg, go);
+        if (f && f.value !== undefined) req.value.set(f.name, f.value); else req.bool.set(fname(a.arg), true);
+        break;
+      }
+      case 'set_flag_value': req.value.set(fname(a.flag), a.value); break;
+      case 'toml_config': req.value.set(fname(a.flag), { endsWith: a.file }); break;
+      case 'remove_args': for (const x of a.args) req.absent.add(fname(x)); break;
+      case 'set_env': for (const [k, v] of Object.entries(a.env)) req.setEnv.set(k.toUpperCase(), { key: k, value: v }); break;
+      case 'remove_env': for (const k of a.keys) req.removeEnv.add(k.toUpperCase()); break;
+      case 'set_header': req.header = { name: a.header, value: a.value }; break;
+    }
+  }
+  return req;
+}
+
+function vetEnvName(k, rule, req) {
+  const U = k.toUpperCase();
+  if (DANGER_ENV.test(k)) return `${k} changes how the server's runtime loads code or settings`;
+  if (req.removeEnv.has(U)) return `${k} can turn writes back on`;
+  const set = req.setEnv.get(U);
+  if (set) return set.key === k ? null : `${k} is a different spelling of ${set.key}, and some systems treat them as the same variable`;
+  const known = rule.vet?.env || [];
+  if (known.includes(k) || GLOBAL_ENV.has(k)) return null;
+  const m = k.match(CRED_SUFFIX);
+  if (m && !RISKY_WORD.test(m[1])) return null;
+  return `${k} is a variable we haven't checked for ${rule.name}`;
+}
+
+/** Vet the server's own arguments (after the executable or image). */
+function vetArgs(args, rule, req, sub) {
+  const go = rule.flag_style === 'go';
+  const fname = a => flagOf(a, go)?.name || a;
+  const v = rule.vet || {};
+  const valued = new Set([...(rule.value_flags || []), ...(v.value_flags || []), ...(v.legacy_flags || [])].map(fname));
+  for (const k of req.value.keys()) valued.add(k);
+  const bools = new Set([...(v.flags || [])].map(fname));
+  for (const k of req.bool.keys()) bools.add(k);
+  const pats = (v.flag_patterns || []).map(p => new RegExp(p));
+  const seenB = new Map(), seenV = new Map();
+  for (let i = sub; i < args.length; i++) {
+    const a = args[i];
+    if (a === '--' || a === '-' || !a.startsWith('-')) return `"${a}" is an argument we haven't checked for ${rule.name}`;
+    const f = flagOf(a, go);
+    if (!f) return `"${a}" is an argument we haven't checked`;
+    if (!go && /^-[^-]/.test(a) && f.name.length > 2 && !valued.has(f.name) && !bools.has(f.name)) return `"${a}" combines short options we haven't checked`;
+    if (req.absent.has(f.name)) return `${a} is still there and turns writes back on`;
+    if (valued.has(f.name)) {
+      const val = f.value ?? args[++i];
+      if (val === undefined) return `${a} has no value`;
+      seenV.set(f.name, [...(seenV.get(f.name) || []), val]);
+    } else if (bools.has(f.name) || pats.some(p => p.test(f.name))) {
+      if (f.value !== undefined && !BOOLISH.test(f.value)) return `${a} has a value we can't read as on or off`;
+      seenB.set(f.name, [...(seenB.get(f.name) || []), f.value]);
+    } else return `${a} is an option we haven't checked for ${rule.name}`;
+  }
+  for (const k of req.bool.keys()) {
+    const s = seenB.get(k) || [];
+    if (s.length !== 1) return s.length ? `${k} appears ${s.length} times` : `${k} is missing`;
+    if (s[0] !== undefined && FALSY.test(s[0])) return `${k} is turned off`;
+  }
+  for (const [k, want] of req.value) {
+    const s = seenV.get(k) || [];
+    if (s.length !== 1) return s.length ? `${k} appears ${s.length} times` : `${k} is missing`;
+    if (typeof want === 'string' ? s[0] !== want : !String(s[0]).endsWith(want.endsWith)) return `${k} is ${s[0]}, not the read-only value`;
+  }
+  return null;
+}
+
+function vetUrl(raw, rule) {
+  const p = parseServerUrl(raw);
+  if (p.why) return p.why;
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(p.url.hostname);
+  if (p.url.protocol !== 'https:' && !local) return 'the URL is not https';
+  if (!(rule.ids?.urls || []).some(r => re(r).test(p.hostPath))) return `${p.url.hostname} is not a host we know for ${rule.name}`;
+  return null;
+}
+
+function vetHeaders(pairs, rule, req) {
+  const known = new Set(['authorization', ...(rule.vet?.headers || []).map(h => h.toLowerCase())]);
+  const seen = new Map();
+  for (const [k, val] of pairs) {
+    const lk = String(k).toLowerCase();
+    if (!/^[A-Za-z0-9-]+$/.test(k)) return `the header name "${k}" is not plain`;
+    if (lk !== req.header.name.toLowerCase() && !known.has(lk)) return `the ${k} header is one we haven't checked for ${rule.name}`;
+    if (seen.has(lk)) return `the ${k} header is set more than once, in different spellings`;
+    seen.set(lk, String(val));
+  }
+  const got = seen.get(req.header.name.toLowerCase());
+  if (got === undefined) return `the ${req.header.name} header is missing`;
+  if (got.trim().toLowerCase() !== String(req.header.value).toLowerCase()) return `${req.header.name} is "${got}", not "${req.header.value}"`;
+  return null;
+}
+
+const MCP_REMOTE_VAL = new Set(['--transport', '--host', '--resource']);
+const MCP_REMOTE_BOOL = new Set(['--debug', '--silent']);
+
+/** null when `entry` is exactly a shape we know is locked by `rule`; otherwise why not. */
+export function vetEntry(entry, rule) {
+  if (!isObj(entry) || !rule) return 'this is not a server entry we know';
+  for (const k of Object.keys(entry)) if (KEY_WHY[k]) return KEY_WHY[k];
+  const l = launchOf(entry);
+  if (l.kind === 'http') {
+    for (const k of Object.keys(entry)) if (!HTTP_KEYS.has(k)) return `"${k}" is a setting we haven't checked`;
+    if ('headers' in entry && !isObj(entry.headers)) return '"headers" is not an object';
+    const req = requirements(rule, 'http', false);
+    if (!req.header) return `we don't know a read-only header for ${rule.name}`;
+    return vetUrl(l.url, rule) || vetHeaders(Object.entries(entry.headers || {}), rule, req);
+  }
+  if (l.kind !== 'proxy' && l.kind !== 'container' && l.kind !== 'runner' && l.kind !== 'direct') return 'we can\'t tell how this server starts';
+  for (const k of Object.keys(entry)) if (!STDIO_KEYS.has(k)) return `"${k}" is a setting we haven't checked`;
+  if ('type' in entry && String(entry.type).toLowerCase() !== 'stdio') return `"type" is ${entry.type}`;
+  const args = argsOf(entry);
+  const env = isObj(entry.env) ? entry.env : {};
+  const cmd = basename(entry.command.trim());
+  let s;
+  if (CONTAINER_CLIS.has(cmd) || (cmd === 'lima' && args[0] === 'nerdctl')) {
+    const off = cmd === 'lima' ? 1 : 0;
+    const c = strictContainer(off ? 'lima nerdctl' : cmd, args.slice(off));
+    if (c.why) return c.why;
+    s = { kind: 'docker', image: c.image, start: c.start + off, envs: c.envs, pulls: c.pulls };
+  } else if (runnerKey(cmd, args) && S_RUNNERS[runnerKey(cmd, args)]) {
+    const r = strictRunner(runnerKey(cmd, args), args);
+    if (r.why) return r.why;
+    s = { kind: 'runner', ...r };
+  } else if (runnerKey(cmd, args)) {
+    return `${runnerKey(cmd, args)} is a runner we haven't checked`;
+  } else {
+    if (/\s/.test(entry.command.trim()) && !/^[A-Za-z]:\\/.test(entry.command.trim())) return 'the command has spaces';
+    s = { kind: 'direct', exe: cmd, start: 0 };
+  }
+  if (typeof entry.cwd === 'string' && s.kind === 'runner') return '"cwd" can make the runner pick up a local copy of the package';
+  // mcp-remote: a local bridge to the rule's hosted server
+  if (l.kind === 'proxy') {
+    if (s.kind !== 'runner' || normPkg(s.pkg.name) !== 'mcp-remote' || s.viaOpt) return 'mcp-remote is not started in a way we know';
+    const req = requirements(rule, 'proxy', false);
+    if (!req.header) return `we don't know a read-only header for ${rule.name}`;
+    const rest = args.slice(s.start);
+    const urlBad = vetUrl(rest[0], rule);
+    if (urlBad) return urlBad;
+    const headers = [];
+    let port = 0;
+    for (let i = 1; i < rest.length; i++) {
+      const a = rest[i];
+      if (a === '--header') { const h = HEADER_ARG.exec(rest[++i] ?? ''); if (!h) return 'an mcp-remote --header we can\'t read'; headers.push([h[1], h[2].trim()]); continue; }
+      if (MCP_REMOTE_VAL.has(a)) { if (rest[++i] === undefined) return `${a} has no value`; continue; }
+      if (MCP_REMOTE_BOOL.has(a)) continue;
+      if (/^\d{2,5}$/.test(a) && !port++) continue;
+      return `mcp-remote ${a} is an option we haven't checked`;
+    }
+    for (const k of Object.keys(env)) { const bad = vetEnvName(k, rule, req); if (bad) return bad; }
+    return vetHeaders(headers, rule, req);
+  }
+  if (!exeMatches(rule, s)) return `the program that actually runs (${s.kind === 'docker' ? s.image : s.kind === 'runner' ? (s.viaOpt ? `${s.exe} from ${s.pkg.name}` : s.pkg.name) : s.exe}) is not ${rule.name}`;
+  // subcommand
+  const subs = (rule.subcommands || []).map(x => x.split(' ')).sort((a, b) => b.length - a.length);
+  const srv = args.slice(s.start);
+  const words = subs.find(w => w.every((x, j) => srv[j] === x));
+  const transport = s.kind === 'docker' ? 'docker' : 'stdio';
+  const req = requirements(rule, transport, !!words);
+  const argBad = vetArgs(srv, rule, req, words ? words.length : 0);
+  if (argBad) return argBad;
+  // environment
+  if (s.kind === 'docker') {
+    for (const k of Object.keys(env)) if (DANGER_ENV.test(k)) return `${k} changes how ${cmd} itself runs`;
+    const eff = new Map();
+    for (const e of s.envs) {
+      const bad = vetEnvName(e.key, rule, req); if (bad) return bad;
+      eff.set(e.key, e.value !== undefined ? e.value : Object.hasOwn(env, e.key) ? env[e.key] : undefined);
+    }
+    for (const k of Object.keys(env)) if (req.removeEnv.has(k.toUpperCase())) return `${k} can turn writes back on`;
+    for (const { key, value } of req.setEnv.values()) if (eff.get(key) !== value) return `${key} is not passed into the container as ${value}`;
+  } else {
+    for (const k of Object.keys(env)) { const bad = vetEnvName(k, rule, req); if (bad) return bad; }
+    for (const { key, value } of req.setEnv.values()) if (env[key] !== value) return `${key} is not ${value}`;
+  }
+  if (!req.bool.size && !req.value.size && !req.setEnv.size && !req.removeEnv.size && !req.absent.size) return `we don't know a read-only switch for ${rule.name} run this way`;
+  // version floor (CVE fixes)
+  const mv = rule.min_version;
+  if (mv) {
+    if (s.kind === 'docker') {
+      const m = String(s.image).match(/^[^@]*?(?::([^/:@]+))?(@sha256:.+)?$/);
+      if (m[2]) return 'the image is pinned by digest, so we can\'t tell the version';
+      const tag = m[1] || '';
+      if (!tag || tag === 'latest') { if (s.pulls.length !== 1 || s.pulls[0] !== 'always') return `an untagged image needs --pull=always, or it can be an old local copy older than ${mv.version}`; }
+      else if (versionVerdict({ kind: 'docker', spec: tag }, mv.version).ok !== true) return `image tag ${tag} may be older than ${mv.version}`;
+    } else if (s.kind === 'runner') {
+      if (normPkg(s.pkg.name) !== normPkg(mv.package)) return `we can't tell which version of ${mv.package} runs`;
+      if (s.pkg.spec === 'latest' && s.offline) return `@latest with an offline option can run an old cached copy older than ${mv.version}`;
+      if (versionVerdict({ kind: 'pkg', spec: s.pkg.spec }, mv.version).ok !== true) return `${s.pkg.name}@${s.pkg.spec || '(no version)'} may be older than ${mv.version}`;
+    } else return `we can't tell which version of ${mv.package} is installed`;
+  }
+  return null;
+}
+
 export const TOML_DIR_PLACEHOLDER = '/absolute/path/to/';
 const CONTAINER_CONFIG_DIR = '/etc/redpresets/';
 
@@ -638,6 +1130,9 @@ function shapeProblem(entry) {
   if (Array.isArray(entry.args) && entry.args.some(a => typeof a !== 'string')) return '"args" has non-string items. Quote every argument. We left this entry unchanged.';
   if ('env' in entry && !isObj(entry.env)) return '"env" must be an object. We left this entry unchanged.';
   if ('headers' in entry && !isObj(entry.headers)) return '"headers" must be an object. We left this entry unchanged.';
+  if ('command' in entry && typeof entry.command !== 'string') return '"command" must be a string. We left this entry unchanged.';
+  for (const k of URL_KEYS) if (k in entry && typeof entry[k] !== 'string') return `"${k}" must be a string. We left this entry unchanged.`;
+  for (const k of ['env', 'headers']) if (isObj(entry[k]) && Object.values(entry[k]).some(v => typeof v !== 'string')) return `Every value in "${k}" must be a string (quote numbers and true/false). We left this entry unchanged.`;
   return null;
 }
 
@@ -698,11 +1193,22 @@ export function lockServer(name, original, rules, opts = {}) {
   const entry = JSON.parse(JSON.stringify(original));
   const result = { name, transport, tool: null, ctx };
   const unknown = (reason, msg, out = original) => { result.status = 'unknown'; result.reason = reason; ctx.warnings.unshift(msg); return { entry: out, result }; };
+  // Tools that start other servers (the Docker MCP Gateway): matched on the exact argv,
+  // before the container parse, because `docker mcp gateway run` is not `docker run`.
+  const gate = rules.find(r => r.ids?.argv && (r.actions || []).length === 0 && claims(r, { kind: 'none' }, original));
+  if (gate) {
+    result.tool = { slug: gate.slug, name: gate.name, default_class: gate.default_class, flags: gate.flags || [] };
+    return unknown('gateway', `This is ${gate.name}. It starts other servers from its own catalog, so their read-only switches live in the gateway's settings, not in this file. We changed nothing and added it to the deny list. How to set it up read-only: /tools/${gate.slug}/`);
+  }
   if (launch.kind === 'wrapped') {
     return unknown(launch.reason || 'shell', `Started through ${launch.why}. Flags we add would land on the wrapper, not the server, and the wrapper can set its own variables, so we can't verify or lock it. We changed nothing. Run the server directly (command + args) and paste again.`);
   }
   if (launch.kind === 'unknown') {
     return unknown(launch.reason, `We can't lock this: ${launch.why}. We changed nothing.${launch.reason === 'docker' ? ' Use a plain `docker run` with --flag=value forms for options and paste again.' : ' Paste the plain command that starts the server.'}`);
+  }
+  if ((launch.kind === 'http' || launch.kind === 'proxy') && !hostPath(launch.url)) {
+    const why = parseServerUrl(launch.url).why;
+    return unknown('url', `We can't lock this: ${why}. We read URLs the way browsers and Node do, and we only match a server when its URL is plain. We changed nothing and added it to the deny list.`);
   }
   const rule = identify(entry, rules, launch);
   if (rule) result.tool = { slug: rule.slug, name: rule.name, default_class: rule.default_class, flags: rule.flags || [] };
@@ -716,7 +1222,7 @@ export function lockServer(name, original, rules, opts = {}) {
     ctx.warnings.push(`${rule.name} is ${rule.status}. ${rule.superseded_by ? 'Replace it with ' + rule.superseded_by.label + '.' : 'Remove it.'}`);
     return { entry, result };
   }
-  if (transport === 'docker') ctx.image = launch.image;
+  if (transport === 'docker') ctx.image = splitShortClusters(entry.args, launch.run + 1, launch.image, ctx);
   const actions = rule.actions || [];
   const fits = a => !a.when || a.when === transport || (a.when === 'http' && transport === 'proxy');
   // An env file can set any variable, including the one that turns writes back on.
@@ -740,10 +1246,22 @@ export function lockServer(name, original, rules, opts = {}) {
   if (rule.min_version && applied && transport !== 'http' && transport !== 'proxy') {
     const mv = rule.min_version;
     const pin = versionPin(entry, transport, mv.package, ctx.image);
-    const verdict = versionVerdict(pin, mv.version);
+    let verdict = versionVerdict(pin, mv.version);
+    // @latest with --offline / --prefer-offline / --no-install runs whatever is cached.
+    const offline = transport !== 'docker' && (entry.args || []).slice(0, launch.start).some(a => /^--(offline|prefer-offline|no-install)$/.test(a));
+    if (verdict.ok === true && pin?.kind === 'pkg' && pin.spec === 'latest' && offline) verdict = { ok: false, why: '@latest with an offline option runs whatever copy is cached, which can be old.' };
     if (verdict.ok === 'pull') {
-      if (!entry.args.slice(launch.run + 1, ctx.image).some(a => /^--pull(=|$)/.test(a))) {
-        entry.args.splice(ctx.image, 0, '--pull=always'); ctx.image++;
+      // Only --pull=always guarantees a fresh image: replace never/missing and duplicates.
+      const a = entry.args;
+      const pulls = [];
+      for (let i = launch.run + 1; i < ctx.image; i++) {
+        if (/^--pull=/.test(a[i])) pulls.push([i, 1]);
+        else if (a[i] === '--pull') { pulls.push([i, 2]); i++; }
+        else if (DOCKER_VALUED.has(a[i])) i++;
+      }
+      if (!(pulls.length === 1 && pulls[0][1] === 1 && a[pulls[0][0]] === '--pull=always')) {
+        for (const [i, n] of pulls.reverse()) { ctx.changes.push(`Removed ${a.slice(i, i + n).join(' ')}`); a.splice(i, n); ctx.image -= n; }
+        a.splice(ctx.image, 0, '--pull=always'); ctx.image++;
         ctx.changes.push('Added --pull=always (an untagged image can be an old local copy)');
       }
       ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
@@ -779,6 +1297,19 @@ export function lockServer(name, original, rules, opts = {}) {
     result.status = 'no-readonly';
     ctx.warnings.push(`No known read-only switch for ${rule.name}. ${rule.readonly_summary || ''}`.trim());
   }
+  // The gate: "applied" only when the edited entry is exactly a shape we know.
+  if (flagApplied(result.status)) {
+    const why = vetEntry(entry, rule);
+    if (why) {
+      result.status = 'unknown'; result.reason = 'shape'; result.vet = why;
+      ctx.changes.length = 0; ctx.already.length = 0; ctx.files.length = 0;
+      ctx.warnings.length = 0;
+      ctx.warnings.push(`We only mark a server as locked when we recognise every part of how it starts. Here ${why}. We changed nothing and added it to the deny list. Remove that part (or check it yourself) and paste again.`);
+      return { entry: original, result };
+    }
+    const legacy = (rule.vet?.legacy_flags || []).filter(f => argsOf(entry).some(a => flagOf(a, go)?.name === f));
+    if (legacy.length) ctx.warnings.push(`${legacy.join(', ')} ${legacy.length > 1 ? 'are' : 'is'} from older ${rule.name} releases. Newer releases accept only --config, --config-dir and --version, and stop on anything else. Move ${legacy.length > 1 ? 'them' : 'it'} into the TOML file if your version complains.`);
+  }
   if (rule.credential) ctx.warnings.push('Credential: ' + rule.credential);
   return { entry, result };
 }
@@ -805,11 +1336,16 @@ export function toCodexToml(servers, opts = {}) {
     '# "writes" asks before tools not marked read-only; "prompt" asks before every tool.', ''];
   for (const [name, e] of Object.entries(servers)) {
     if (!isObj(e) || !SERVER_KEYS.some(k => k in e)) { out.push(`# Skipped "${name}": not a valid server entry.`, ''); continue; }
+    const strs = o => !isObj(o) || Object.values(o).every(v => typeof v === 'string');
+    if (('command' in e && typeof e.command !== 'string') || URL_KEYS.some(k => k in e && typeof e[k] !== 'string') ||
+        (Array.isArray(e.args) && e.args.some(a => typeof a !== 'string')) || ('args' in e && !Array.isArray(e.args)) || !strs(e.env) || !strs(e.headers)) {
+      out.push(`# Skipped "${name}": every value must be a string.`, ''); continue;
+    }
     const base = `mcp_servers.${tk(name)}`;
     const head = [], notes = [];
     const url = e.url || e.serverUrl || e.httpUrl;
-    const headers = { ...(isObj(e.headers) ? e.headers : {}) };
-    const envHeaders = {};
+    const headers = Object.assign(Object.create(null), ...(isObj(e.headers) ? Object.entries(e.headers).map(([k, v]) => ({ [k]: v })) : []));
+    const envHeaders = Object.create(null);
     if (url) {
       if (ANY_REF.test(url)) notes.push(`# Codex does not expand \${…} in url: replace it with the real address.`);
       if (String(e.type).toLowerCase() === 'sse') notes.push('# Codex connects over streamable HTTP; an SSE-only server may not work.');
@@ -830,7 +1366,7 @@ export function toCodexToml(servers, opts = {}) {
     }
     // ${VAR} placeholders are forwarded from Codex's environment via env_vars
     // instead of being written as literal strings.
-    const literal = {}, forward = [];
+    const literal = Object.create(null), forward = [];
     for (const [k, v] of Object.entries(url || !isObj(e.env) ? {} : e.env)) {
       const m = String(v).match(FULL_REF);
       if (!m) {
@@ -889,45 +1425,66 @@ export function ruleCollisions(names) {
   return [...by.values()].filter(v => v.length > 1);
 }
 
-/** Lock down a whole pasted config. */
+/** Copy `obj` with the value at `path` replaced. Keys are copied with define semantics,
+ *  so a "__proto__" key stays a plain key. */
+function withAt(obj, path, val) {
+  if (!path.length) return val;
+  return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, k === path[0] ? withAt(v, path.slice(1), val) : v]));
+}
+
+/** Lock down a whole pasted config. Every server map in the file is processed:
+ *  mcpServers, servers and each projects[path].mcpServers (~/.claude.json). */
 export function lockdown(text, rules, opts = {}) {
-  const { root, key, servers, duplicates } = parseConfig(text);
-  const locked = [];
+  const { root, maps, key, duplicates } = parseConfig(text);
   const results = [];
-  for (const [name, entry] of Object.entries(servers)) {
-    // "disabled": true is not honoured by every client (Claude Code may still start it),
-    // so disabled servers are locked like any other. The key itself is kept.
-    const { entry: out, result } = lockServer(name, entry, rules, { format: key, client: opts.client });
-    const w = result.ctx.warnings;
-    if (isObj(entry) && entry.disabled === true) w.push('Marked "disabled", but Claude Code may still start it (it does not reliably honour that key), so we locked it like any other server. To really turn it off in Claude Code, list it in disabledMcpjsonServers in .claude/settings.json.');
-    if (duplicates.includes(name)) w.unshift(`"${name}" appears more than once. JSON keeps only the last copy, so the others are silently ignored. Delete the extras.`);
-    if (key === 'mcpServers' && isObj(entry) && result.transport === 'http' && !entry.type && entry.url) {
-      w.push('Claude Code needs "type": "http" on URL servers (Cursor does not). Add it if this file is for Claude Code.');
-    }
-    if (isObj(entry)) for (const [k, v] of Object.entries(isObj(entry.env) ? entry.env : {})) {
-      if (typeof v === 'string' && /PROFILE|ROLE|USER|ACCOUNT|IDENTITY|PRINCIPAL/i.test(k) && !/:\/\//.test(v) && /(^|[^a-z])(admin|administrator|root|owner|superuser|poweruser|full-?access)([^a-z]|$)/i.test(v) && !/\$\{/.test(v)) {
-        w.push(`Credential check: ${k}=${v.slice(0, 40)} looks like an admin credential. Point this server at a read-only role or token instead.`);
+  const all = [];           // [uniqueName, lockedEntry, originalEntry]
+  const used = new Set();
+  let output = root, original = root;
+  for (const m of maps) {
+    const locked = [];
+    for (const [name, entry] of Object.entries(m.servers)) {
+      // "disabled": true is not honoured by every client (Claude Code may still start it),
+      // so disabled servers are locked like any other. The key itself is kept.
+      const { entry: out, result } = lockServer(name, entry, rules, { format: m.format || key, client: opts.client });
+      if (maps.length > 1) result.scope = m.label;
+      const w = result.ctx.warnings;
+      if (isObj(entry) && entry.disabled === true) w.push('Marked "disabled", but Claude Code may still start it (it does not reliably honour that key), so we locked it like any other server. To really turn it off in Claude Code, list it in disabledMcpjsonServers in .claude/settings.json.');
+      if (m.duplicates.includes(name)) w.unshift(`"${name}" appears more than once. JSON keeps only the last copy, so the others are silently ignored. Delete the extras.`);
+      if (m.format === 'mcpServers' && isObj(entry) && result.transport === 'http' && !entry.type && entry.url) {
+        w.push('Claude Code needs "type": "http" on URL servers (Cursor does not). Add it if this file is for Claude Code.');
       }
+      if (isObj(entry)) for (const [k, v] of Object.entries(isObj(entry.env) ? entry.env : {})) {
+        if (typeof v === 'string' && /PROFILE|ROLE|USER|ACCOUNT|IDENTITY|PRINCIPAL/i.test(k) && !/:\/\//.test(v) && /(^|[^a-z])(admin|administrator|root|owner|superuser|poweruser|full-?access)([^a-z]|$)/i.test(v) && !/\$\{/.test(v)) {
+          w.push(`Credential check: ${k}=${v.slice(0, 40)} looks like an admin credential. Point this server at a read-only role or token instead.`);
+        }
+      }
+      if (/[^A-Za-z0-9_-]/.test(name)) w.push(`Claude Code server names should use only letters, digits, - and _. Rules for it use ${claudeRule(name)}.`);
+      let uniq = name;
+      for (let n = 2; used.has(uniq); n++) uniq = `${name}-${n}`;
+      if (uniq !== name) w.push(`"${name}" is also in another list in this file, so the Codex TOML calls this one "${uniq}".`);
+      used.add(uniq);
+      locked.push([name, out]);
+      all.push([uniq, out, entry]);
+      results.push(result);
     }
-    if (/[^A-Za-z0-9_-]/.test(name)) w.push(`Claude Code server names should use only letters, digits, - and _. Rules for it use ${claudeRule(name)}.`);
-    // Object.fromEntries uses define semantics, so a "__proto__" server name stays a plain key.
-    locked.push([name, out]);
-    results.push(result);
+    const lockedServers = Object.fromEntries(locked);
+    output = withAt(output, m.path, lockedServers);
   }
-  for (const group of ruleCollisions(results.map(r => r.name))) {
+  for (const group of ruleCollisions([...new Set(results.map(r => r.name))])) {
     for (const r of results.filter(x => group.includes(x.name))) {
       r.ctx.warnings.push(`Claude Code treats ${group.map(g => `"${g}"`).join(' and ')} as the same server (${claudeRule(r.name)}), so a deny rule for one also blocks the other. Rename one.`);
     }
   }
-  const lockedServers = Object.fromEntries(locked);
-  const output = key ? { ...root, [key]: lockedServers } : lockedServers;
   const counts = results.reduce((m, r) => (m[r.status] = (m[r.status] || 0) + 1, m), {});
-  const modes = Object.fromEntries(results.map(r => [r.name, flagApplied(r.status) ? 'writes' : 'prompt']));
-  const disable = new Set(results.filter(r => r.status === 'deprecated').map(r => r.name));
+  const uniqOf = (r, i) => all[i][0];
+  const modes = Object.fromEntries(results.map((r, i) => [uniqOf(r, i), flagApplied(r.status) ? 'writes' : 'prompt']));
+  const disable = new Set(results.map((r, i) => r.status === 'deprecated' ? uniqOf(r, i) : null).filter(Boolean));
+  const tomlServers = Object.fromEntries(all.map(([n, e]) => [n, e]));
   return {
     output, outputText: JSON.stringify(output, null, 2) + '\n', results, counts, duplicates,
-    original: key ? { ...root, [key]: servers } : servers, originalServers: servers,
-    codexToml: toCodexToml(lockedServers, { modes, disable, date: opts.date }),
+    original, originalServers: Object.fromEntries(all.map(([n, , e]) => [n, e])),
+    scopes: maps.map(m => m.label),
+    codexToml: toCodexToml(tomlServers, { modes, disable, date: opts.date }),
     claudeSettings: claudeDeny(results),
     files: results.flatMap(r => r.ctx.files)
   };
@@ -942,6 +1499,7 @@ export function rulesFromTools(tools) {
     credential: t.credential_layer.replace(/`/g, ''),
     priority: t.lockdown.priority, ids: t.lockdown.ids, actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
     subcommands: t.lockdown.subcommands || [], value_flags: t.lockdown.value_flags || [],
-    flag_style: t.lockdown.flag_style || 'posix', refuse_args: t.lockdown.refuse_args || []
+    flag_style: t.lockdown.flag_style || 'posix', refuse_args: t.lockdown.refuse_args || [],
+    vet: t.lockdown.vet || {}
   }));
 }

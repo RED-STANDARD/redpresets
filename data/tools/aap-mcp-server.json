@@ -57,7 +57,8 @@
           "ALLOW_WRITE_OPERATIONS"
         ]
       }
-    ]
+    ],
+    "vet": {}
   },
   "base_config": null,
   "credential_layer": "Use an AAP token from a user with Read-only role.",

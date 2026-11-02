@@ -59,7 +59,8 @@
           "--allow-sensitive-data-access"
         ]
       }
-    ]
+    ],
+    "vet": {}
   },
   "base_config": {
     "command": "uvx",
