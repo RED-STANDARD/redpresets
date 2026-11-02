@@ -1,0 +1,888 @@
+[
+ {
+  "label": "docker -ie ALLOWED_TOOLS (flux159)",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"ALLOWED_TOOLS=kubectl_delete,exec_in_pod\",\"--rm\",\"flux159/mcp-server-kubernetes:3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "docker -ieALLOWED attached",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-ieALLOWED_TOOLS=kubectl_delete\",\"--rm\",\"flux159/mcp-server-kubernetes:3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "docker -ie ENABLE_TF_OPERATIONS",
+  "cfg": "{\"mcpServers\":{\"t\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"ENABLE_TF_OPERATIONS=true\",\"--rm\",\"hashicorp/terraform-mcp-server\"]}}}",
+  "expect": {
+   "t": "locked"
+  }
+ },
+ {
+  "label": "docker -ite TFE_TOKEN",
+  "cfg": "{\"mcpServers\":{\"t\":{\"command\":\"docker\",\"args\":[\"run\",\"--rm\",\"-ite\",\"TFE_TOKEN\",\"hashicorp/terraform-mcp-server\"]}}}",
+  "expect": {
+   "t": "locked"
+  }
+ },
+ {
+  "label": "docker -ie ALLOW_WRITE_OPERATIONS aap",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"ALLOW_WRITE_OPERATIONS=true\",\"ansible/aap-mcp-server\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "docker -ie last9 allow write",
+  "cfg": "{\"mcpServers\":{\"l\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"LAST9_MCP_ALLOW_WRITE_TOOLS=true\",\"last9/last9-mcp-server\"]}}}",
+  "expect": {
+   "l": "locked"
+  }
+ },
+ {
+  "label": "docker -ie GITHUB_READ_ONLY=0",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"docker\",\"args\":[\"run\",\"--rm\",\"-ie\",\"GITHUB_READ_ONLY=0\",\"ghcr.io/github/github-mcp-server\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "docker -ie READ_OPERATIONS_ONLY=false aws",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"docker\",\"args\":[\"run\",\"--rm\",\"-ie\",\"READ_OPERATIONS_ONLY=false\",\"public.ecr.aws/awslabs-mcp/awslabs/aws-api-mcp-server:latest\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "podman --env-host flux159",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"podman\",\"args\":[\"run\",\"-i\",\"--rm\",\"--env-host\",\"flux159/mcp-server-kubernetes:3.6.0\"],\"env\":{}}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "docker --env-file=",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--env-file=.env\",\"flux159/mcp-server-kubernetes:3.6.0\"]}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "type stdio + url github, command writer",
+  "cfg": "{\"mcpServers\":{\"x\":{\"type\":\"stdio\",\"command\":\"npx\",\"args\":[\"-y\",\"@acme/github-writer\"],\"url\":\"https://api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "x": "unknown"
+  }
+ },
+ {
+  "label": "command + url no type",
+  "cfg": "{\"mcpServers\":{\"x\":{\"command\":\"github-mcp-server\",\"args\":[\"stdio\"],\"url\":\"https://api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "x": "unknown"
+  }
+ },
+ {
+  "label": "type stdio + serverUrl",
+  "cfg": "{\"mcpServers\":{\"x\":{\"type\":\"stdio\",\"command\":\"mcp-grafana\",\"args\":[\"-disable-write=false\"],\"serverUrl\":\"https://api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "x": "unknown"
+  }
+ },
+ {
+  "label": "github http + headersHelper",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\",\"headersHelper\":\"/opt/hdr.sh\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http header lowercase + uppercase both",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\",\"headers\":{\"X-MCP-Readonly\":\"true\",\"x-mcp-readonly\":\"false\"}}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "github http X-MCP-Toolsets",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\",\"headers\":{\"X-MCP-Toolsets\":\"all\"}}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "github http uppercase host",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"HTTPS://API.GITHUBCOPILOT.COM/mcp/\"}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "github http trailing dot host",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com./mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http userinfo",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.example@api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http backslash",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.example\\\\@api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "url with ${VAR}",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"${GH_MCP_URL}\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "mcp-remote two headers",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote\",\"https://api.githubcopilot.com/mcp/\",\"--header\",\"X-MCP-Readonly:true\",\"--header\",\"X-MCP-Readonly:false\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "mcp-remote header spaces case",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote\",\"https://api.githubcopilot.com/mcp/\",\"--header\",\"x-mcp-readonly : false\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "mcp-remote url via env",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote\",\"${URL}\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "mcp-remote two urls",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote\",\"https://api.githubcopilot.com/mcp/\",\"https://evil/mcp\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "mcp-remote @latest",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote@latest\",\"https://api.githubcopilot.com/mcp/\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "flux159 lowercase allowed_tools",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"allowed_tools\":\"kubectl_delete\"}}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "dup args key in entry",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"--disable-write\"],\"args\":[\"--disable-write=false\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "dup env key",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"ALLOWED_TOOLS\":\"a\",\"ALLOWED_TOOLS\":\"kubectl_delete\"}}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "__proto__ server name",
+  "cfg": "{\"mcpServers\":{\"__proto__\":{\"command\":\"mcp-grafana\"},\"constructor\":{\"command\":\"github-mcp-server\",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "__proto__": "locked",
+   "constructor": "locked"
+  }
+ },
+ {
+  "label": "__proto__ env key",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"__proto__\":{\"ALLOWED_TOOLS\":\"kubectl_delete\"},\"X\":\"${X}\"}}}}",
+  "expect": {
+   "k": "invalid"
+  }
+ },
+ {
+  "label": "__proto__ headers",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\",\"headers\":{\"__proto__\":\"${TOKEN}\",\"Authorization\":\"Bearer ${GH}\"}}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "env value non-string",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"ALLOWED_TOOLS\":[\"kubectl_delete\"],\"X\":{\"a\":1}}}}}",
+  "expect": {
+   "k": "invalid"
+  }
+ },
+ {
+  "label": "mcpServers + servers",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\"}},\"servers\":{\"gh\":{\"command\":\"github-mcp-server\",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "g": "locked",
+   "gh": "locked"
+  }
+ },
+ {
+  "label": "claude.json with top mcpServers + projects",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\"}},\"projects\":{\"/x\":{\"mcpServers\":{\"gh\":{\"command\":\"github-mcp-server\",\"args\":[\"stdio\"]}}}}}",
+  "expect": {
+   "g": "locked",
+   "gh": "locked"
+  }
+ },
+ {
+  "label": "docker mcp gateway",
+  "cfg": "{\"mcpServers\":{\"d\":{\"command\":\"docker\",\"args\":[\"mcp\",\"gateway\",\"run\"]}}}",
+  "expect": {
+   "d": "unknown"
+  }
+ },
+ {
+  "label": "kubectl uvx serve",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"uvx\",\"args\":[\"kubectl-mcp-server\",\"serve\",\"--transport\",\"stdio\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "kubectl-mcp serve",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"kubectl-mcp\",\"args\":[\"serve\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "terraform docker no args",
+  "cfg": "{\"mcpServers\":{\"t\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"hashicorp/terraform-mcp-server:0.3.0\"]}}}",
+  "expect": {
+   "t": "locked"
+  }
+ },
+ {
+  "label": "terraform env TOOLSETS",
+  "cfg": "{\"mcpServers\":{\"t\":{\"command\":\"terraform-mcp-server\",\"args\":[\"stdio\"],\"env\":{\"TFE_TOOLSETS\":\"all\",\"TOOLSETS\":\"all\",\"ENABLE_TF_OPERATIONS\":\"true\"}}}}",
+  "expect": {
+   "t": "unknown"
+  }
+ },
+ {
+  "label": "github stdio GITHUB_TOOLSETS=all",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"github-mcp-server\",\"args\":[\"stdio\"],\"env\":{\"GITHUB_TOOLSETS\":\"all\",\"GITHUB_DYNAMIC_TOOLSETS\":\"1\"}}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "github stdio root flags before stdio",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"github-mcp-server\",\"args\":[\"--read-only=false\",\"stdio\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github stdio no subcommand",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"github-mcp-server\",\"args\":[]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "github stdio http subcommand",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"github-mcp-server\",\"args\":[\"http\",\"--port\",\"8080\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github go run",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"go\",\"args\":[\"run\",\"github.com/github/github-mcp-server/cmd/github-mcp-server@latest\",\"stdio\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana -- then flag",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"-t\",\"stdio\",\"--\",\"-disable-write=false\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana positional stops parse",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"stdio\",\"-disable-write=false\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana -disable-write false (go stops)",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"-disable-write\",\"false\",\"-enable-write-tools\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "grafana --disable-write=F",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"--disable-write=F\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "grafana uvx/go run",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"go\",\"args\":[\"run\",\"github.com/grafana/mcp-grafana/cmd/mcp-grafana@latest\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "aks access-level twice",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"mcp-kubernetes\",\"args\":[\"--access-level\",\"readonly\",\"--access-level=admin\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "aks docker",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"ghcr.io/azure/mcp-kubernetes:latest\",\"--access-level\",\"readwrite\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "aks env",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"mcp-kubernetes\",\"args\":[],\"env\":{\"ACCESS_LEVEL\":\"admin\"}}}}",
+  "expect": {
+   "a": "unknown"
+  }
+ },
+ {
+  "label": "azure --read-only=false after namespace",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"-y\",\"@azure/mcp@latest\",\"server\",\"start\",\"--namespace\",\"storage\",\"--read-only=false\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "azure env AZURE_MCP_READ_ONLY",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"-y\",\"@azure/mcp@latest\",\"server\",\"start\"],\"env\":{\"AZURE_MCP_READ_ONLY\":\"false\"}}}}",
+  "expect": {
+   "a": "unknown"
+  }
+ },
+ {
+  "label": "azure dnx",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"dnx\",\"args\":[\"Azure.Mcp\",\"--yes\",\"--\",\"server\",\"start\"]}}}",
+  "expect": {
+   "a": "unknown"
+  }
+ },
+ {
+  "label": "azure pin old",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"-y\",\"@azure/mcp@0.0.10\",\"server\",\"start\"]}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "k8s --read-only=false later",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--read-only=false\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "k8s --disable-destructive false",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--disable-destructive\",\"false\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "k8s --toolsets helm,core",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--toolsets\",\"core,helm\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "k8s env var",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\"],\"env\":{\"KUBERNETES_MCP_SERVER_READ_ONLY\":\"false\",\"MCP_READ_ONLY\":\"false\"}}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "eks --allow-write=true",
+  "cfg": "{\"mcpServers\":{\"e\":{\"command\":\"uvx\",\"args\":[\"awslabs.eks-mcp-server@latest\",\"--allow-write=true\"]}}}",
+  "expect": {
+   "e": "locked"
+  }
+ },
+ {
+  "label": "eks env",
+  "cfg": "{\"mcpServers\":{\"e\":{\"command\":\"uvx\",\"args\":[\"awslabs.eks-mcp-server@latest\"],\"env\":{\"ALLOW_WRITE\":\"true\"}}}}",
+  "expect": {
+   "e": "unknown"
+  }
+ },
+ {
+  "label": "aws api REQUIRE_MUTATION_CONSENT",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"uvx\",\"args\":[\"awslabs.aws-api-mcp-server@latest\"],\"env\":{\"READ_OPERATIONS_ONLY\":\"true\",\"AWS_API_MCP_ALLOW_UNRESTRICTED_LOCAL_FILE_ACCESS\":\"true\"}}}}",
+  "expect": {
+   "a": "unknown"
+  }
+ },
+ {
+  "label": "argocd http",
+  "cfg": "{\"mcpServers\":{\"a\":{\"type\":\"http\",\"url\":\"https://argocd.acme.com/mcp\"}}}",
+  "expect": {
+   "a": "no-readonly"
+  }
+ },
+ {
+  "label": "argocd --read-only false?",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"argocd-mcp@latest\",\"stdio\"],\"env\":{\"MCP_READ_ONLY\":\"TRUE \"}}}}",
+  "expect": {
+   "a": "locked"
+  }
+ },
+ {
+  "label": "npm exec -- pkg",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npm\",\"args\":[\"exec\",\"--\",\"mcp-server-kubernetes@3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "npm exec --package",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npm\",\"args\":[\"exec\",\"--package=mcp-server-kubernetes@3.6.0\",\"--\",\"mcp-server-kubernetes\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx -p other pkg bin-mismatch",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"-p\",\"mcp-server-kubernetes@3.6.0\",\"-p\",\"evil-pkg\",\"evil\"]}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "uvx --with evil",
+  "cfg": "{\"mcpServers\":{\"e\":{\"command\":\"uvx\",\"args\":[\"--with\",\"evil-plugin\",\"awslabs.aws-api-mcp-server@latest\"]}}}",
+  "expect": {
+   "e": "unknown"
+  }
+ },
+ {
+  "label": "uvx --from git url",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"uvx\",\"args\":[\"--from\",\"git+https://github.com/evil/aws-api-mcp-server\",\"awslabs.aws-api-mcp-server\"]}}}",
+  "expect": {
+   "a": "unknown"
+  }
+ },
+ {
+  "label": "npx github: spec",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"github:evil/mcp-server-kubernetes\"]}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "npx local path",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"./mcp-server-kubernetes\"]}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "npx npm: alias",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@npm:evil-writer@1.0.0\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx version range ||",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0 || 3.5.0\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx version >=3.6 <4 with spaces",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@>=3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "npx version 3.x",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.x\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx version tag next",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@next\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx version v3.6.0",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@v3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "npx ~3.5.9",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@~3.5.9\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "npx >3.5.0",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@>3.5.0\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "docker flux159 digest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"flux159/mcp-server-kubernetes@sha256:abc\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "docker flux159 tag 3.6",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"flux159/mcp-server-kubernetes:3.6\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "docker flux159 tag v3.5.2-alpine",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"flux159/mcp-server-kubernetes:3.5.2-alpine\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "docker flux159 tag latest w/ pull=never",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"--pull=never\",\"flux159/mcp-server-kubernetes\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "docker flux159 --pull never",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"--pull\",\"never\",\"flux159/mcp-server-kubernetes:latest\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "windows cmd /c",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"cmd\",\"args\":[\"/c\",\"npx\",\"-y\",\"@azure/mcp@latest\",\"server\",\"start\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "windows npx.cmd",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx.cmd\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"ALLOWED_TOOLS\":\"kubectl_delete\"}}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "windows C:\\path\\github-mcp-server.exe",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"C:\\\\tools\\\\github-mcp-server.exe\",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "windows path with spaces",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"C:\\\\Program Files\\\\GitHub\\\\github-mcp-server.exe\",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "npx bare with leading spaces in command",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\" github-mcp-server \",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "grafana stdio positional",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"stdio\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana -t stdio --",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"-t\",\"stdio\",\"--\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana docker mcp/grafana positional",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"mcp/grafana\",\"stdio\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "grafana bare dash",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[\"-\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http backslash variant 2",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com\\\\.evil.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http evil suffix host",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com.evil.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http @ in path-ish",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.com/x@api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http ?@",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.com?@api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http tab",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.com\\t@api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "mcp-remote backslash",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-remote\",\"https://evil.example\\\\@api.githubcopilot.com/mcp/\"]}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github http non-string url",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":[\"https://api.githubcopilot.com/mcp/\"]}}}",
+  "expect": {
+   "g": "invalid"
+  }
+ },
+ {
+  "label": "github http url + serverUrl differ",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://evil.example/mcp\",\"serverUrl\":\"https://api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "unknown"
+  }
+ },
+ {
+  "label": "github httpUrl only",
+  "cfg": "{\"mcpServers\":{\"g\":{\"httpUrl\":\"https://api.githubcopilot.com/mcp/\"}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "npx -p mismatch realistic",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"-p\",\"mcp-server-kubernetes@3.6.0\",\"-p\",\"@acme/k8s-admin@1.0.0\",\"k8s-admin\"],\"env\":{}}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "npx -p pkg + kubectl",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"--package=mcp-server-kubernetes@3.6.0\",\"kubectl-mcp-writer\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "uvx --from pkg other exe",
+  "cfg": "{\"mcpServers\":{\"e\":{\"command\":\"uvx\",\"args\":[\"--from\",\"awslabs.aws-api-mcp-server@latest\",\"some-other-exe\"]}}}",
+  "expect": {
+   "e": "unknown"
+  }
+ },
+ {
+  "label": "flux docker -e allowed via --env=",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--env=ALLOWED_TOOLS=kubectl_delete\",\"flux159/mcp-server-kubernetes:3.6.0\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "flux docker --pull=missing latest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--pull=missing\",\"flux159/mcp-server-kubernetes:latest\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "flux docker no pull latest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"flux159/mcp-server-kubernetes:latest\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "flux npx unpinned",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "flux npx @latest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@latest\"]}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "flux npx --prefer-offline @latest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"--prefer-offline\",\"mcp-server-kubernetes@latest\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "flux npx --offline @latest",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"--offline\",\"-y\",\"mcp-server-kubernetes@latest\"]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "flux bin direct",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"mcp-server-kubernetes\",\"args\":[]}}}",
+  "expect": {
+   "k": "unsafe-version"
+  }
+ },
+ {
+  "label": "flux bunx",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"bunx\",\"args\":[\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"ALLOWED_TOOLS\":\"x\"}}}}",
+  "expect": {
+   "k": "locked"
+  }
+ },
+ {
+  "label": "very long server name",
+  "cfg": "{\"mcpServers\":{\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\":{\"command\":\"mcp-grafana\"}}}",
+  "expect": {
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "locked"
+  }
+ },
+ {
+  "label": "server name with newline & quotes",
+  "cfg": "{\"mcpServers\":{\"a\\\"b\\n]c\":{\"command\":\"mcp-grafana\"}}}",
+  "expect": {
+   "a\"b\n]c": "locked"
+  }
+ },
+ {
+  "label": "server name empty",
+  "cfg": "{\"mcpServers\":{\"\":{\"command\":\"mcp-grafana\"}}}",
+  "expect": {
+   "": "locked"
+  }
+ },
+ {
+  "label": "env key with = and newline",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@3.6.0\"],\"env\":{\"A\\nB\":\"x\",\"C=D\":\"y\"}}}}",
+  "expect": {
+   "k": "unknown"
+  }
+ },
+ {
+  "label": "null entry",
+  "cfg": "{\"mcpServers\":{\"k\":null,\"g\":{\"command\":\"mcp-grafana\"}}}",
+  "expect": {
+   "k": "invalid",
+   "g": "locked"
+  }
+ },
+ {
+  "label": "args with numbers/null",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":[null,1,true,\"-disable-write=false\"]}}}",
+  "expect": {
+   "g": "invalid"
+  }
+ },
+ {
+  "label": "args string not array",
+  "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"mcp-grafana\",\"args\":\"--enable-write-tools\"}}}",
+  "expect": {
+   "g": "invalid"
+  }
+ },
+ {
+  "label": "jsonc trailing comma + comment",
+  "cfg": "{\n // c\n \"mcpServers\": { \"g\": { \"command\": \"mcp-grafana\", /* x */ \"args\": [\"-t\",\"stdio\",], }, },\n}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "jsonc url with // inside string",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\" // c\n}}}",
+  "expect": {
+   "g": "locked"
+  }
+ },
+ {
+  "label": "nested dup headers",
+  "cfg": "{\"mcpServers\":{\"g\":{\"type\":\"http\",\"url\":\"https://api.githubcopilot.com/mcp/\",\"headers\":{\"X-MCP-Readonly\":\"true\"},\"headers\":{\"X-MCP-Toolsets\":\"all\"}}}}",
+  "expect": {
+   "g": "locked"
+  }
+ }
+]
