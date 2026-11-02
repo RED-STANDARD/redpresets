@@ -2,6 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadData, ROOT } from '../src/data.mjs';
+import { parseCsp } from '../src/csp.mjs';
+
+const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 const errs = [];
 const err = m => errs.push(m);
@@ -47,12 +50,49 @@ else {
     const s = fs.readFileSync(f, 'utf8');
     ids.set('/' + path.relative(DIST, f).replace(/index\.html$/, ''), new Set([...s.matchAll(/ id="([^"]+)"/g)].map(m => m[1])));
   }
+  // headers: the meta CSP must match the header CSP on every directive they share
+  const headers = fs.readFileSync(path.join(DIST, '_headers'), 'utf8');
+  const headerCsp = parseCsp(headers.match(/Content-Security-Policy: (.+)/)?.[1] || '');
+  if (!headerCsp['default-src']) err('_headers: no Content-Security-Policy');
+  if (!headerCsp['frame-ancestors']) err('_headers: CSP without frame-ancestors');
+  for (const h of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Cross-Origin-Opener-Policy', 'Permissions-Policy']) if (!headers.includes(h + ':')) err(`_headers: missing ${h}`);
+  if (/max-age=\d+(?!; includeSubDomains)/.test(headers.replace(/Strict-Transport-Security: max-age=\d+; includeSubDomains/, ''))) err('_headers: unexpected Cache-Control max-age (asset names are not hashed)');
+  if (!/https:\/\/:project\.pages\.dev\/\*\n  X-Robots-Tag: noindex/.test(headers)) err('_headers: preview deployments are not noindex');
+
+  // security.txt: Expires in the future, at most a year out (RFC 9116), and warn under 30 days
+  const sec = path.join(DIST, '.well-known/security.txt');
+  if (!fs.existsSync(sec)) err('security.txt missing');
+  else {
+    const t = fs.readFileSync(sec, 'utf8');
+    const exp = new Date(t.match(/^Expires: (.+)$/m)?.[1]);
+    const days = (exp - Date.now()) / 864e5;
+    if (!(days > 30)) err(`security.txt Expires ${isNaN(days) ? 'missing' : 'is less than 30 days away'}: rebuild`);
+    if (days > 366) err('security.txt Expires is more than a year away');
+    if (!/^Contact: mailto:/m.test(t) || !/^Canonical: /m.test(t) || !/^Policy: /m.test(t)) err('security.txt: missing Contact, Canonical or Policy');
+  }
+  for (const f of ['LICENSE.txt', 'LICENSE-DATA.txt', 'fonts/LICENSE-Inter.txt', 'fonts/LICENSE-JetBrainsMono.txt']) if (!fs.existsSync(path.join(DIST, f))) err(`missing /${f}`);
+
   for (const f of html) {
     const rel = '/' + path.relative(DIST, f);
     const s = fs.readFileSync(f, 'utf8');
-    if (!/<title>[^<]{5,}<\/title>/.test(s)) err(`${rel}: no title`);
+    const title = s.match(/<title>([^<]*)<\/title>/)?.[1];
+    if (!title || title.length < 5) err(`${rel}: no title`);
+    else if (decode(title).length > 65) err(`${rel}: title ${decode(title).length} chars (max 65): ${decode(title)}`);
     const desc = s.match(/<meta name="description" content="([^"]*)"/);
     if (!desc || desc[1].length < 30) err(`${rel}: weak meta description`);
+    else if (decode(desc[1]).length > 155) err(`${rel}: description ${decode(desc[1]).length} chars (max 155)`);
+    const meta = s.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)"/);
+    if (!meta) err(`${rel}: no meta CSP`);
+    else {
+      const m = parseCsp(decode(meta[1]));
+      for (const k of Object.keys(m)) if (k in headerCsp && headerCsp[k] !== m[k]) err(`${rel}: meta CSP ${k} "${m[k]}" differs from header "${headerCsp[k]}"`);
+      for (const k of Object.keys(headerCsp)) if (!(k in m) && k !== 'frame-ancestors') err(`${rel}: meta CSP lacks ${k}`);
+    }
+    if (rel === '/lockdown/index.html') {
+      const scripts = [...s.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(x => x[1]).sort();
+      if (scripts.join() !== ['/assets/lockdown-ui.js', '/assets/site.js'].join()) err(`/lockdown/: unexpected scripts ${scripts.join(', ')}`);
+    }
+    for (const m of s.matchAll(/<meta (?:property="og:image"|name="twitter:image") content="([^"]+)"/g)) if (!exists(m[1].replace(site.url, ''))) err(`${rel}: missing OG image ${m[1]}`);
     if (!s.includes('rel="canonical"')) err(`${rel}: no canonical`);
     if ((s.match(/<h1[ >]/g) || []).length !== 1) err(`${rel}: expected exactly one h1`);
     if (/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>/.test(s)) err(`${rel}: inline script (blocked by CSP)`);

@@ -2,11 +2,11 @@
   "name": "redpresets",
   "version": "0.1.0",
   "private": true,
-  "description": "RED Presets (redpresets.dev): read-only MCP presets for DevOps AI agents. Static site.",
+  "description": "Red Presets (redpresets.dev): read-only MCP presets for DevOps AI agents. Static site.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -16,6 +16,7 @@
     "serve": "node scripts/serve.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "brand": "node scripts/brand.mjs",
+    "brand:tools": "node scripts/brand.mjs --tools",
     "contrast": "node scripts/contrast.mjs",
     "refresh-stats": "node scripts/refresh-stats.mjs"
   },

@@ -7,6 +7,7 @@ import * as P from '../src/pages.mjs';
 import { buildPreset } from '../src/presets.mjs';
 import { rulesFromTools, ENGINE_VERSION } from '../src/assets/lockdown.js';
 import { fmtDate } from '../src/html.mjs';
+import { HEADER_CSP } from '../src/csp.mjs';
 
 const DIST = path.join(ROOT, 'dist');
 const t0 = Date.now();
@@ -21,6 +22,8 @@ fs.mkdirSync(DIST, { recursive: true });
 
 const pages = [];
 function emit(page) {
+  // Per-tool OG images come from `npm run brand`; fall back to the site image if one is missing.
+  if (page.og && page.og !== '/og.png' && !fs.existsSync(path.join(ROOT, 'src/static', page.og))) { page = { ...page, og: '/og.png', ogAlt: '' }; }
   const html = layout({ site: d.site, ...page });
   const file = page.path.endsWith('.html') ? page.path : page.path + 'index.html';
   const out = path.join(DIST, file);
@@ -32,7 +35,7 @@ function emit(page) {
 emit(P.home(d));
 for (const t of d.tools) emit(P.toolPage(d, t, buildPreset(t, rules, { date: d.site.data_checked })));
 for (const c of d.categories) emit(P.categoryPage(d, c));
-for (const f of ['deprecatedPage', 'incidentsPage', 'methodPage', 'aboutPage', 'newsletterPage', 'lockdownPage', 'notFound']) emit(P[f](d));
+for (const f of ['deprecatedPage', 'incidentsPage', 'methodPage', 'aboutPage', 'termsPage', 'disclosurePage', 'lockdownPage', 'notFound']) emit(P[f](d));
 
 // assets
 const assets = path.join(DIST, 'assets');
@@ -41,10 +44,39 @@ for (const f of fs.readdirSync(path.join(ROOT, 'src/assets'))) fs.copyFileSync(p
 fs.writeFileSync(path.join(assets, 'rules.json'), JSON.stringify({ engine_version: ENGINE_VERSION, generated: d.site.data_checked, rules }));
 for (const f of fs.readdirSync(path.join(ROOT, 'test/samples'))) fs.copyFileSync(path.join(ROOT, 'test/samples', f), path.join(assets, 'sample-' + f));
 
-for (const f of fs.readdirSync(path.join(ROOT, 'src/static'))) fs.copyFileSync(path.join(ROOT, 'src/static', f), path.join(DIST, f));
+fs.cpSync(path.join(ROOT, 'src/static'), DIST, { recursive: true });
+fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(DIST, 'LICENSE.txt'));
+fs.copyFileSync(path.join(ROOT, 'LICENSE-DATA'), path.join(DIST, 'LICENSE-DATA.txt'));
+
+// security.txt (RFC 9116). Expires must be in the future and under a year out: rebuild at least yearly.
+const expires = new Date(Date.now() + 330 * 864e5);
+if (!(expires > new Date())) throw new Error('security.txt Expires is not in the future');
+fs.mkdirSync(path.join(DIST, '.well-known'), { recursive: true });
+fs.writeFileSync(path.join(DIST, '.well-known/security.txt'), [
+  'Contact: mailto:security@' + d.site.domain,
+  'Expires: ' + expires.toISOString().replace(/\.\d+Z$/, 'Z'),
+  'Preferred-Languages: en',
+  `Canonical: ${d.site.url}/.well-known/security.txt`,
+  `Policy: ${d.site.url}/disclosure/`, ''
+].join('\n'));
 fs.writeFileSync(path.join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${d.site.url}/sitemap.xml\n`);
 fs.writeFileSync(path.join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map(p => `  <url><loc>${d.site.url}${p}</loc><lastmod>${d.site.data_checked}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-// Cloudflare Pages: security headers (CSP is also in a meta tag)
-fs.writeFileSync(path.join(DIST, '_headers'), `/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n\n/assets/*\n  Cache-Control: public, max-age=3600\n`);
+// Cloudflare Pages headers. The meta CSP mirrors these directives (minus frame-ancestors); validate.mjs checks they match.
+// No long cache on /assets: file names are not hashed, so Pages' default revalidation keeps deploys consistent.
+fs.writeFileSync(path.join(DIST, '_headers'), `/*
+  Content-Security-Policy: ${HEADER_CSP}
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-read=()
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+`);
 
 console.log(`built ${pages.length} pages + 404 in ${Date.now() - t0}ms -> dist/`);

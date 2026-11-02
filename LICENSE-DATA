@@ -1,0 +1,16 @@
+Red Presets tool data
+Copyright (c) 2026 RED Standard LLC
+
+The files in data/ (tool labels, read-only flags, sources, incidents and
+categories) are licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0).
+
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary:         https://creativecommons.org/licenses/by/4.0/
+
+Attribution: credit "Red Presets (redpresets.dev)" and link to the site.
+
+Labels are provisional and come from vendor documentation. They are not
+tested and come with no warranty (CC BY 4.0, Section 5).
+
+Product names in the data belong to their owners.
