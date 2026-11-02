@@ -46,7 +46,7 @@ export function classPath(t) {
   if (st === 'read' && d === 'read') return `${def}<span class="muted xs note-after">built in</span>`;
   if (st === 'read') return `${def}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}`;
   if (st === 'nopreset') return `${def}<span class="muted xs note-after">no preset yet</span>`;
-  return `${def}${classBadge(null, { small: true })}`;
+  return `${def}<span class="muted xs note-after">no read-only mode</span>`;
 }
 
 /** Everything a user might type: name, slug, vendor, repo, packages/images, labels, flags. */
