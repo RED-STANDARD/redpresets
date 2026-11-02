@@ -7,12 +7,12 @@
     "status": "confirmed-by-operator",
     "who": "DataTalks.Club (Alexey Grigorev)",
     "agent": "Claude Code",
-    "what": "While using Claude Code with Terraform, a run with missing state led to an auto-approved destroy that removed the production RDS database and its snapshots. AWS Business support helped restore it in about a day.",
+    "what": "While using Claude Code with Terraform, a run with missing state created duplicate resources. To clean up, Claude swapped in an archived state file, and the destroy that followed removed the production RDS database and its snapshots. AWS Business support helped restore it in about a day.",
     "operator_fixes": [
       "Deletion protection on databases",
       "Terraform state moved to S3",
       "Manual review of destructive plans",
-      "Independent backups outside the account"
+      "Backups kept outside of Terraform state, plus S3 backups (a separate AWS account is being considered)"
     ],
     "layer": "credential",
     "lesson": "The damage came through the Terraform CLI and cloud credentials, not an MCP server. An MCP preset alone would not have stopped it. Keep apply/destroy out of agent reach: plan-only credentials, no auto-approve, and deletion protection.",
@@ -51,7 +51,7 @@
     "slug": "pocketos-railway-volume-delete",
     "title": "Cursor agent found a broad Railway token and deleted a production volume",
     "date": "2026-04-24",
-    "date_label": "Apr 24–25, 2026",
+    "date_label": "Apr 24–26, 2026 (deleted Apr 24, restored Apr 26)",
     "status": "confirmed-by-operator",
     "who": "PocketOS",
     "agent": "Cursor (Claude Opus 4.6)",
@@ -159,8 +159,8 @@
   {
     "slug": "cve-2026-46519-k8s-readonly-bypass",
     "title": "Read-only mode bypass in mcp-server-kubernetes (CVE-2026-46519)",
-    "date": "2026-05-18",
-    "date_label": "May 2026 (advisory)",
+    "date": "2026-05-17",
+    "date_label": "May 17, 2026 (project advisory)",
     "status": "advisory",
     "who": "Flux159/mcp-server-kubernetes users",
     "agent": "Any MCP client",
