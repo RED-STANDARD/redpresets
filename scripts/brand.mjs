@@ -21,25 +21,7 @@ fs.writeFileSync(path.join(OUT, 'favicon.svg'), FAVICON);
 
 const mark = MARK.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
 const lock = `<svg viewBox="0 0 16 16" width="26" height="26"><path fill="#ff4f57" fill-rule="evenodd" d="M4 7V5a4 4 0 0 1 8 0v2h1.5v8.5h-11V7zm2 0h4V5a2 2 0 0 0-4 0zm1 3v3h2v-3z"/></svg>`;
-const OG = `<!doctype html><html><head><style>
-*{box-sizing:border-box;margin:0}
-body{width:1200px;height:630px;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#f6f4f7;
-background:radial-gradient(800px 500px at 95% -10%,rgba(215,31,40,.55),transparent 70%),#121014;padding:72px 80px;position:relative}
-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:${RED}}
-.brand{display:flex;align-items:center;gap:18px}
-.brand svg{width:130px;height:75px}
-.brand span{font-size:64px;font-weight:800;letter-spacing:-2px}
-.url{position:absolute;top:92px;right:80px;font-size:28px;color:#c3bec8;font-weight:600}
-h1{font-size:76px;line-height:1.02;letter-spacing:-3px;font-weight:800;margin-top:58px;max-width:980px}
-h1 em{font-style:normal;color:#ff5a61}
-p{margin-top:34px;font-size:30px;color:#c3bec8;display:flex;align-items:center;gap:16px;white-space:nowrap}
-.pill{flex:none;display:inline-flex;align-items:center;gap:10px;background:#f6f4f7;color:#18161b;font-weight:700;border-radius:99px;padding:6px 20px 6px 14px;font-size:26px}
-.pill svg path{fill:${RED}}
-</style></head><body>
-<div class="brand">${mark}<span>Presets</span></div>
-<div class="url">redpresets.dev</div><h1>Let your AI agent look at prod. <em>Not change it.</em></h1>
-<p><span class="pill">${lock}Read-only</span> MCP presets for Claude Code, Codex &amp; Cursor</p>
-</body></html>`;
+
 
 const { chromium } = await import('playwright-core');
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
@@ -86,7 +68,31 @@ h1{font-size:${t.name.length > 28 ? 60 : 74}px;line-height:1.05;letter-spacing:-
   }
   console.log(`${d.tools.length} tool OG images -> src/static/og/`);
   if (TOOLS_ONLY) { await browser.close(); process.exit(0); }
+  // Main card: same Inter face as the site, and the "Can write -> Read-only" row from the tool cards.
+  const OG = `<!doctype html><html><head><style>${ff}
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;font-family:Inter,sans-serif;color:#f6f4f7;
+background:radial-gradient(800px 500px at 95% -10%,rgba(215,31,40,.5),transparent 70%),#121014;padding:64px 80px;position:relative}
+body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:${RED}}
+.brand{display:flex;align-items:center;gap:14px}.brand svg{width:90px;height:52px}.brand b{font-size:40px;font-weight:800;letter-spacing:-1px}
+.url{position:absolute;top:78px;right:80px;font-size:26px;color:#c3bec8;font-weight:600}
+h1{font-size:70px;line-height:1.04;letter-spacing:-2.5px;font-weight:800;margin-top:48px;max-width:1040px}
+h1 em{font-style:normal;color:#ff5a61}
+.sub{margin-top:22px;font-size:28px;color:#c3bec8}
+.row{position:absolute;left:80px;right:80px;bottom:64px;display:flex;align-items:center;gap:18px;padding-top:30px;border-top:1px solid rgba(255,255,255,.14)}
+.pill{display:inline-flex;align-items:center;gap:10px;font-weight:700;border-radius:99px;padding:8px 24px;font-size:30px;border:2px solid}
+.pill.read{background:#f6f4f7;color:#18161b;border-color:#f6f4f7}.pill.read svg path{fill:${RED}}
+.pill.write{background:#2a2110;color:#f2c35a;border-color:#5f4917}
+.arr{font-size:38px;color:#c3bec8}
+.row code{margin-left:auto;font-family:JBM,monospace;font-size:26px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:8px 16px}
+</style></head><body>
+<div class="brand">${mark}<b>Presets</b></div><div class="url">redpresets.dev</div>
+<h1>Let your AI agent look at prod. <em>Not change it.</em></h1>
+<p class="sub">Read-only MCP presets for Claude Code, Codex &amp; Cursor</p>
+<div class="row">${pill('Can write', 'write')}<span class="arr">→</span>${pill('Read-only', 'read')}<code>--read-only</code></div>
+</body></html>`;
   await page.setContent(OG);
+  await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(OUT, 'og.png') });
   const icon = async (size, file, pad = 0) => {
     await page.setViewportSize({ width: size, height: size });
