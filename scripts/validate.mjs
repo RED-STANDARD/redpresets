@@ -116,10 +116,24 @@ else {
     if (rel.startsWith('/tools/') && !s.includes('provisional')) err(`${rel}: no provisional note`);
     if (rel.startsWith('/tools/') && s.includes('class="tabs"') && !s.includes('Unverified')) err(`${rel}: preset without unverified label`);
   }
+  // public data download
+  const tj = path.join(DIST, 'data/tools.json');
+  if (!fs.existsSync(tj)) err('data/tools.json missing');
+  else {
+    const j = JSON.parse(fs.readFileSync(tj, 'utf8'));
+    if (j.license !== 'CC-BY-4.0' || j.tools?.length !== tools.length) err('data/tools.json: wrong license or tool count');
+    if (j.tools?.some(t => 'lockdown' in t || 'base_config' in t)) err('data/tools.json: leaks internal fields');
+  }
+  if (!exists('/LICENSE-SNIPPETS.txt')) err('LICENSE-SNIPPETS.txt missing');
   const sm = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
   const locs = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1].replace(site.url, ''));
   for (const l of locs) if (!exists(l)) err(`sitemap: ${l} does not exist`);
   console.log(`checked ${tools.length} tools, ${incidents.length} incidents, ${html.length} html files, ${locs.length} sitemap urls`);
 }
+// Launch switches (data/site.json "launch"). Warnings until launch; LAUNCH=1 makes them errors.
+const launchTodo = [];
+if (site.launch?.email_live !== true) launchTodo.push('launch.email_live is false: hello@, security@ and corrections@ must deliver first');
+if (!site.launch?.governing_law) launchTodo.push('launch.governing_law is empty: the owner picks the state/country for the Terms');
+for (const m of launchTodo) (process.env.LAUNCH === '1' ? err : console.warn)(`launch: ${m}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('validate: OK');

@@ -62,6 +62,7 @@ redeploy at least once a year (`npm run validate` fails when it is close to expi
 
 ## License
 
-- Code and every config snippet or preset the site produces: [MIT](LICENSE).
-- Tool data in `data/`: [CC BY 4.0](LICENSE-DATA). Credit "Red Presets (redpresets.dev)".
+- Config snippets and presets the site produces: [MIT-0](LICENSE-SNIPPETS), no attribution needed.
+- The site's source code: [MIT](LICENSE).
+- Tool data in `data/` (published as `/data/tools.json`): [CC BY 4.0](LICENSE-DATA). Credit "Red Presets (redpresets.dev)".
 - Fonts (Inter, JetBrains Mono): SIL Open Font License 1.1, see `src/static/fonts/`.

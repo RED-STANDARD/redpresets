@@ -47,10 +47,23 @@ for (const f of fs.readdirSync(path.join(ROOT, 'test/samples'))) fs.copyFileSync
 fs.cpSync(path.join(ROOT, 'src/static'), DIST, { recursive: true });
 fs.copyFileSync(path.join(ROOT, 'LICENSE'), path.join(DIST, 'LICENSE.txt'));
 fs.copyFileSync(path.join(ROOT, 'LICENSE-DATA'), path.join(DIST, 'LICENSE-DATA.txt'));
+fs.copyFileSync(path.join(ROOT, 'LICENSE-SNIPPETS'), path.join(DIST, 'LICENSE-SNIPPETS.txt'));
 
-// security.txt (RFC 9116). Expires must be in the future and under a year out: rebuild at least yearly.
-const expires = new Date(Date.now() + 330 * 864e5);
-if (!(expires > new Date())) throw new Error('security.txt Expires is not in the future');
+// Public data download (backs the CC BY 4.0 claim). Internal matching rules stay in assets/rules.json.
+const PUBLIC = ['slug', 'name', 'summary', 'categories', 'vendor', 'source', 'status', 'superseded_by', 'labels', 'readonly', 'credential_layer', 'gotchas', 'alternatives', 'tested', 'sources', 'last_checked'];
+fs.mkdirSync(path.join(DIST, 'data'), { recursive: true });
+fs.writeFileSync(path.join(DIST, 'data/tools.json'), JSON.stringify({
+  name: `${d.site.name} tool data`, url: `${d.site.url}/data/tools.json`,
+  license: 'CC-BY-4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', attribution: `${d.site.name} (${d.site.domain})`,
+  data_checked: d.site.data_checked, note: 'Labels are provisional: taken from vendor docs, not yet tested in a sandbox.',
+  categories: d.categories.map(({ slug, name }) => ({ slug, name })),
+  tools: d.tools.map(t => Object.fromEntries(PUBLIC.filter(k => t[k] !== undefined).map(k => [k, t[k]])))
+}, null, 2) + '\n');
+
+// security.txt (RFC 9116). Expires is derived from data_checked (not the build clock) so the same
+// data always builds the same file. Re-check the data and rebuild at least every ~11 months.
+const expires = new Date(Date.parse(d.site.data_checked + 'T00:00:00Z') + 330 * 864e5);
+if (!(expires > new Date())) throw new Error(`security.txt would have expired on ${expires.toISOString().slice(0, 10)}: re-check the data, bump data_checked and rebuild`);
 fs.mkdirSync(path.join(DIST, '.well-known'), { recursive: true });
 fs.writeFileSync(path.join(DIST, '.well-known/security.txt'), [
   'Contact: mailto:security@' + d.site.domain,

@@ -71,7 +71,7 @@ ${body}
       <div class="small">
         <p><a href="/how-we-label/">How we label</a> · <a href="/about/">About</a> · <a href="/terms/">Terms</a> · <a href="/disclosure/">Disclosure policy</a> · <a href="/sitemap.xml">Sitemap</a></p>
         <p class="muted">Labels are provisional: taken from docs, not yet tested in our sandbox. Data checked ${esc(site.data_checked_label)}. Not legal or security advice. Only a read-only credential is a real boundary.</p>
-        <p class="muted">Code and snippets <a href="/LICENSE.txt">MIT</a> · data <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · fonts <a href="/fonts/LICENSE-Inter.txt">OFL</a></p>
+        <p class="muted">Snippets <a href="/LICENSE-SNIPPETS.txt">MIT-0</a> · code <a href="/LICENSE.txt">MIT</a> · data <a href="/data/tools.json">tools.json</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · fonts <a href="/fonts/LICENSE-Inter.txt">OFL</a></p>
       </div>
     </div>
   </div>

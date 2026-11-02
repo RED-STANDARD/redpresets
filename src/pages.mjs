@@ -4,15 +4,18 @@ import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, clas
 export const CORRECTIONS = 'corrections@redpresets.dev';
 export const SECURITY = 'security@redpresets.dev';
 const PUBLISHER = { '@type': 'Organization', name: 'RED Standard LLC' };
-const pending = '<span class="muted small">(address goes live at launch)</span>';
-export const correctionLink = (subject = 'Correction') => `<a class="more" href="mailto:${CORRECTIONS}?subject=${encodeURIComponent(subject)}">Suggest a correction</a> ${pending}`;
+export const HELLO = 'hello@redpresets.dev';
+// Whether these addresses deliver yet is one config value (site.launch.email_live), checked by
+// `LAUNCH=1 npm run validate`. The links themselves never carry placeholder text.
+export const correctionLink = (subject = 'Correction') => `<a class="more" href="mailto:${CORRECTIONS}?subject=${encodeURIComponent(subject)}">Suggest a correction</a>`;
 const clip = (s, n) => s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)).replace(/[,.;:—-]+$/, '') + '…';
 function withPresetCell(t) {
   const st = presetState(t);
   if (st === 'read' && t.labels.default_class === 'read') return `<div><span class="kicker">With our preset</span><span class="muted small">Same: read-only is built in</span></div>`;
   if (st === 'read') return `<div class="arrow big" aria-hidden="true">→</div><div><span class="kicker">With our preset</span>${classBadge('read')}</div>`;
-  if (st === 'nopreset') return `<div><span class="kicker">With our preset</span><span class="muted small">— (no preset yet)</span></div>`;
-  return `<div><span class="kicker">With our preset</span>${classBadge(null)}</div>`;
+  if (st === 'nopreset') return `<div><span class="kicker">With our preset</span><span class="muted small">No preset yet</span></div>`;
+  // No read-only mode: there is nothing a preset can switch on, so say what does protect you.
+  return `<div><span class="kicker">Read-only path</span>${classBadge(null)} <span class="muted small">Use a read-only credential</span></div>`;
 }
 const isDead = t => t.status === 'deprecated' || t.status === 'archived';
 const crumbs = (site, items) => ({
@@ -165,7 +168,7 @@ export function toolPage(d, t, preset) {
       ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">Read-only flag from the vendor's docs. Not sandbox-tested yet.</span></div>`
       : preset.locked
         ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">The docs say it only reads, so there's no flag to add. Not sandbox-tested yet.</span></div>`
-        : `<div class="callout warn"><strong>No read-only mode known.</strong> This config is the vendor default plus an approval prompt on every tool. It is <em>not</em> read-only. The credential is what protects you.</div>`;
+        : `<div class="callout warn"><strong>No read-only switch.</strong> This config is the vendor default plus an approval prompt on every tool. It is <em>not</em> read-only. The credential is what protects you.</div>`;
     const claudeExtra = preset.claudeSettings
       ? codeBlock(preset.claudeSettings, { file: '.claude/settings.json', lang: 'json' }) + `<p class="small muted"><code>ask</code> makes Claude Code prompt before every tool from this server.</p>`
       : `<p class="small muted">Optional third layer: add <code>"deny": ["mcp__${esc(preset.key)}__&lt;write tool&gt;"]</code> under <code>permissions</code> in <code>.claude/settings.json</code>.</p>`;
@@ -380,7 +383,7 @@ export function aboutPage(d) {
   <p>${esc(site.name)} is made and maintained by RED Standard LLC, a small independent software company that builds tools for developers who work with AI agents. RED Standard is the umbrella name for its products. We use these agents against real infrastructure ourselves, which is why this site starts from one question: what can this server break, and what stops it?</p>
   <p>Every label and preset is written by hand from the vendor's own docs or source, with the page and date we read. Nobody pays for a label.</p>
   <h2 id="corrections">Corrections</h2>
-  <p>Vendors change flags between releases, and we will get things wrong. ${correctionLink()}. Include the tool, what's wrong and a link to the source. Fixes show the date they were made. Security issues with this site go to <a href="mailto:${SECURITY}">${SECURITY}</a> ${pending}; see <a href="/disclosure/">our disclosure policy</a>.</p>
+  <p>Vendors change flags between releases, and we will get things wrong. ${correctionLink()}. Include the tool, what's wrong and a link to the source. Fixes show the date they were made. Security issues with this site go to <a href="mailto:${SECURITY}">${SECURITY}</a>; see <a href="/disclosure/">our disclosure policy</a>.</p>
   <h2 id="disclaimer">Disclaimer</h2>
   <ul>
     <li><strong>Not legal, security or compliance advice.</strong> This site is general information. Check your own setup and your vendor's current docs before you rely on any preset.</li>
@@ -392,7 +395,7 @@ export function aboutPage(d) {
   <h2 id="affiliates">Affiliate disclosure</h2>
   <p>No affiliate links. If that changes, links will be marked on the page where they appear, and they will never change a label or a preset.</p>
   <h2 id="license">License</h2>
-  <p>Code and config snippets on this site are MIT-licensed. The tool data (labels, flags, sources) is licensed CC BY 4.0: reuse it with a link back to ${esc(site.domain)}.</p>
+  <p>Config snippets and presets are MIT-0: copy them into your setup, no credit needed. The site's code is MIT. The tool data (labels, flags, sources) is CC BY 4.0: grab it all as <a href="/data/tools.json">tools.json</a> and reuse it with a link back to ${esc(site.domain)}.</p>
   <h2 id="privacy">Privacy</h2>
   <p>The <a href="/lockdown/">lock-down tool</a> runs entirely in your browser; your config is not uploaded. The site sets no cookies, loads no third-party scripts and has no analytics. Our host may keep standard server logs (IP address, page, time) for security.</p>
 </div>`;
@@ -418,8 +421,9 @@ export function termsPage(d) {
   <p>To the extent the law allows, RED Standard LLC is not liable for any indirect, incidental, special or consequential damages, or for any loss of data, revenue or systems, arising from use of this site, its presets or its tools. Where liability can't be excluded, it is limited to US $50.</p>
   <h2>5. Licenses</h2>
   <ul>
-    <li>Code and config snippets: <a href="/LICENSE.txt">MIT License</a>.</li>
-    <li>Tool data (labels, flags, sources): <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Credit "${esc(site.name)} (${esc(site.domain)})".</li>
+    <li>Config snippets and presets you copy or download from the site: <a href="/LICENSE-SNIPPETS.txt">MIT No Attribution (MIT-0)</a>. Paste them anywhere, no credit needed.</li>
+    <li>The site's own code: <a href="/LICENSE.txt">MIT License</a>.</li>
+    <li>Tool data (labels, flags, sources), including the <a href="/data/tools.json">tools.json download</a>: <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Credit "${esc(site.name)} (${esc(site.domain)})".</li>
     <li>Fonts: Inter and JetBrains Mono, under the <a href="/fonts/LICENSE-Inter.txt">SIL Open Font License</a>.</li>
   </ul>
   <h2>6. Third parties</h2>
@@ -427,7 +431,8 @@ export function termsPage(d) {
   <h2>7. Changes</h2>
   <p>We may update these terms. The date above shows the latest version.</p>
   <h2>8. Contact</h2>
-  <p><a href="mailto:hello@redpresets.dev">hello@redpresets.dev</a> ${pending}.</p>
+  <p><a href="mailto:${HELLO}">${HELLO}</a></p>
+  ${site.launch?.governing_law ? `<h2>9. Governing law</h2>\n  <p>These terms are governed by the laws of ${esc(site.launch.governing_law)}, without regard to its conflict-of-law rules.</p>` : ''}
 </div>`;
   return { path: '/terms/', title: 'Terms of use', description: `Terms of use for ${site.name}: free, unverified presets with no warranty. Always use a read-only credential.`, body, jsonld: [crumbs(site, [['Home', '/'], ['Terms', '/terms/']])] };
 }
@@ -441,7 +446,7 @@ export function disclosurePage(d) {
   <h1>Disclosure policy</h1>
   <p class="lead">Two kinds of reports: problems with this site, and read-only modes in MCP servers that don't hold.</p>
   <h2 id="site">Security issues with ${esc(site.domain)}</h2>
-  <p>Email <a href="mailto:${SECURITY}">${SECURITY}</a> ${pending}. Machine-readable contact: <a href="/.well-known/security.txt">security.txt</a>. We'll acknowledge within 3 business days. Please don't run automated scanners at volume or access data that isn't yours. We won't take legal action over good-faith research that follows this policy.</p>
+  <p>Email <a href="mailto:${SECURITY}">${SECURITY}</a>. Machine-readable contact: <a href="/.well-known/security.txt">security.txt</a>. We'll acknowledge within 3 business days. Please don't run automated scanners at volume or access data that isn't yours. We won't take legal action over good-faith research that follows this policy.</p>
   <h2 id="maintainers">For MCP server maintainers</h2>
   <ul>
     <li><strong>A label is wrong.</strong> ${correctionLink('Maintainer correction')}. Link the doc, release or commit. We fix confirmed errors and show the date.</li>
