@@ -84,8 +84,10 @@ h3{letter-spacing:-.01em}
 }
 
 /* hero: dark band in both modes */
-.hero{padding:64px 0 44px;color:var(--hero-fg);background:radial-gradient(600px 300px at 85% 0%,rgba(215,31,40,.28),transparent 60%),linear-gradient(var(--hero-bg),var(--hero-bg));border-bottom:4px solid var(--red)}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero{padding:44px 0 44px;color:var(--hero-fg);background:radial-gradient(ellipse 70% 90% at 100% 0%,rgba(215,31,40,.16),rgba(215,31,40,0) 70%),var(--hero-bg);border-bottom:4px solid var(--red)}
+@media (max-width:900px){.hero{padding:24px 0 28px}}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:40px;align-items:start}
+@media (min-width:901px){.hero-demo{margin-top:56px}}
 @media (max-width:900px){.hero-grid{grid-template-columns:1fr;gap:10px}}
 .hero-demo{margin:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:12px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.35)}
 .demo-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
@@ -106,9 +108,9 @@ h3{letter-spacing:-.01em}
 .hero a:not(.btn){color:var(--hero-fg)}
 .hero .note{color:var(--hero-muted)}
 .lead{font-size:1.15rem;color:var(--muted);max-width:66ch}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;color:var(--hero-fg);border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);padding:5px 13px;border-radius:99px;margin:0}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;color:var(--hero-muted);margin:0}
 .eyebrow .i{color:var(--hero-red)}
-@media (max-width:480px){.eyebrow{font-size:.8rem;padding:4px 11px}.hero{padding-top:40px}}
+@media (max-width:480px){.eyebrow{font-size:.8rem}}
 .cta-row,.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0 12px}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--red);color:var(--on-red);border:1px solid var(--red);border-radius:9px;padding:11px 19px;min-height:44px;font:650 .98rem var(--sans);text-decoration:none;cursor:pointer}
 .btn:hover{background:var(--red-d);border-color:var(--red-d);color:var(--on-red)}
@@ -153,11 +155,10 @@ a.fn{font-size:.75rem;margin-left:3px;vertical-align:super;text-decoration:none;
 .hero-search input::placeholder{color:var(--hero-muted)}
 .hero-search input:focus{outline:2px solid #fff;outline-offset:1px}
 .hero-search .btn{flex:none;min-height:44px}
-.hero .hero-alert{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;padding:10px 14px;border:1px solid #4a2a2d;border-left:3px solid var(--hero-red);border-radius:8px;background:rgba(255,90,97,.08);color:var(--hero-fg);text-decoration:none;font-size:.92rem;max-width:60ch}
-.hero .hero-alert:hover{background:rgba(255,90,97,.14)}
-.hero-alert .i{color:var(--hero-red);margin-top:.2em;flex:none}
-.hero-alert strong{font-family:var(--mono);font-size:.86rem;margin-right:4px}
-.hero-alert .more{color:#fff;text-decoration:underline;text-decoration-color:var(--hero-red);text-underline-offset:.2em;white-space:nowrap}
+.hero .hero-alert{display:inline-flex;gap:8px;align-items:center;margin:0 0 14px;padding:4px 12px 4px 4px;border:1px solid rgba(255,255,255,.18);border-radius:999px;background:rgba(255,255,255,.05);color:var(--hero-fg);text-decoration:none;font-size:.86rem;max-width:100%}
+.hero .hero-alert:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35)}
+.hero-alert .new{flex:none;background:var(--red);color:var(--on-red);border-radius:999px;padding:1px 9px;font-weight:700;font-size:.78rem}
+.hero-alert .more{flex:none;color:var(--hero-fg)}
 .hero-why{color:var(--hero-fg);font-weight:600;font-size:1.05rem;max-width:56ch;margin:0 0 .5em}
 .plain-list{padding-left:1.1em}
 
@@ -168,6 +169,8 @@ a.fn{font-size:.75rem;margin-left:3px;vertical-align:super;text-decoration:none;
 /* read-only: solid ink pill + red lock (the brand mark of safety) */
 .badge.read,.badge.ok{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
 .badge.read .i,.badge.ok .i{color:var(--lock)}
+/* F9: in dark mode an outlined pill, so "Read-only" doesn't outshine the brand */
+@media (prefers-color-scheme:dark){.badge.read,.badge.ok{background:transparent;color:var(--fg);border-color:var(--muted)}}
 /* can write: amber */
 .badge.write,.badge.warn{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
 /* can delete / errors: magenta danger, square, hatched */

@@ -50,25 +50,24 @@ export function home(d) {
   ];
   const gf = tools.find(t => t.slug === 'mcp-grafana');
   const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const cveT = cve && tools.find(t => t.slug === cve.related_tools?.[0]);
+  const cveTool = cveT ? cveT.name : (cve?.title.match(/in (\S+)/)?.[1] || 'one server');
   const body = `
 <section class="hero">
   <div class="wrap hero-grid">
   <div>
+    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}"><span class="new">New</span><span>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())} bypasses read-only in ${esc(cveTool)}</span><span class="more" aria-hidden="true">→</span></a>` : ''}
     <p class="eyebrow">${icon('lock')} ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
     <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
-    <p class="lead">Read-only setups for ${live.length} DevOps MCP servers, for Claude Code, Codex and Cursor. Each one is labeled read, write or destructive and, where one exists, the exact flag that turns on its read-only mode.</p>
-    <p class="hero-why">Other directories tell you a server exists. We tell you what it can break, and the flag that turns that off.</p>
+    <p class="lead">Read-only setups for Claude Code, Codex and Cursor. Every server is labeled read, write or destructive, with the exact flag that turns on its read-only mode, where one exists.</p>
     <div class="hero-search" role="search" data-hero-search hidden>
       <label class="sr" for="hq">Search the ${live.length} tools</label>
-      <input id="hq" type="search" placeholder="Try: grafana, delete, exec${cve ? `, ${cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase()}` : ''}" autocomplete="off" enterkeyhint="search">
+      <input id="hq" type="search" placeholder="Search tools, flags, CVEs" autocomplete="off" enterkeyhint="search">
       <button type="button" class="btn ghost sm">Search</button>
     </div>
     <div class="cta-row">
       <a class="btn" href="/lockdown/">${icon('lock')}Lock down my config</a>
-      <a class="btn ghost" href="#tools">Browse ${live.length} tools</a>
     </div>
-    <p class="small note">${icon('info')} Flags help, but only a read-only credential is a real boundary. Every label links the vendor doc it came from.</p>
-    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}">${icon('warn')}<span><strong>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}</strong> Read-only mode in ${esc(cve.title.match(/in (\S+)/)?.[1] || 'one server')} could be skipped before the fix. Paste your config into the lock-down tool and it flags old versions. <span class="more">Read the details</span></span></a>` : ''}
   </div>
   <figure class="hero-demo">
     <div class="demo-head"><span class="demo-file">.mcp.json · grafana</span><span class="demo-path">${classBadge(gf?.labels.default_class || 'write', { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}</span></div>
@@ -109,7 +108,7 @@ export function home(d) {
   </div>
   <div class="filters" role="search">
     <label class="sr" for="q">Search tools by name, vendor, package, label or flag</label>
-    <input id="q" type="search" placeholder="Search: grafana, terraform, delete, exec…" data-filter-input autocomplete="off">
+    <input id="q" type="search" placeholder="Filter ${live.length} tools" data-filter-input autocomplete="off">
     <div class="chips-row" role="group" aria-label="Filter">
       ${chips.map(([k, l, n], i) => `<button type="button" class="fchip${i ? '' : ' on'}" data-filter="${k}" aria-pressed="${!i}">${esc(l)} <span class="n">${n}</span></button>`).join('')}
     </div>
