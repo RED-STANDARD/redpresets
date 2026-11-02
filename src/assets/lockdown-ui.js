@@ -59,7 +59,7 @@ function render(res) {
   let tomlBase = null;
   try { tomlBase = toCodexToml(Object.fromEntries(Object.entries(res.originalServers).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)))); } catch { tomlBase = null; }
   const tabsDef = [
-    ['mcp.json', code('mcp', formatJson(res.output) + '\n', 'mcp.json', formatJson(res.original)) + '<p class="small muted">Same format you pasted. Highlighted values are what we added or changed.</p>'],
+    ['mcp.json', code('mcp', formatJson(res.output) + '\n', 'mcp.json', formatJson(res.original) + '\n') + '<p class="small muted">Same format you pasted. Lines marked <strong>+</strong> are new or changed; struck-through lines marked <strong>−</strong> are what they replaced. Copy and Download leave those out.</p>'],
     ['config.toml', code('toml', res.codexToml, 'config.toml', tomlBase) + '<p class="small muted">For Codex: <code>~/.codex/config.toml</code>.</p>'],
     ['Deny list', perms.deny.length || perms.ask?.length
       ? code('deny', formatJson(res.claudeSettings) + '\n', 'settings.json') + `<p class="small muted">For Claude Code: <code>.claude/settings.json</code>. ${perms.deny.length ? '<code>deny</code> blocks every tool from servers we could not lock.' : ''} ${perms.ask?.length ? '<code>ask</code> prompts before tools from servers that are read-only only by their docs.' : ''}</p>`

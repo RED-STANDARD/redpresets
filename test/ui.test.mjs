@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadData } from '../src/data.mjs';
 import { searchText, presetState } from '../src/components.mjs';
-import { formatJson, highlight } from '../src/assets/highlight.js';
+import { formatJson, highlight, stripRemoved } from '../src/assets/highlight.js';
 import { lockdown, rulesFromTools } from '../src/assets/lockdown.js';
 import { META_CSP, HEADER_CSP, parseCsp } from '../src/csp.mjs';
 
@@ -45,6 +45,13 @@ test('highlight escapes HTML and marks only new tokens', () => {
   assert.ok(!/<mark class="new"><span class="ts">&quot;x&quot;/.test(h));
   assert.match(h, /class="ln add"/);
   assert.ok(!highlight('{"a":"<script>"}').includes('<script>'));
+  // removed lines show (struck through), new tokens on the replacing line are marked
+  const d = highlight('{\n  "args": ["y", "--read-only"]\n}', { base: '{\n  "args": ["y"],\n  "env": {}\n}' });
+  assert.match(d, /<span class="ln del"><span class="sr">Removed: <\/span>  <span class="tk">&quot;args&quot;/);
+  assert.match(d, /class="ln del">[\s\S]*&quot;env&quot;/);
+  assert.match(d, /class="ln add">[\s\S]*<mark class="new"><span class="ts">&quot;--read-only&quot;/);
+  assert.ok(!/<mark class="new"><span class="ts">&quot;y&quot;/.test(d));
+  assert.equal(highlight('a\nb', { base: 'a\nb' }).includes(' add') || highlight('a\nb', { base: 'a\nb' }).includes(' del'), false);
   assert.match(highlight('[mcp_servers.x]\n# c\nk = "v"'), /class="th"[\s\S]*class="tc"[\s\S]*class="ts"/);
 });
 
@@ -67,6 +74,6 @@ test('meta CSP and header CSP agree on shared directives', () => {
 
 test('highlighted text keeps the exact source text', () => {
   const src = formatJson({ a: { args: ['x', '<y>'] } });
-  const text = highlight(src, { base: '{}' }).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  const text = stripRemoved(highlight(src, { base: '{}' })).replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
   assert.equal(text, src);
 });

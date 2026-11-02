@@ -51,25 +51,61 @@ function tokens(line) {
   return out;
 }
 
-/** Highlight `code`. With `base` (the text before our changes), string/key tokens that are
- *  new are wrapped in <mark class="new">, and their lines get class "add". */
-export function highlight(code, { base = null } = {}) {
-  const pool = new Map();
-  if (base != null) for (const l of String(base).split('\n')) for (const [t, v] of tokens(l)) if (t && t !== 'c') pool.set(v, (pool.get(v) || 0) + 1);
-  // The newline sits inside each block-level line span (except the last) so lines are not double-spaced
-  // and textContent still copies the exact text.
-  const lines = String(code).split('\n');
-  return lines.map((line, i) => {
-    let added = false;
-    const html = tokens(line).map(([t, v]) => {
-      let h = t ? `<span class="t${t}">${esc(v)}</span>` : esc(v);
-      if (base != null && t && t !== 'c' && t !== 'n') {
-        const n = pool.get(v) || 0;
-        if (n) pool.set(v, n - 1);
-        else { added = true; h = `<mark class="new">${h}</mark>`; }
-      }
-      return h;
-    }).join('');
-    return `<span class="ln${added ? ' add' : ''}">${html}${i < lines.length - 1 ? '\n' : ''}</span>`;
-  }).join('');
+// Line diff (LCS). Lines compare without trailing commas/whitespace so appending an item
+// to a JSON array does not mark the previous line as changed.
+const norm = l => l.replace(/,?\s*$/, '');
+function lineDiff(a, b) {
+  const n = a.length, m = b.length, A = a.map(norm), B = b.map(norm);
+  const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const ops = []; let i = 0, j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { ops.push(['=', b[j]]); i++; j++; }
+    else if (j < m && (i === n || L[i][j + 1] >= L[i + 1][j])) { ops.push(['+', b[j]]); j++; }
+    else { ops.push(['-', a[i]]); i++; }
+  }
+  // inside each changed run, show removals before additions
+  const out = [];
+  for (let k = 0; k < ops.length;) {
+    if (ops[k][0] === '=') { out.push(ops[k++]); continue; }
+    const run = []; while (k < ops.length && ops[k][0] !== '=') run.push(ops[k++]);
+    out.push(...run.filter(o => o[0] === '-'), ...run.filter(o => o[0] === '+'));
+  }
+  return out;
 }
+
+const tokenHtml = (line, pool) => tokens(line).map(([t, v]) => {
+  const h = t ? `<span class="t${t}">${esc(v)}</span>` : esc(v);
+  if (!pool || !t || t === 'c' || t === 'n') return h;
+  const n = pool.get(v) || 0;
+  if (n) { pool.set(v, n - 1); return h; }
+  return `<mark class="new">${h}</mark>`;
+}).join('');
+
+/** Highlight `code`. With `base` (the text before our changes) it renders a diff:
+ *  added lines get class "ln add" (and, when they replace a removed line, the new tokens
+ *  are wrapped in <mark class="new">); removed lines from `base` are rendered as
+ *  class "ln del" with a screen-reader "Removed:" prefix. Copy handlers drop .del lines. */
+export function highlight(code, { base = null } = {}) {
+  const lines = String(code).split('\n');
+  const ops = base == null ? lines.map(l => ['=', l]) : lineDiff(String(base).split('\n'), lines);
+  // The newline sits inside each block-level line span so lines are not double-spaced and
+  // textContent (minus .del lines) is exactly `code`.
+  let left = lines.length;
+  const out = [];
+  for (let k = 0; k < ops.length;) {
+    if (ops[k][0] === '=') { left--; out.push(`<span class="ln">${tokenHtml(ops[k][1])}${left ? '\n' : ''}</span>`); k++; continue; }
+    const run = []; while (k < ops.length && ops[k][0] !== '=') run.push(ops[k++]);
+    const removed = run.filter(o => o[0] === '-');
+    let pool = null;
+    if (removed.length) { pool = new Map(); for (const [, l] of removed) for (const [t, v] of tokens(l)) if (t && t !== 'c') pool.set(v, (pool.get(v) || 0) + 1); }
+    for (const [op, l] of run) {
+      if (op === '-') out.push(`<span class="ln del"><span class="sr">Removed: </span>${tokenHtml(l)}\n</span>`);
+      else { left--; out.push(`<span class="ln add">${tokenHtml(l, pool)}${left ? '\n' : ''}</span>`); }
+    }
+  }
+  return out.join('');
+}
+
+/** Text of highlighted HTML minus removed lines (for tests and copy). */
+export const stripRemoved = html => html.replace(/<span class="ln del">[\s\S]*?\n<\/span>/g, '');
