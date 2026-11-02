@@ -40,9 +40,17 @@
   },
   "lockdown": {
     "priority": 10,
-    "match": [
-      "(^|[\\s/])k8s-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "k8s-mcp-server"
+      ],
+      "bins": [
+        "k8s-mcp-server"
+      ],
+      "images": [
+        "alexei-led/k8s-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

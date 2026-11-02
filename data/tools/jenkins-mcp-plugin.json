@@ -38,9 +38,11 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "https?://[^\\s]*/mcp-server/(mcp|sse|stateless)(\\s|$|/|\\?)"
-    ],
+    "ids": {
+      "urls": [
+        "^[^/]+/(.*/)?mcp-server/(mcp|sse|stateless)/?$"
+      ]
+    },
     "actions": []
   },
   "base_config": {

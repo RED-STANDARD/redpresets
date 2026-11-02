@@ -38,11 +38,22 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.datadoghq\\.(com|eu)",
-      "(^|[\\s/@])datadog-mcp(-server)?(@|:|\\s|$)",
-      "(^|[\\s/])datadog-labs/mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "datadog-mcp",
+        "datadog-mcp-server"
+      ],
+      "bins": [
+        "datadog-mcp",
+        "datadog-mcp-server"
+      ],
+      "images": [
+        "datadog-labs/mcp-server"
+      ],
+      "urls": [
+        "^mcp\\.([a-z0-9-]+\\.)?datadoghq\\.(com|eu)(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

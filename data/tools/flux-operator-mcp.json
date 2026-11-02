@@ -38,9 +38,17 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "flux-operator-mcp"
-    ],
+    "ids": {
+      "packages": [
+        "flux-operator-mcp"
+      ],
+      "bins": [
+        "flux-operator-mcp"
+      ],
+      "images": [
+        "controlplaneio-fluxcd/flux-operator-mcp"
+      ]
+    },
     "actions": [
       {
         "type": "append_arg",

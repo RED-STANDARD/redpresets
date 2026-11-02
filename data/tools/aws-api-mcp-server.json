@@ -37,9 +37,19 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "aws-api-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "awslabs.aws-api-mcp-server"
+      ],
+      "bins": [
+        "awslabs.aws-api-mcp-server",
+        "aws-api-mcp-server"
+      ],
+      "images": [
+        "awslabs/aws-api-mcp-server",
+        "awslabs-mcp/awslabs/aws-api-mcp-server"
+      ]
+    },
     "actions": [
       {
         "type": "set_env",

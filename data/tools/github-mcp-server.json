@@ -37,10 +37,18 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "github-mcp-server",
-      "api\\.githubcopilot\\.com/mcp"
-    ],
+    "ids": {
+      "bins": [
+        "github-mcp-server"
+      ],
+      "images": [
+        "github/github-mcp-server"
+      ],
+      "urls": [
+        "^api\\.githubcopilot\\.com/mcp(/|$)",
+        "^copilot-api\\.[a-z0-9-]+\\.ghe\\.com/mcp(/|$)"
+      ]
+    },
     "actions": [
       {
         "type": "set_header",
@@ -54,6 +62,12 @@
         "env": {
           "GITHUB_READ_ONLY": "1"
         }
+      },
+      {
+        "type": "append_arg",
+        "when": "docker",
+        "arg": "--read-only",
+        "only_after_subcommand": true
       },
       {
         "type": "append_arg",

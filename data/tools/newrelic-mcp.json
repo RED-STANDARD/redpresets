@@ -37,9 +37,11 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.newrelic\\.com"
-    ],
+    "ids": {
+      "urls": [
+        "^mcp\\.([a-z0-9-]+\\.)?newrelic\\.com(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

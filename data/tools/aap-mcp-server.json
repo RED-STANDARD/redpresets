@@ -37,9 +37,19 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "aap-mcp"
-    ],
+    "ids": {
+      "packages": [
+        "aap-mcp-server",
+        "aap-mcp"
+      ],
+      "bins": [
+        "aap-mcp-server",
+        "aap-mcp"
+      ],
+      "images": [
+        "ansible/aap-mcp-server"
+      ]
+    },
     "actions": [
       {
         "type": "remove_env",

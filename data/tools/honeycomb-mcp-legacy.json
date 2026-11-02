@@ -38,9 +38,15 @@
   },
   "lockdown": {
     "priority": 10,
-    "match": [
-      "honeycomb-mcp"
-    ],
+    "ids": {
+      "packages": [
+        "@honeycombio/honeycomb-mcp",
+        "honeycomb-mcp"
+      ],
+      "bins": [
+        "honeycomb-mcp"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

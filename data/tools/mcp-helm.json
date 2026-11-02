@@ -37,9 +37,17 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "mcp-helm"
-    ],
+    "ids": {
+      "packages": [
+        "mcp-helm"
+      ],
+      "bins": [
+        "mcp-helm"
+      ],
+      "images": [
+        "zekker6/mcp-helm"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

@@ -40,9 +40,18 @@
   },
   "lockdown": {
     "priority": 10,
-    "match": [
-      "mcp-server-elasticsearch"
-    ],
+    "ids": {
+      "packages": [
+        "@elastic/mcp-server-elasticsearch"
+      ],
+      "bins": [
+        "mcp-server-elasticsearch"
+      ],
+      "images": [
+        "mcp/elasticsearch",
+        "elastic/mcp-server-elasticsearch"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

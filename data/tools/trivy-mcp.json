@@ -35,10 +35,17 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "trivy-mcp",
-      "trivy\\s+mcp"
-    ],
+    "ids": {
+      "argv": [
+        [
+          "trivy",
+          "mcp"
+        ]
+      ],
+      "bins": [
+        "trivy-mcp"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

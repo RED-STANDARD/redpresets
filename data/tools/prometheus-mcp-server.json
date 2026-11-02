@@ -35,9 +35,17 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "prometheus-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "prometheus-mcp-server"
+      ],
+      "bins": [
+        "prometheus-mcp-server"
+      ],
+      "images": [
+        "pab1it0/prometheus-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": {

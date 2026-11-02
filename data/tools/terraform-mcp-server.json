@@ -37,9 +37,17 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "terraform-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "terraform-mcp-server"
+      ],
+      "bins": [
+        "terraform-mcp-server"
+      ],
+      "images": [
+        "hashicorp/terraform-mcp-server"
+      ]
+    },
     "actions": [
       {
         "type": "append_arg",

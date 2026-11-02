@@ -38,9 +38,14 @@
   },
   "lockdown": {
     "priority": 10,
-    "match": [
-      "pagerduty-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "pagerduty-mcp-server"
+      ],
+      "bins": [
+        "pagerduty-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

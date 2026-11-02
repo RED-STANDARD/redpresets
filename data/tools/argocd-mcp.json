@@ -36,11 +36,23 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "(^|[\\s/@])argocd-mcp(@|:|\\s|$)",
-      "mcp-for-argocd",
-      "https?://[^\\s]*argocd[^\\s]*/(mcp|sse)(\\s|$|/|\\?)"
-    ],
+    "ids": {
+      "packages": [
+        "argocd-mcp",
+        "mcp-for-argocd"
+      ],
+      "bins": [
+        "argocd-mcp",
+        "mcp-for-argocd"
+      ],
+      "images": [
+        "argoproj-labs/mcp-for-argocd",
+        "argocd-mcp"
+      ],
+      "urls": [
+        "^[^/]*argocd[^/]*/(.*/)?(mcp|sse)/?$"
+      ]
+    },
     "actions": [
       {
         "type": "set_env",

@@ -39,9 +39,14 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "k8sgpt"
-    ],
+    "ids": {
+      "bins": [
+        "k8sgpt"
+      ],
+      "images": [
+        "k8sgpt-ai/k8sgpt"
+      ]
+    },
     "actions": [],
     "subcommands": [
       "serve"

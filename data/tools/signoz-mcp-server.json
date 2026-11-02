@@ -35,10 +35,20 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "signoz-mcp",
-      "signoz\\.cloud/mcp"
-    ],
+    "ids": {
+      "packages": [
+        "signoz-mcp-server"
+      ],
+      "bins": [
+        "signoz-mcp-server"
+      ],
+      "images": [
+        "signoz/signoz-mcp-server"
+      ],
+      "urls": [
+        "^([^/]+\\.)?signoz\\.cloud/mcp(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

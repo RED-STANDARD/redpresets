@@ -36,9 +36,19 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "cloudtrail-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "awslabs.cloudtrail-mcp-server"
+      ],
+      "bins": [
+        "awslabs.cloudtrail-mcp-server",
+        "cloudtrail-mcp-server"
+      ],
+      "images": [
+        "awslabs/cloudtrail-mcp-server",
+        "awslabs-mcp/awslabs/cloudtrail-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": {

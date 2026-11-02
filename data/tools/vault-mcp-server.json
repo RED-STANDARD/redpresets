@@ -37,9 +37,17 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "vault-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "vault-mcp-server"
+      ],
+      "bins": [
+        "vault-mcp-server"
+      ],
+      "images": [
+        "hashicorp/vault-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": {

@@ -38,9 +38,14 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "gke-mcp"
-    ],
+    "ids": {
+      "packages": [
+        "gke-mcp"
+      ],
+      "bins": [
+        "gke-mcp"
+      ]
+    },
     "actions": []
   },
   "base_config": {

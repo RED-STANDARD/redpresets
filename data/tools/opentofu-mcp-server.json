@@ -37,9 +37,14 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "opentofu-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "@opentofu/opentofu-mcp-server"
+      ],
+      "bins": [
+        "opentofu-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": {

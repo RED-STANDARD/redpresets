@@ -35,9 +35,15 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp-victoriametrics"
-    ],
+    "ids": {
+      "bins": [
+        "mcp-victoriametrics"
+      ],
+      "images": [
+        "victoriametrics/mcp-victoriametrics",
+        "victoriametrics-community/mcp-victoriametrics"
+      ]
+    },
     "actions": []
   },
   "base_config": {

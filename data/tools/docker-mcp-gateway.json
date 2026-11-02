@@ -37,10 +37,21 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "docker\\s+mcp\\s+gateway",
-      "mcp-gateway"
-    ],
+    "ids": {
+      "argv": [
+        [
+          "docker",
+          "mcp",
+          "gateway"
+        ]
+      ],
+      "bins": [
+        "docker-mcp"
+      ],
+      "images": [
+        "docker/mcp-gateway"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

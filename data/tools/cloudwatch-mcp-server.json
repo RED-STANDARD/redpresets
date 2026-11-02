@@ -38,9 +38,19 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "cloudwatch-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "awslabs.cloudwatch-mcp-server"
+      ],
+      "bins": [
+        "awslabs.cloudwatch-mcp-server",
+        "cloudwatch-mcp-server"
+      ],
+      "images": [
+        "awslabs/cloudwatch-mcp-server",
+        "awslabs-mcp/awslabs/cloudwatch-mcp-server"
+      ]
+    },
     "actions": []
   },
   "base_config": {

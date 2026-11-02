@@ -38,9 +38,19 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "eks-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "awslabs.eks-mcp-server"
+      ],
+      "bins": [
+        "awslabs.eks-mcp-server",
+        "eks-mcp-server"
+      ],
+      "images": [
+        "awslabs/eks-mcp-server",
+        "awslabs-mcp/awslabs/eks-mcp-server"
+      ]
+    },
     "actions": [
       {
         "type": "remove_args",

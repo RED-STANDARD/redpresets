@@ -84,11 +84,16 @@ test('mcp-remote proxy gets the header as an argument, never a stdio flag', () =
 });
 
 test('a rule whose switches do not fit the transport is never "already read-only"', () => {
-  // Grafana's switch is a CLI flag; pointing at a hosted URL cannot be locked by us.
-  const { res } = one({ type: 'http', url: 'https://example.com/mcp-grafana/mcp' });
-  assert.equal(res.status, 'no-readonly');
+  // Argo CD's switch is an env var of the local server; a hosted URL cannot be locked by us.
+  assert.equal(one({ type: 'http', url: 'https://argocd-mcp.example.com/mcp' }).res.status, 'no-readonly');
   // Same for a server only reachable through mcp-remote
-  assert.equal(one({ command: 'npx', args: ['mcp-remote', 'https://example.com/argocd-mcp'] }).res.status, 'no-readonly');
+  assert.equal(one({ command: 'npx', args: ['mcp-remote', 'https://argocd.example.com/mcp'] }).res.status, 'no-readonly');
+  // A tool name in a URL *path* is not an identity: never "already", never locked
+  for (const e of [{ type: 'http', url: 'https://example.com/mcp-grafana/mcp' }, { command: 'npx', args: ['mcp-remote', 'https://example.com/argocd-mcp'] }]) {
+    const { res } = one(e);
+    assert.equal(res.status, 'unknown');
+    assert.equal(res.tool, null);
+  }
 });
 
 test('args arrays: valued flags, duplicates and flag values', () => {

@@ -37,9 +37,11 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.incident\\.io"
-    ],
+    "ids": {
+      "urls": [
+        "^mcp\\.incident\\.io(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

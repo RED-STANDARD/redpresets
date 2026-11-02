@@ -37,11 +37,20 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp-digitalocean",
-      "@digitalocean/mcp",
-      "digitalocean\\.com/mcp"
-    ],
+    "ids": {
+      "packages": [
+        "@digitalocean/mcp"
+      ],
+      "bins": [
+        "mcp-digitalocean"
+      ],
+      "images": [
+        "digitalocean-labs/mcp-digitalocean"
+      ],
+      "urls": [
+        "^([a-z0-9-]+\\.)*digitalocean\\.com/mcp(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

@@ -40,9 +40,18 @@
   },
   "lockdown": {
     "priority": 10,
-    "match": [
-      "mcp-server-circleci"
-    ],
+    "ids": {
+      "packages": [
+        "@circleci/mcp-server-circleci",
+        "mcp-server-circleci"
+      ],
+      "bins": [
+        "mcp-server-circleci"
+      ],
+      "images": [
+        "circleci/mcp-server-circleci"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

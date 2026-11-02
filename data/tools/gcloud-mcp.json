@@ -37,9 +37,14 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "gcloud-mcp"
-    ],
+    "ids": {
+      "packages": [
+        "@google-cloud/gcloud-mcp"
+      ],
+      "bins": [
+        "gcloud-mcp"
+      ]
+    },
     "actions": []
   },
   "base_config": {

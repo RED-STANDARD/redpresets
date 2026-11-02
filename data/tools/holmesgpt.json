@@ -39,10 +39,15 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "holmesgpt",
-      "(^|[\\s/\\\\])holmes(\\.exe)?(\\s|$)"
-    ],
+    "ids": {
+      "packages": [
+        "holmesgpt"
+      ],
+      "bins": [
+        "holmes",
+        "holmesgpt"
+      ]
+    },
     "actions": []
   },
   "base_config": null,

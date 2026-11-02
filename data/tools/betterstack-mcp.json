@@ -37,9 +37,11 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.betterstack\\.com"
-    ],
+    "ids": {
+      "urls": [
+        "^mcp\\.betterstack\\.com(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

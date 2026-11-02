@@ -37,9 +37,14 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "(^|[\\s/\\\\])mcp-kubernetes(\\.exe)?(\\s|$)"
-    ],
+    "ids": {
+      "bins": [
+        "mcp-kubernetes"
+      ],
+      "images": [
+        "azure/mcp-kubernetes"
+      ]
+    },
     "actions": [
       {
         "type": "set_flag_value",

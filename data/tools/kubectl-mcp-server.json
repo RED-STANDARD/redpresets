@@ -38,9 +38,19 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "kubectl-mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "kubectl-mcp-server"
+      ],
+      "bins": [
+        "kubectl-mcp-server",
+        "kubectl-mcp"
+      ],
+      "images": [
+        "rohitghumare64/kubectl-mcp-server",
+        "rohitg00/kubectl-mcp-server"
+      ]
+    },
     "actions": [
       {
         "type": "remove_args",

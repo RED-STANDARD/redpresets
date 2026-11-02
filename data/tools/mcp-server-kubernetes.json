@@ -38,9 +38,17 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "(^|[\\s/@])mcp-server-kubernetes(@|:|\\s|$)"
-    ],
+    "ids": {
+      "packages": [
+        "mcp-server-kubernetes"
+      ],
+      "bins": [
+        "mcp-server-kubernetes"
+      ],
+      "images": [
+        "flux159/mcp-server-kubernetes"
+      ]
+    },
     "actions": [
       {
         "type": "set_env",
@@ -51,8 +59,10 @@
       {
         "type": "remove_env",
         "keys": [
-          "ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS"
-        ]
+          "ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS",
+          "ALLOWED_TOOLS"
+        ],
+        "note": "We removed ALLOWED_TOOLS: it takes priority over the read-only switch, so a list with kubectl_delete or kubectl_apply in it would turn writes back on. Add read-only tools back only if you need a shorter list."
       }
     ],
     "min_version": {

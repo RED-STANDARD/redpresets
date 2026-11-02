@@ -38,10 +38,14 @@
   },
   "lockdown": {
     "priority": 40,
-    "match": [
-      "mcp\\.ai\\.pulumi\\.com",
-      "@pulumi/mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "@pulumi/mcp-server"
+      ],
+      "urls": [
+        "^mcp\\.ai\\.pulumi\\.com(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

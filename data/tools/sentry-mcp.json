@@ -37,10 +37,14 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.sentry\\.dev",
-      "@sentry/mcp-server"
-    ],
+    "ids": {
+      "packages": [
+        "@sentry/mcp-server"
+      ],
+      "urls": [
+        "^mcp\\.sentry\\.dev(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": {

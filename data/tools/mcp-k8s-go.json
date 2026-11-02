@@ -37,11 +37,20 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "@strowk/mcp-k8s",
-      "mcp-k8s-go",
-      "(^|[\\s/])mcp-k8s(\\s|$)"
-    ],
+    "ids": {
+      "packages": [
+        "@strowk/mcp-k8s",
+        "mcp-k8s-go"
+      ],
+      "bins": [
+        "mcp-k8s-go",
+        "mcp-k8s"
+      ],
+      "images": [
+        "mcpk8s/server",
+        "strowk/mcp-k8s-go"
+      ]
+    },
     "actions": [
       {
         "type": "remove_args",
@@ -56,7 +65,8 @@
     ],
     "value_flags": [
       "--allowed-contexts"
-    ]
+    ],
+    "flag_style": "go"
   },
   "base_config": {
     "command": "npx",

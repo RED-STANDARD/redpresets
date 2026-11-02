@@ -35,10 +35,18 @@
   },
   "lockdown": {
     "priority": 20,
-    "match": [
-      "mcp-grafana",
-      "(^|[\\s/])(docker\\.io/)?mcp/grafana(:|@|\\s|$)"
-    ],
+    "ids": {
+      "packages": [
+        "mcp-grafana"
+      ],
+      "bins": [
+        "mcp-grafana"
+      ],
+      "images": [
+        "grafana/mcp-grafana",
+        "mcp/grafana"
+      ]
+    },
     "actions": [
       {
         "type": "remove_args",
@@ -66,7 +74,8 @@
       "--log-level",
       "--disabled-tools",
       "--enabled-tools"
-    ]
+    ],
+    "flag_style": "go"
   },
   "base_config": {
     "command": "docker",

@@ -37,10 +37,17 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "@azure/mcp(@|\\s|$)",
-      "azmcp"
-    ],
+    "ids": {
+      "packages": [
+        "@azure/mcp"
+      ],
+      "bins": [
+        "azmcp"
+      ],
+      "images": [
+        "azure-sdk/azure-mcp"
+      ]
+    },
     "actions": [
       {
         "type": "append_arg",

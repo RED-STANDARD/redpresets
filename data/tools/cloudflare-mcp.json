@@ -37,10 +37,17 @@
   },
   "lockdown": {
     "priority": 30,
-    "match": [
-      "mcp\\.cloudflare\\.com",
-      "mcp-server-cloudflare"
-    ],
+    "ids": {
+      "packages": [
+        "@cloudflare/mcp-server-cloudflare"
+      ],
+      "bins": [
+        "mcp-server-cloudflare"
+      ],
+      "urls": [
+        "^([a-z0-9-]+\\.)*mcp\\.cloudflare\\.com(/|$)"
+      ]
+    },
     "actions": []
   },
   "base_config": null,
