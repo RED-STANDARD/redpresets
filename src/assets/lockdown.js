@@ -75,7 +75,7 @@ const looksLikeServer = v => isObj(v) && SERVER_KEYS.some(k => k in v);
  *  {servers:{}} (VS Code) and a bare map of servers. */
 export function parseConfig(text) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Paste an mcp.json first.');
-  if (text.length > MAX_INPUT) throw new Error(`That config is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${MAX_INPUT / 1e6} MB — paste just the MCP servers.`);
+  if (text.length > MAX_INPUT) throw new Error(`That config is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${MAX_INPUT / 1e6} MB. Paste just the MCP servers.`);
   const src = text.replace(/^\uFEFF/, '');
   let root, stripped;
   try { stripped = stripJsonc(src); root = JSON.parse(stripped); }
@@ -98,7 +98,7 @@ export function parseConfig(text) {
     const vals = Object.values(servers);
     if (!vals.length || !vals.every(looksLikeServer)) throw new Error('No "mcpServers" or "servers" object found.');
   }
-  if (!Object.keys(servers).length) throw new Error(`"${key}" is empty — there are no servers to lock down.`);
+  if (!Object.keys(servers).length) throw new Error(`"${key}" is empty, so there are no servers to lock down.`);
   const prefix = key ? [key] : [];
   const duplicates = findDuplicateKeys(stripped)
     .filter(d => d.path.length === prefix.length && d.path.every((p, i) => p === prefix[i]))
@@ -110,7 +110,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 4;
+export const ENGINE_VERSION = 5;
 
 function basename(p) { return String(p).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ''); }
 const argsOf = entry => Array.isArray(entry.args) ? entry.args.map(String) : [];
@@ -774,7 +774,7 @@ export function lockServer(name, original, rules, opts = {}) {
     result.status = ctx.changes.length ? 'locked' : 'already';
   } else if (rule.default_class === 'read' && ['by-design', 'default'].includes(rule.readonly_mode)) {
     result.status = 'readonly';
-    ctx.warnings.push(`Matched by name only. ${rule.name} is documented as read-only, but a fork or another server with the same name might not be — so Codex still prompts and Claude Code asks.`);
+    ctx.warnings.push(`Matched by name only. ${rule.name} is documented as read-only, but a fork or another server with the same name might not be. So Codex still prompts and Claude Code asks.`);
   } else {
     result.status = 'no-readonly';
     ctx.warnings.push(`No known read-only switch for ${rule.name}. ${rule.readonly_summary || ''}`.trim());

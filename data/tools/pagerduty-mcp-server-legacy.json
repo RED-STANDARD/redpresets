@@ -34,7 +34,7 @@
   },
   "readonly": {
     "mode": "none",
-    "summary": "Deprecated — use the current server."
+    "summary": "Deprecated. Use the current server."
   },
   "lockdown": {
     "priority": 10,

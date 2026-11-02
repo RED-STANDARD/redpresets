@@ -31,7 +31,7 @@
   },
   "readonly": {
     "mode": "flag",
-    "summary": "`--disable-write` turns off write tools, including the raw-SQL query tools. `--enable-write-tools=` and `--enable-query` opt tools back in — remove them."
+    "summary": "`--disable-write` turns off write tools, including the raw-SQL query tools. `--enable-write-tools=` and `--enable-query` opt tools back in, so remove them."
   },
   "lockdown": {
     "priority": 20,

@@ -34,7 +34,7 @@
   },
   "readonly": {
     "mode": "none",
-    "summary": "Archived — use the hosted server."
+    "summary": "Archived. Use the hosted server."
   },
   "lockdown": {
     "priority": 10,

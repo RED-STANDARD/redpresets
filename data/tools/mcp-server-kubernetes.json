@@ -34,7 +34,7 @@
   },
   "readonly": {
     "mode": "env",
-    "summary": "`ALLOW_ONLY_READONLY_TOOLS=true` (documented in `ADVANCED_README.md`). `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS=true` still allows create/apply. Requires v3.6.0+ — older versions only hid tools from the list (CVE-2026-46519)."
+    "summary": "`ALLOW_ONLY_READONLY_TOOLS=true` (documented in `ADVANCED_README.md`). `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS=true` still allows create/apply. Requires v3.6.0+: older versions only hid tools from the list (CVE-2026-46519)."
   },
   "lockdown": {
     "priority": 20,

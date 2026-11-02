@@ -36,7 +36,7 @@
   },
   "readonly": {
     "mode": "none",
-    "summary": "Deprecated — migrate."
+    "summary": "Deprecated. Migrate."
   },
   "lockdown": {
     "priority": 10,

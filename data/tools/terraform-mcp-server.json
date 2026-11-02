@@ -33,7 +33,7 @@
   },
   "readonly": {
     "mode": "flag",
-    "summary": "Limit to registry lookups with `--toolsets=registry`. Workspace/run operations are behind `ENABLE_TF_OPERATIONS` (off by default) — keep it unset."
+    "summary": "Limit to registry lookups with `--toolsets=registry`. Workspace/run operations are behind `ENABLE_TF_OPERATIONS` (off by default). Keep it unset."
   },
   "lockdown": {
     "priority": 20,
@@ -83,7 +83,7 @@
       "hashicorp/terraform-mcp-server"
     ]
   },
-  "credential_layer": "Do not give the agent a TFE/HCP Terraform token for registry-only use. Your local `terraform` CLI and cloud credentials are a separate path — see the DataTalks.Club incident.",
+  "credential_layer": "Do not give the agent a TFE/HCP Terraform token for registry-only use. Your local `terraform` CLI and cloud credentials are a separate path: see the DataTalks.Club incident.",
   "stats": {
     "stars": 1554,
     "latest_release": "v1.4.1",

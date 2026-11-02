@@ -35,7 +35,7 @@
   },
   "readonly": {
     "mode": "none",
-    "summary": "README: \"By design, HolmesGPT has read-only access and respects RBAC\". The same README says its GitHub integration \"can even open PRs\" — so not every integration is read-only."
+    "summary": "README: \"By design, HolmesGPT has read-only access and respects RBAC\". The same README says its GitHub integration \"can even open PRs\", so not every integration is read-only."
   },
   "lockdown": {
     "priority": 40,

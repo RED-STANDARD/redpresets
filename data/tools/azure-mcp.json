@@ -33,7 +33,7 @@
   },
   "readonly": {
     "mode": "flag",
-    "summary": "`--read-only` argument to `server start`. Found in the project's source (VS Code extension passes `--read-only`) and contributing guide, not in the main README — confirm before relying on it. Weakly sourced: not in the main README."
+    "summary": "`--read-only` argument to `server start`. Found in the project's source (VS Code extension passes `--read-only`) and contributing guide, not in the main README. Confirm before relying on it. Weakly sourced: not in the main README."
   },
   "lockdown": {
     "priority": 30,
