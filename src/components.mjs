@@ -30,7 +30,7 @@ export function classBadge(c, { small = false } = {}) {
 }
 export const flagChips = flags => join(flags || [], f => `<span class="chip" title="${esc(FLAG[f]?.desc || f)}">${esc(FLAG[f]?.label || f)}</span>`);
 export const statusBadge = s => STATUS[s] ? `<span class="badge ${STATUS[s].cls} sm">${icon(STATUS[s].icon)}${STATUS[s].label}</span>` : '';
-export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">${icon('q')}From docs · Unverified, not tested yet${extra}</span>`;
+export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">${icon('q')}From docs, not tested yet${extra}</span>`;
 
 /** read: preset makes it read-only · nopreset: has a read-only mode, no preset yet · none: no read-only mode */
 export function presetState(t) {
@@ -56,13 +56,16 @@ export function searchText(t, cats) {
     ...t.categories.map(c => cats.find(x => x.slug === c)?.name || c),
     CLASS[t.labels.default_class]?.label, t.labels.default_class, t.labels.preset_class === 'read' ? 'read-only preset' : '',
     presetState(t) === 'none' ? 'no read-only mode' : '', ...(t.labels.flags || []), t.vendor?.official ? 'official' : '', t.status !== 'active' ? t.status : '',
+    ...new Set(JSON.stringify(t).match(/CVE-\d{4}-\d{4,}/g) || []),
     ...(t.lockdown?.actions || []).flatMap(a => [a.arg, a.flag, a.header, ...(a.env ? Object.keys(a.env) : [])].filter(x => typeof x === 'string'))];
   return words.filter(Boolean).join(' ').toLowerCase();
 }
 
 export function toolRow(t, cats) {
   const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
-  return `<tr data-name="${esc(searchText(t, cats))}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
+  // sort keys: risk after our preset (no preset first, then by default class)
+  const risk = (presetState(t) === 'read' ? 0 : 10) + ({ read: 0, write: 2, unknown: 3, destructive: 4 }[t.labels.default_class] ?? 3);
+  return `<tr data-name="${esc(searchText(t, cats))}" data-sort-name="${esc(t.name.toLowerCase())}" data-sort-cat="${esc(catNames.toLowerCase())}" data-sort-risk="${risk}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
   <td><a href="/tools/${t.slug}/" class="tname">${esc(t.name)}</a>${t.vendor.official ? '<span class="official" title="Published by the vendor">official</span>' : ''} ${statusBadge(t.status)}<div class="muted small">${esc(t.vendor.name)}</div></td>
   <td class="hide-sm">${esc(catNames)}</td>
   <td class="cls">${classPath(t)}</td>
@@ -72,7 +75,7 @@ export function toolRow(t, cats) {
 
 export function toolTable(tools, cats, id = 'tools') {
   return `<div class="table-wrap"><table class="tools" id="${id}">
-<thead><tr><th>Tool</th><th class="hide-sm">Category</th><th>Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
+<thead><tr><th data-sort="name">Tool</th><th class="hide-sm" data-sort="cat">Category</th><th data-sort="risk" data-sort-first="desc">Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
 <tbody>${join(tools, t => toolRow(t, cats))}</tbody></table></div>`;
 }
 

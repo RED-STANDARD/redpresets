@@ -146,6 +146,11 @@ a.card:hover{border-color:var(--fg);color:inherit}
 .split h2{font-size:1.15rem;margin:0 0 .4em}
 .more{font-weight:600}
 a.fn{font-size:.75rem;margin-left:3px;vertical-align:super;text-decoration:none;color:var(--muted)}a.fn:hover{color:var(--red-ink)}
+.hero .hero-alert{display:flex;gap:10px;align-items:flex-start;margin:18px 0 0;padding:10px 14px;border:1px solid #4a2a2d;border-left:3px solid var(--hero-red);border-radius:8px;background:rgba(255,90,97,.08);color:var(--hero-fg);text-decoration:none;font-size:.92rem;max-width:60ch}
+.hero .hero-alert:hover{background:rgba(255,90,97,.14)}
+.hero-alert .i{color:var(--hero-red);margin-top:.2em;flex:none}
+.hero-alert strong{font-family:var(--mono);font-size:.86rem;margin-right:4px}
+.hero-alert .more{color:#fff;text-decoration:underline;text-decoration-color:var(--hero-red);text-underline-offset:.2em;white-space:nowrap}
 .hero-why{color:var(--hero-fg);font-weight:600;font-size:1.05rem;max-width:56ch;margin:0 0 .5em}
 .plain-list{padding-left:1.1em}
 
@@ -194,6 +199,12 @@ a.fn{font-size:.75rem;margin-left:3px;vertical-align:super;text-decoration:none;
 .seg button .i{color:var(--lock)}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 table.tools{width:100%;border-collapse:collapse}
+.tools th .sort{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:28px}
+.tools th .sort:focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:3px}
+.tools th .sort:hover{color:var(--fg)}
+.sort-ind::after{content:"\2195";opacity:.45}
+.tools th[aria-sort=ascending] .sort-ind::after{content:"\2191";opacity:1;color:var(--red-ink)}
+.tools th[aria-sort=descending] .sort-ind::after{content:"\2193";opacity:1;color:var(--red-ink)}
 .tools th{text-align:left;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
 .tools td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
 .tools tbody tr:hover{background:var(--soft)}

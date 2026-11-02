@@ -96,3 +96,32 @@ if (q) {
   });
   if (q.value) apply();
 }
+
+// sortable tool table columns (headers become buttons; aria-sort tells screen readers the order)
+for (const table of $$('table.tools')) {
+  const body = table.tBodies[0];
+  const original = Array.from(body.rows);
+  for (const th of $$('th[data-sort]', table)) {
+    const key = th.dataset.sort;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'sort';
+    btn.append(...th.childNodes);
+    btn.insertAdjacentHTML('beforeend', '<span class="sort-ind" aria-hidden="true"></span>');
+    th.append(btn);
+    btn.addEventListener('click', () => {
+      const first = th.dataset.sortFirst === 'desc' ? 'descending' : 'ascending';
+      const cycle = [first, first === 'ascending' ? 'descending' : 'ascending', null];
+      const next = cycle[(cycle.indexOf(th.getAttribute('aria-sort')) + 1) % 3];
+      for (const x of $$('th[data-sort]', table)) x.removeAttribute('aria-sort');
+      const rows = original.slice();
+      if (next) {
+        const prop = 'sort' + key[0].toUpperCase() + key.slice(1);
+        const dir = next === 'descending' ? -1 : 1;
+        const cmp = key === 'risk' ? (a, b) => a.dataset[prop] - b.dataset[prop] : (a, b) => a.dataset[prop].localeCompare(b.dataset[prop]);
+        rows.sort((a, b) => dir * cmp(a, b) || a.dataset.sortName.localeCompare(b.dataset.sortName));
+        th.setAttribute('aria-sort', next);
+      }
+      body.append(...rows);
+    });
+  }
+}

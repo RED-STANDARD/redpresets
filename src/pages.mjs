@@ -49,6 +49,7 @@ export function home(d) {
     ['flag:hosted', 'Hosted', count(t => t.labels.flags.includes('hosted'))]
   ];
   const gf = tools.find(t => t.slug === 'mcp-grafana');
+  const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const body = `
 <section class="hero">
   <div class="wrap hero-grid">
@@ -62,6 +63,7 @@ export function home(d) {
       <a class="btn ghost" href="#tools">Browse ${live.length} tools</a>
     </div>
     <p class="small note">${icon('info')} Flags help, but only a read-only credential is a real boundary. Every label links the vendor doc it came from.</p>
+    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}">${icon('warn')}<span><strong>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}</strong> Read-only mode in ${esc(cve.title.match(/in (\S+)/)?.[1] || 'one server')} could be skipped before the fix. Paste your config into the lock-down tool and it flags old versions. <span class="more">Read the details</span></span></a>` : ''}
   </div>
   <figure class="hero-demo">
     <div class="demo-head"><span class="demo-file">.mcp.json · grafana</span><span class="demo-path">${classBadge(gf?.labels.default_class || 'write', { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}</span></div>
