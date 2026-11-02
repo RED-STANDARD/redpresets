@@ -54,7 +54,19 @@ function tokens(line) {
 // Line diff (LCS). Lines compare without trailing commas/whitespace so appending an item
 // to a JSON array does not mark the previous line as changed.
 const norm = l => l.replace(/,?\s*$/, '');
-function lineDiff(a, b) {
+// The LCS table is n*m cells; past this we skip the line-by-line diff for the middle part
+// so a huge paste can't freeze the tab (the output itself is still shown in full).
+export const DIFF_CELLS = 2_000_000;
+export function lineDiff(a, b) {
+  let p = 0, q = 0;
+  while (p < a.length && p < b.length && norm(a[p]) === norm(b[p])) p++;
+  while (q < a.length - p && q < b.length - p && norm(a[a.length - 1 - q]) === norm(b[b.length - 1 - q])) q++;
+  const head = b.slice(0, p).map(l => ['=', l]), tail = b.slice(b.length - q).map(l => ['=', l]);
+  const am = a.slice(p, a.length - q), bm = b.slice(p, b.length - q);
+  if ((am.length + 1) * (bm.length + 1) > DIFF_CELLS) return [...head, ...am.map(l => ['-', l]), ...bm.map(l => ['+', l]), ...tail];
+  return [...head, ...lcsDiff(am, bm), ...tail];
+}
+function lcsDiff(a, b) {
   const n = a.length, m = b.length, A = a.map(norm), B = b.map(norm);
   const L = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
