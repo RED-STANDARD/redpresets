@@ -5,6 +5,7 @@
 //   Codex:       ~/.codex/config.toml [mcp_servers.<name>] (developers.openai.com/codex/mcp)
 //   Cursor:      .cursor/mcp.json, "type": "stdio" on local servers, ${env:VAR}
 //                interpolation (cursor.com/docs/mcp)
+import { formatJson } from './assets/highlight.js';
 import { lockServer, toCodexToml, claudeRule, isLocked, flagApplied, TOML_DIR_PLACEHOLDER } from './assets/lockdown.js';
 
 export function serverKey(t) {
@@ -35,15 +36,20 @@ export function buildPreset(t, rules, opts = {}) {
   // Only a read-only flag we set earns Codex "writes" and no Claude ask rule;
   // "documented as read-only" servers still ask.
   const claudeSettings = applied ? null : { permissions: { ask: [claudeRule(key)] } };
+  const codexOf = e => toCodexToml({ [key]: e }, { modes: { [key]: applied ? 'writes' : 'prompt' }, date: opts.date })
+    .split('\n').filter(l => !/^# (~\/|"writes")/.test(l)).join('\n').trim();
   return {
     key, locked, status: result.status, changes: result.ctx.changes,
     warnings: result.ctx.warnings.filter(w => !w.startsWith('Credential:') && !w.startsWith('No known read-only switch')),
     files: result.ctx.files,
-    claude: JSON.stringify({ mcpServers: { [key]: forClaude(entry) } }, null, 2),
-    claudeSettings: claudeSettings && JSON.stringify(claudeSettings, null, 2),
-    codex: toCodexToml({ [key]: entry }, { modes: { [key]: applied ? 'writes' : 'prompt' }, date: opts.date })
-      .split('\n').filter(l => !/^# (~\/|"writes")/.test(l)).join('\n').trim(),
-    cursor: JSON.stringify({ mcpServers: { [key]: forCursor(cursorEntry) } }, null, 2),
+    applied,
+    claude: formatJson({ mcpServers: { [key]: forClaude(entry) } }),
+    claudeBase: formatJson({ mcpServers: { [key]: forClaude(t.base_config) } }),
+    claudeSettings: claudeSettings && formatJson(claudeSettings),
+    codex: codexOf(entry),
+    codexBase: codexOf(t.base_config),
+    cursor: formatJson({ mcpServers: { [key]: forCursor(cursorEntry) } }),
+    cursorBase: formatJson({ mcpServers: { [key]: forCursor(t.base_config) } }),
     needsAbsolutePath: JSON.stringify(entry).includes(TOML_DIR_PLACEHOLDER)
   };
 }

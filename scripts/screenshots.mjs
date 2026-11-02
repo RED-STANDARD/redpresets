@@ -13,7 +13,7 @@ const PORT = 4199;
 const server = spawn(process.execPath, [path.join(ROOT, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 600));
 const base = `http://localhost:${PORT}`;
-const PAGES = ['/', '/tools/mcp-grafana/', '/tools/datadog-mcp/', '/tools/k8s-mcp-server-alexei-led/', '/category/kubernetes/', '/incidents/', '/deprecated/', '/how-we-label/', '/about/', '/newsletter/', '/lockdown/', '/nope/'];
+const PAGES = ['/', '/tools/mcp-grafana/', '/tools/datadog-mcp/', '/tools/k8s-mcp-server-alexei-led/', '/category/kubernetes/', '/incidents/', '/deprecated/', '/how-we-label/', '/about/', '/terms/', '/disclosure/', '/lockdown/', '/nope/'];
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const problems = [];
 try {
@@ -62,11 +62,28 @@ try {
   await page.click('#run');
   const err = await page.textContent('#err');
   if (!err) problems.push('lockdown: no parse error shown');
-  // newsletter placeholder never navigates
-  await page.goto(base + '/newsletter/');
-  await page.fill('input[type=email]', 'test@example.com');
-  await page.click('form button[type=submit]');
-  if (!page.url().endsWith('/newsletter/')) problems.push('newsletter form navigated');
+  await page.click('#clear');
+  if (await page.inputValue('#cfg')) problems.push('lockdown: Clear did not empty the box');
+  // home: chip filter + search + empty state
+  await page.goto(base + '/', { waitUntil: 'networkidle' });
+  await page.click('[data-filter="preset:none"]');
+  const noneCount = await page.textContent('[data-filter-count]');
+  await page.fill('#q', 'zzzz-nothing');
+  if (await page.isHidden('[data-filter-empty]')) problems.push('home: empty state not shown');
+  await page.click('[data-filter-clear]');
+  const allCount = await page.textContent('[data-filter-count]');
+  await page.fill('#q', 'grafana/mcp-grafana');
+  const pkgRows = await page.$$eval('table.tools tbody tr:not([hidden])', r => r.length);
+  if (pkgRows < 1) problems.push('home: search by image name found nothing');
+  console.log('filter:', noneCount, '/', allCount, '/ image search rows:', pkgRows);
+  await page.close();
+  // no JS: every tab panel is visible on a tool page
+  const njs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
+  const np = await njs.newPage();
+  await np.goto(base + '/tools/mcp-grafana/');
+  const hiddenPanels = await np.$$eval('[role=tabpanel]', ps => ps.filter(p => p.hidden || getComputedStyle(p).display === 'none').length);
+  if (hiddenPanels) problems.push(`no-JS: ${hiddenPanels} tab panels hidden`);
+  await njs.close();
   console.log('lockdown statuses:', statuses.join(', '));
   console.log('parse error shown:', err);
 } finally {

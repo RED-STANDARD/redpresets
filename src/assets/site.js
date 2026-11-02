@@ -1,4 +1,5 @@
 // Small progressive enhancements. The site works without JS except the lock-down tool.
+document.documentElement.classList.add('js');
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 // mobile nav
@@ -15,7 +16,7 @@ if (toggle && nav) {
 document.addEventListener('click', async e => {
   const btn = e.target.closest('.copy');
   if (!btn) return;
-  const code = btn.parentElement.querySelector('pre');
+  const code = btn.closest('.code').querySelector('pre');
   try {
     await navigator.clipboard.writeText(code.innerText);
     btn.textContent = 'Copied'; btn.classList.add('done');
@@ -28,6 +29,8 @@ function initTabs(root = document) {
   for (const tabs of $$('[data-tabs]', root)) {
     if (tabs.dataset.ready) continue; tabs.dataset.ready = '1';
     const list = $$('[role=tab]', tabs);
+    // Without JS all panels show; with JS only the selected one does.
+    for (const t of list) document.getElementById(t.getAttribute('aria-controls')).hidden = t.getAttribute('aria-selected') !== 'true';
     const select = t => {
       for (const x of list) {
         const on = x === t;
@@ -48,20 +51,31 @@ function initTabs(root = document) {
 initTabs();
 window.redInitTabs = initTabs;
 
-// tool table filter
+// tool table filter: free text over name/vendor/package/labels/flags, plus one chip
 const q = document.querySelector('[data-filter-input]');
 if (q) {
-  const rows = $$('table.tools tbody tr');
+  const table = document.querySelector('table.tools');
+  const rows = $$('tbody tr', table);
   const empty = document.querySelector('[data-filter-empty]');
+  const count = document.querySelector('[data-filter-count]');
+  const echo = document.querySelector('[data-filter-q]');
   let mode = 'all';
+  const match = (r, m) => {
+    if (m === 'all') return true;
+    const [k, v] = m.split(':');
+    return k === 'flag' ? r.dataset.flags.split(' ').includes(v) : r.dataset[k] === v;
+  };
   const apply = () => {
-    const term = q.value.trim().toLowerCase();
+    const terms = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     let shown = 0;
     for (const r of rows) {
-      const ok = (!term || r.dataset.name.includes(term)) && (mode === 'all' || r.dataset.preset === mode);
+      const ok = terms.every(t => r.dataset.name.includes(t)) && match(r, mode);
       r.hidden = !ok; if (ok) shown++;
     }
     if (empty) empty.hidden = shown > 0;
+    if (echo) echo.textContent = q.value.trim() ? `“${q.value.trim()}”` : 'this filter';
+    table.querySelector('thead').hidden = shown === 0;
+    if (count) count.textContent = `${shown} tool${shown === 1 ? '' : 's'} shown`;
   };
   q.addEventListener('input', apply);
   for (const b of $$('[data-filter]')) b.addEventListener('click', () => {
@@ -69,11 +83,10 @@ if (q) {
     for (const x of $$('[data-filter]')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }
     apply();
   });
+  document.querySelector('[data-filter-clear]')?.addEventListener('click', () => {
+    q.value = ''; mode = 'all';
+    for (const x of $$('[data-filter]')) { const on = x.dataset.filter === 'all'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }
+    apply(); q.focus();
+  });
+  if (q.value) apply();
 }
-
-// placeholder newsletter forms: never submit anywhere
-for (const f of $$('form[data-placeholder-form]')) f.addEventListener('submit', e => {
-  e.preventDefault();
-  const msg = f.querySelector('[data-form-msg]');
-  msg.textContent = "Thanks — but signup isn't live yet, so nothing was sent or saved. Check back soon.";
-});

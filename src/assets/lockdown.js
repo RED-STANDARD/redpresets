@@ -1,4 +1,4 @@
-// RED Presets lockdown engine. Pure functions, no dependencies.
+// Red Presets lockdown engine. Pure functions, no dependencies.
 // Runs in the browser (lockdown page), in Node (build presets) and in tests.
 // Nothing here makes network requests.
 
@@ -110,7 +110,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 export function transportOf(entry) {
   if (!isObj(entry)) return 'invalid';
@@ -711,6 +711,11 @@ export function lockdown(text, rules, opts = {}) {
     if (key === 'mcpServers' && isObj(entry) && result.transport === 'http' && !entry.type && entry.url) {
       w.push('Claude Code needs "type": "http" on URL servers (Cursor does not). Add it if this file is for Claude Code.');
     }
+    if (isObj(entry)) for (const [k, v] of Object.entries(isObj(entry.env) ? entry.env : {})) {
+      if (typeof v === 'string' && /PROFILE|ROLE|USER|ACCOUNT|IDENTITY|PRINCIPAL/i.test(k) && !/:\/\//.test(v) && /(^|[^a-z])(admin|administrator|root|owner|superuser|poweruser|full-?access)([^a-z]|$)/i.test(v) && !/\$\{/.test(v)) {
+        w.push(`Credential check: ${k}=${v.slice(0, 40)} looks like an admin credential. Point this server at a read-only role or token instead.`);
+      }
+    }
     if (/[^A-Za-z0-9_-]/.test(name)) w.push(`Claude Code server names should use only letters, digits, - and _. Rules for it use ${claudeRule(name)}.`);
     // Object.fromEntries uses define semantics, so a "__proto__" server name stays a plain key.
     locked.push([name, out]);
@@ -728,6 +733,7 @@ export function lockdown(text, rules, opts = {}) {
   const disable = new Set(results.filter(r => r.status === 'deprecated').map(r => r.name));
   return {
     output, outputText: JSON.stringify(output, null, 2) + '\n', results, counts, duplicates,
+    original: key ? { ...root, [key]: servers } : servers, originalServers: servers,
     codexToml: toCodexToml(lockedServers, { modes, disable, date: opts.date }),
     claudeSettings: claudeDeny(results),
     files: results.flatMap(r => r.ctx.files)

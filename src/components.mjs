@@ -1,4 +1,5 @@
 import { esc, md, join, ext, fmtDate } from './html.mjs';
+import { highlight } from './assets/highlight.js';
 
 export const icon = n => `<span class="i i-${n}" aria-hidden="true"></span>`;
 
@@ -16,47 +17,69 @@ export const FLAG = {
 };
 export const STATUS = {
   active: null,
-  stale: { label: 'Stale', cls: 'warn', icon: 'info' },
+  stale: { label: 'Stale', cls: 'info', icon: 'clock' },
   renamed: { label: 'Renamed', cls: 'info', icon: 'info' },
   deprecated: { label: 'Deprecated', cls: 'stop', icon: 'no' },
   archived: { label: 'Archived', cls: 'stop', icon: 'no' }
 };
 
-export function classBadge(c, { provisional = true, small = false } = {}) {
-  if (!c) return `<span class="badge none${small ? ' sm' : ''}" title="No known read-only mode">${icon('no')}No read-only mode</span>`;
+export function classBadge(c, { small = false } = {}) {
+  if (!c) return `<span class="badge noro${small ? ' sm' : ''}" title="No known read-only mode: a read-only credential is your only control">${icon('no')}No read-only mode</span>`;
   const k = CLASS[c];
-  return `<span class="badge ${k.cls}${small ? ' sm' : ''}" title="${esc(k.desc)}${provisional ? ' (provisional label)' : ''}">${icon(k.icon)}${k.label}${provisional ? '<sup title="Provisional label">*</sup>' : ''}</span>`;
+  return `<span class="badge ${k.cls}${small ? ' sm' : ''}" title="${esc(k.desc)} Provisional label.">${icon(k.icon)}${k.label}</span>`;
 }
 export const flagChips = flags => join(flags || [], f => `<span class="chip" title="${esc(FLAG[f]?.desc || f)}">${esc(FLAG[f]?.label || f)}</span>`);
 export const statusBadge = s => STATUS[s] ? `<span class="badge ${STATUS[s].cls} sm">${icon(STATUS[s].icon)}${STATUS[s].label}</span>` : '';
-export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">${icon('q')}Unverified — not sandbox-tested${extra}</span>`;
+export const unverified = (extra = '') => `<span class="badge unverified sm" title="Not yet tested in our sandbox">${icon('q')}From docs · Unverified, not tested yet${extra}</span>`;
+
+/** read: preset makes it read-only · nopreset: has a read-only mode, no preset yet · none: no read-only mode */
+export function presetState(t) {
+  if (t.labels.preset_class === 'read' && t.base_config) return 'read';
+  if (['by-design', 'default'].includes(t.readonly?.mode) && t.labels.default_class === 'read') return 'nopreset';
+  return 'none';
+}
 
 export function classPath(t) {
-  const d = t.labels.default_class, p = t.labels.preset_class;
-  if (t.status === 'deprecated' || t.status === 'archived') return `${classBadge(d, { small: true })}`;
-  return `${classBadge(d, { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge(p, { small: true })}`;
+  const d = t.labels.default_class, st = presetState(t);
+  const def = classBadge(d, { small: true });
+  if (t.status === 'deprecated' || t.status === 'archived') return def;
+  if (st === 'read' && d === 'read') return `${def}<span class="muted xs note-after">built in</span>`;
+  if (st === 'read') return `${def}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}`;
+  if (st === 'nopreset') return `${def}<span class="muted xs note-after">no preset yet</span>`;
+  return `${def}${classBadge(null, { small: true })}`;
+}
+
+/** Everything a user might type: name, slug, vendor, repo, packages/images, labels, flags. */
+export function searchText(t, cats) {
+  const b = t.base_config || {};
+  const words = [t.name, t.slug, t.vendor?.name, t.summary, t.source?.repo, t.source?.url, t.hosted?.url, b.command, ...(b.args || []).filter(a => !/^-/.test(a)), b.url,
+    ...t.categories.map(c => cats.find(x => x.slug === c)?.name || c),
+    CLASS[t.labels.default_class]?.label, t.labels.default_class, t.labels.preset_class === 'read' ? 'read-only preset' : '',
+    presetState(t) === 'none' ? 'no read-only mode' : '', ...(t.labels.flags || []), t.vendor?.official ? 'official' : '', t.status !== 'active' ? t.status : '',
+    ...(t.lockdown?.actions || []).flatMap(a => [a.arg, a.flag, a.header, ...(a.env ? Object.keys(a.env) : [])].filter(x => typeof x === 'string'))];
+  return words.filter(Boolean).join(' ').toLowerCase();
 }
 
 export function toolRow(t, cats) {
   const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
-  return `<tr data-name="${esc((t.name + ' ' + t.vendor.name + ' ' + t.summary).toLowerCase())}" data-preset="${t.labels.preset_class || 'none'}" data-default="${t.labels.default_class}" data-cat="${t.categories.join(' ')}">
+  return `<tr data-name="${esc(searchText(t, cats))}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
   <td><a href="/tools/${t.slug}/" class="tname">${esc(t.name)}</a>${t.vendor.official ? '<span class="official" title="Published by the vendor">official</span>' : ''} ${statusBadge(t.status)}<div class="muted small">${esc(t.vendor.name)}</div></td>
   <td class="hide-sm">${esc(catNames)}</td>
-  <td>${classPath(t)}</td>
+  <td class="cls">${classPath(t)}</td>
   <td class="hide-sm">${flagChips(t.labels.flags)}</td>
 </tr>`;
 }
 
 export function toolTable(tools, cats, id = 'tools') {
   return `<div class="table-wrap"><table class="tools" id="${id}">
-<thead><tr><th>Tool</th><th class="hide-sm">Category</th><th>Default → with preset</th><th class="hide-sm">Flags</th></tr></thead>
+<thead><tr><th>Tool</th><th class="hide-sm">Category</th><th>Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
 <tbody>${join(tools, t => toolRow(t, cats))}</tbody></table></div>`;
 }
 
 export function toolCard(t) {
   return `<a class="card tool-card" href="/tools/${t.slug}/">
   <div class="card-head"><strong>${esc(t.name)}</strong> ${statusBadge(t.status)}</div>
-  <p class="muted small">${esc(t.summary)}</p>
+  <p class="muted small">${md(t.summary)}</p>
   <div class="card-foot">${classPath(t)}</div>
 </a>`;
 }
@@ -65,21 +88,17 @@ export function sourcesList(sources) {
   return `<ul class="sources">${join(sources, s => `<li>${ext(s.url, esc(s.label || s.claim))}<span class="muted small"> — ${s.claim && s.label ? esc(s.claim) + ' · ' : ''}checked ${fmtDate(s.checked)}</span></li>`)}</ul>`;
 }
 
-export function codeBlock(code, { lang = '', file = '' } = {}) {
-  return `<div class="code">${file ? `<div class="code-file">${esc(file)}</div>` : ''}<button class="copy" type="button" aria-label="Copy ${esc(file || 'code')}">Copy</button><pre><code${lang ? ` class="lang-${lang}"` : ''}>${esc(code)}</code></pre></div>`;
+export function codeBlock(code, { lang = '', file = '', base = null, collapse = 40 } = {}) {
+  const n = String(code).split('\n').length;
+  const pre = `<pre><code${lang ? ` class="lang-${lang}"` : ''}>${highlight(code, { base })}</code></pre>`;
+  const body = n > collapse ? `<details class="code-more"><summary>Show all ${n} lines</summary>${pre}</details>` : pre;
+  return `<div class="code${base != null ? ' diff' : ''}">${file ? `<div class="code-file">${esc(file)}</div>` : ''}<button class="copy" type="button" aria-label="Copy ${esc(file || 'code')}">Copy</button>${body}</div>`;
 }
 
+// Without JS every panel is visible under its own heading; site.js turns them into tabs.
 export function tabs(id, items) {
   return `<div class="tabs" data-tabs>
   <div role="tablist" aria-label="Agent">${join(items, (it, i) => `<button role="tab" id="${id}-t${i}" aria-controls="${id}-p${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${esc(it.label)}</button>`)}</div>
-  ${items.map((it, i) => `<div role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}"${i ? ' hidden' : ''}>${it.html}</div>`).join('')}
+  ${items.map((it, i) => `<div role="tabpanel" id="${id}-p${i}" aria-labelledby="${id}-t${i}"><h3 class="tab-h">${esc(it.label)}</h3>${it.html}</div>`).join('')}
 </div>`;
-}
-
-export function newsletterForm(id = 'nl') {
-  return `<form class="newsletter" data-placeholder-form action="#" method="post" novalidate>
-  <label for="${id}-email">Email</label>
-  <div class="nl-row"><input id="${id}-email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required><button type="submit" class="btn">Subscribe</button></div>
-  <p class="small muted" data-form-msg role="status">Not live yet — signup isn't connected to a mailing list, so nothing you type here is sent or stored.</p>
-</form>`;
 }
