@@ -57,7 +57,7 @@ export function home(d) {
     <p class="eyebrow">${icon('lock')} ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
     <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
     <p class="lead">Read-only setups for ${live.length} DevOps MCP servers, for Claude Code, Codex and Cursor. Each one is labeled read, write or destructive and, where one exists, the exact flag that turns on its read-only mode.</p>
-    <p class="hero-why">Other directories tell you a server exists. We tell you what it can break, and the flag that stops it.</p>
+    <p class="hero-why">Other directories tell you a server exists. We tell you what it can break, and the flag that turns that off.</p>
     <div class="cta-row">
       <a class="btn" href="/lockdown/">${icon('lock')}Lock down my config</a>
       <a class="btn ghost" href="#tools">Browse ${live.length} tools</a>
@@ -468,11 +468,12 @@ export function disclosurePage(d) {
 export function lockdownPage(d) {
   const { site, tools } = d;
   const known = tools.filter(t => t.lockdown).length;
+  const liveKnown = tools.filter(t => t.lockdown && !isDead(t)).length;
   const body = `
 <div class="wrap">
   ${crumbNav([['Home', '/'], ['Lock down my config', '/lockdown/']])}
   <header class="page-head"><h1>Lock down my config</h1>
-  <p class="lead">Paste your <code>mcp.json</code>. We recognize ${known} servers (including deprecated ones), switch on their read-only flags, and tell you which ones have none.</p>
+  <p class="lead">Paste your <code>mcp.json</code>. We recognize the ${liveKnown} servers in the directory, plus ${known - liveKnown} deprecated ones so we can warn you off them. We switch on read-only flags and tell you which servers have none.</p>
   <p class="privacy">${icon('lock')}<span>Runs entirely in your browser. Nothing is uploaded: this page can only fetch its own files (<a href="/assets/lockdown.js">read the code</a>). <strong>Remove tokens before pasting</strong>: browser extensions can read anything on a page.</span></p></header>
   <noscript><p class="callout warn">This tool needs JavaScript. Without it, use the presets on each tool page.</p></noscript>
   <div class="lock-grid">

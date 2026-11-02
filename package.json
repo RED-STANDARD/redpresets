@@ -18,7 +18,9 @@
     "brand": "node scripts/brand.mjs",
     "brand:tools": "node scripts/brand.mjs --tools",
     "contrast": "node scripts/contrast.mjs",
-    "refresh-stats": "node scripts/refresh-stats.mjs"
+    "refresh-stats": "node scripts/refresh-stats.mjs",
+    "engine:lock": "node scripts/engine-lock.mjs",
+    "check-live": "node scripts/check-live.mjs"
   },
   "devDependencies": {
     "playwright-core": "^1.64.1"
