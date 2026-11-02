@@ -26,8 +26,16 @@ for (const t of tools) {
   for (const s of t.sources) { if (!/^https:\/\//.test(s.url)) w(`source not https: ${s.url}`); if (!DATE.test(s.checked)) w('source missing checked date'); }
   if (['deprecated', 'archived'].includes(t.status) && !t.superseded_by) w('deprecated without replacement');
   if (t.superseded_by?.url.startsWith('/tools/') && !slugs.has(t.superseded_by.url.split('/')[2])) w('superseded_by points to missing tool');
+  for (const txt of [...(t.gotchas || []), t.readonly?.summary || '', t.credential_layer || '']) {
+    const bare = txt.replace(/`[^`]*`/g, '').match(/(^|\s)--?[a-z][\w-]+|\b[a-z]+_[a-z_]+\b|\b[A-Z]{2,}_[A-Z_]+\b/);
+    if (bare) w(`flag/identifier "${bare[0].trim()}" needs backticks: ${txt.slice(0, 60)}`);
+  }
+  const newest = t.sources.map(s => s.checked).sort().at(-1);
+  if (newest > t.last_checked) w(`last_checked ${t.last_checked} is older than a source checked ${newest}`);
+  if (t.last_checked > site.data_checked) w(`last_checked ${t.last_checked} is newer than site data_checked ${site.data_checked}`);
   if (t.affiliate && t.affiliate.url) w('affiliate link set — needs owner approval and disclosure review');
 }
+if (tools.length && tools.map(t => t.last_checked).sort().at(-1) !== site.data_checked) err(`site data_checked ${site.data_checked} should equal the newest tool last_checked`);
 for (const i of incidents) {
   if (!i.sources?.length) err(`incident ${i.slug}: no sources`);
   for (const s of i.related_tools) if (!slugs.has(s)) err(`incident ${i.slug}: unknown tool ${s}`);

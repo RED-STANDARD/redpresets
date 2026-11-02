@@ -3,7 +3,7 @@
   "url": "https://redpresets.dev",
   "tagline": "Read-only MCP presets for Claude Code, Codex & Cursor",
   "description": "Read-only MCP setups for DevOps and SRE AI agents: Kubernetes, Terraform, cloud, observability and CI. Each labeled read, write or destructive.",
-  "data_checked": "2026-10-27",
+  "data_checked": "2026-11-02",
   "stats_fetched": "2026-10-27",
   "domain": "redpresets.dev"
 }

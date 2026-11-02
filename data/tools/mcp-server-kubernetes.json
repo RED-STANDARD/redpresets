@@ -34,7 +34,7 @@
   },
   "readonly": {
     "mode": "env",
-    "summary": "`ALLOW_ONLY_READONLY_TOOLS=true` (documented in ADVANCED_README). `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS=true` still allows create/apply. Requires v3.6.0+ — older versions only hid tools from the list (CVE-2026-46519)."
+    "summary": "`ALLOW_ONLY_READONLY_TOOLS=true` (documented in `ADVANCED_README.md`). `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS=true` still allows create/apply. Requires v3.6.0+ — older versions only hid tools from the list (CVE-2026-46519)."
   },
   "lockdown": {
     "priority": 20,
@@ -88,7 +88,7 @@
     "fetched": "2026-10-27"
   },
   "gotchas": [
-    "Main README now documents only non-destructive mode; read-only mode is in ADVANCED_README.md.",
+    "Main README now documents only non-destructive mode; read-only mode is in `ADVANCED_README.md`.",
     "Before 3.6.0, read-only/non-destructive modes could be bypassed by calling hidden tools directly (CVE-2026-46519).",
     "`ALLOWED_TOOLS` overrides the read-only switch if both are set."
   ],

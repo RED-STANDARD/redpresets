@@ -33,8 +33,8 @@
     "basis": "readme"
   },
   "readonly": {
-    "mode": "unknown",
-    "summary": "Access depends on your Datadog role and toolset selection. We have not checked whether a pure read-only mode exists."
+    "mode": "none",
+    "summary": "No read-only flag. Datadog uses permissions instead: a role with `mcp_read` and without `mcp_write` can't run the write tools, and an org admin can turn off MCP Write Access, which hides write tools for everyone. Heads up: the default `core` toolset includes dashboard and notebook write tools."
   },
   "lockdown": {
     "priority": 30,
@@ -60,7 +60,7 @@
     "type": "http",
     "url": "https://mcp.datadoghq.com/v1/mcp"
   },
-  "credential_layer": "Use a Datadog user/service account with a read-only role.",
+  "credential_layer": "Connect as a user or service account whose role has `mcp_read` but not `mcp_write`, plus read permissions for the products the agent needs (Monitors Read, Logs Read and so on). If you're an org admin, also switch off MCP Write Access in Organization Settings.",
   "stats": {
     "stars": 47,
     "latest_release": null,
@@ -75,6 +75,11 @@
       "claim": "README: hosted endpoint",
       "url": "https://github.com/datadog-labs/mcp-server#readme",
       "checked": "2026-10-27"
+    },
+    {
+      "claim": "Setup docs: mcp_read / mcp_write role permissions, org-wide MCP Write Access, toolsets",
+      "url": "https://docs.datadoghq.com/mcp_server/setup/",
+      "checked": "2026-11-02"
     }
   ],
   "tested": {
@@ -83,6 +88,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-02",
   "affiliate": null
 }

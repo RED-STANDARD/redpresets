@@ -61,7 +61,7 @@
     "fetched": "2026-10-27"
   },
   "gotchas": [
-    "Repository was renamed from getsentry/sentry-mcp to getsentry/toolkit."
+    "Repository was renamed from `getsentry/sentry-mcp` to `getsentry/toolkit`."
   ],
   "sources": [
     {

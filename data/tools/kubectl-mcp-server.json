@@ -94,9 +94,7 @@
     "archived": false,
     "fetched": "2026-10-27"
   },
-  "gotchas": [
-    "Last push 2026-04-08 per our Oct 16 stats — check it is still maintained."
-  ],
+  "gotchas": [],
   "sources": [
     {
       "claim": "README: --read-only, MCP_SAFETY_MODE",

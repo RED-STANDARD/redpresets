@@ -106,7 +106,7 @@
     "fetched": "2026-10-27"
   },
   "gotchas": [
-    "Raw-SQL query tools (query_sql, query_influxdb) run whatever query they get, including DROP TABLE, if the datasource credentials allow it. --disable-write removes them; --enable-query brings them back.",
+    "Raw query tools (`query_sql`, `query_influxdb`) run whatever query they get, `DROP TABLE` included, if the datasource credentials allow it. `--disable-write` removes them; `--enable-query` brings them back.",
     "The service account token still decides what Grafana allows. Use a Viewer token."
   ],
   "sources": [
@@ -127,6 +127,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-02",
   "affiliate": null
 }
