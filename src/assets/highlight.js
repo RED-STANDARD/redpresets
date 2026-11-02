@@ -121,3 +121,13 @@ export function highlight(code, { base = null } = {}) {
 
 /** Text of highlighted HTML minus removed lines (for tests and copy). */
 export const stripRemoved = html => html.replace(/<span class="ln del">[\s\S]*?\n<\/span>/g, '');
+
+// Wraps config tokens in engine messages (flags, KEY=value, paths, TOML keys, file names) in
+// backticks, so they render as code. Text already inside backticks is left alone.
+const CFG_TOKEN = /(\/absolute\/path\/to\/\S*|\$\{workspaceFolder\}\/?[\w./-]*|--[a-z][\w-]*(?:=[^\s,;)]+)?|\b[A-Z][A-Z0-9_]{2,}=[^\s,;)]+|\bread_only(?: = true)?\b|\b[\w-]+\.(?:toml|json)\b)/g;
+export function codeTokens(s) {
+  return String(s).split(/(`[^`]*`)/).map((part, i) => i % 2 ? part : part.replace(CFG_TOKEN, m => {
+    const tail = /[.:]$/.test(m) ? m.slice(-1) : '';
+    return '`' + m.slice(0, m.length - tail.length) + '`' + tail;
+  })).join('');
+}

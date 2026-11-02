@@ -1,4 +1,5 @@
 import { esc, md, plain, join, ext, fmtDate, num } from './html.mjs';
+import { codeTokens } from './assets/highlight.js';
 import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, classPath, toolTable, toolCard, sourcesList, codeBlock, tabs, presetState } from './components.mjs';
 
 export const CORRECTIONS = 'corrections@redpresets.dev';
@@ -15,7 +16,7 @@ function withPresetCell(t) {
   if (st === 'read') return `<div class="arrow big" aria-hidden="true">→</div><div><span class="kicker">With our preset</span>${classBadge('read')}</div>`;
   if (st === 'nopreset') return `<div><span class="kicker">With our preset</span><span class="muted small">No preset yet</span></div>`;
   // No read-only mode: there is nothing a preset can switch on, so say what does protect you.
-  return `<div><span class="kicker">Read-only path</span>${classBadge(null)} <span class="muted small">Use a read-only credential</span></div>`;
+  return `<div><span class="kicker">Safest setup</span>${classBadge(null)} <span class="muted small">Use a read-only credential</span></div>`;
 }
 const isDead = t => t.status === 'deprecated' || t.status === 'archived';
 const crumbs = (site, items) => ({
@@ -166,8 +167,12 @@ export function toolPage(d, t, preset) {
       ? `<div class="callout note"><strong>No preset yet.</strong> The docs say this server only reads by default, but we haven't confirmed an install command to build a preset from. Start with the credential layer below.</div>`
       : `<div class="callout warn"><strong>No preset yet.</strong> We haven't confirmed an install command for this server. Start with the credential layer below: it's your only control here.</div>`;
   } else {
-    const changes = preset.changes.length ? `<div class="keyflag"><span class="kicker">What the preset changes</span>${preset.changes.map(c => `<code>${esc(c)}</code>`).join(' ')}</div>` : '';
-    const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(w)}</li>`)}</ul>` : '';
+    // A fixed-version pin already in the install command is the real CVE fix, so it leads the list.
+    const mv = t.lockdown?.min_version;
+    const pin = mv && JSON.stringify(t.base_config).includes(`${mv.package}@^${mv.version}`)
+      ? `<li>Pins <code>@^${esc(mv.version)}</code>${/CVE-\d{4}-\d+/.test(mv.reason) ? ` (fixes ${esc(mv.reason.match(/CVE-\d{4}-\d+/)[0])})` : ''}</li>` : '';
+    const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code class="flag">${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
+    const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(codeTokens(w))}</li>`)}</ul>` : '';
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));
     const absNote = preset.needsAbsolutePath ? `<p class="small muted">Replace <code>/absolute/path/to/</code> with the folder where you saved the file. Codex and Claude Code don't expand <code>\${workspaceFolder}</code>.</p>` : '';
     const head = preset.applied
@@ -214,6 +219,8 @@ export function toolPage(d, t, preset) {
     ${t.labels.note ? `<p class="small"><strong>Note:</strong> ${md(t.labels.note)}</p>` : ''}
     <p class="small muted">Labels are provisional (from ${t.labels.basis === 'readme' ? 'the project README/docs' : t.labels.basis === 'vendor-docs' ? 'vendor docs' : 'search results only'}, checked ${fmtDate(t.last_checked)}). ${t.tested.status === 'unverified' ? 'Not yet tested in our sandbox.' : ''}</p>
   </header>
+
+  ${join(rel.filter(i => /^cve-/.test(i.slug)), i => `<aside class="callout advisory" aria-label="Security advisory"><span class="kicker">Security advisory</span><p><strong>${esc(i.title)}</strong>. ${esc(i.what)}</p><p class="small"><a href="/incidents/#${i.slug}">Read the advisory and what to do</a></p></aside>`)}
 
   ${dead ? '' : `<section aria-labelledby="ro-h">
     <h2 id="ro-h">Read-only switch</h2>

@@ -158,7 +158,7 @@
   },
   {
     "slug": "cve-2026-46519-k8s-readonly-bypass",
-    "title": "Read-only mode bypass in mcp-server-kubernetes (CVE-2026-46519)",
+    "title": "CVE-2026-46519: read-only bypass in mcp-server-kubernetes (Flux159)",
     "date": "2026-05-17",
     "date_label": "May 17, 2026 (project advisory)",
     "status": "advisory",
@@ -166,7 +166,7 @@
     "agent": "Any MCP client",
     "what": "Before v3.6.0, the read-only and non-destructive env switches only hid tools from tools/list. A client could still call a hidden tool with tools/call. Rated high (CVSS 8.8). Fixed in 3.6.0.",
     "operator_fixes": [
-      "Fixed in mcp-server-kubernetes 3.6.0"
+      "Fixed in mcp-server-kubernetes (Flux159) 3.6.0"
     ],
     "layer": "server-flag",
     "lesson": "A read-only flag is only as good as its enforcement. Pin a fixed version, and test by calling a write tool directly, not just by reading the tool list. Keep RBAC read-only underneath.",

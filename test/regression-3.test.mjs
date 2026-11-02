@@ -77,3 +77,10 @@ test('L: header names are case-insensitive with one canonical copy', () => {
   assert.equal(r.results[0].status, 'locked');
   assert.deepEqual(r.output.mcpServers.g.headers, { 'X-MCP-Readonly': 'true' });
 });
+
+import { codeTokens } from '../src/assets/highlight.js';
+test('F11: engine messages put flags, paths and TOML keys in code, leaving existing code alone', () => {
+  assert.equal(codeTokens('Replace /absolute/path/to/ with it, keep read_only out. Use `--x` or --read-only.'),
+    'Replace `/absolute/path/to/` with it, keep `read_only` out. Use `--x` or `--read-only`.');
+  assert.equal(codeTokens('Set MCP_READ_ONLY=true in zz-readonly.toml.'), 'Set `MCP_READ_ONLY=true` in `zz-readonly.toml`.');
+});

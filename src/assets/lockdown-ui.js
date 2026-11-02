@@ -1,7 +1,8 @@
 // Lock-down tool UI. All processing happens here, in the browser.
 // The only fetches are same-origin static files (rules + samples).
 import { lockdown, toCodexToml, ENGINE_VERSION } from './lockdown.js';
-import { formatJson, highlight } from './highlight.js';
+import { formatJson, highlight, codeTokens } from './highlight.js';
+const mdc = t => esc(codeTokens(t)).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,8 +54,8 @@ function render(res) {
   const summary = ORDER.filter(s => res.counts[s]).map(s => `<span class="sum-item s-${s}"><strong>${res.counts[s]}</strong> ${esc(SHORT[s])}</span>`).join('');
   const items = results.map(r => {
     const tool = r.tool ? `<a href="/tools/${esc(r.tool.slug)}/">${esc(r.tool.name)}</a>` : '<span class="muted">not in directory</span>';
-    const changes = r.ctx.changes.map(c => `<li class="chg"><span class="sr">Changed: </span><code>${esc(c)}</code></li>`).join('');
-    const warns = r.ctx.warnings.map(w => `<li class="${w.startsWith('Credential:') ? 'muted' : 'wrn'}">${esc(w)}</li>`).join('');
+    const changes = r.ctx.changes.map(c => `<li class="chg"><span class="sr">Changed: </span>${(m => m ? `${esc(m[1])} <code>${esc(m[2])}</code>` : `<code>${esc(c)}</code>`)(/^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c))}</li>`).join('');
+    const warns = r.ctx.warnings.map(w => `<li class="${w.startsWith('Credential:') ? 'muted' : 'wrn'}">${mdc(w)}</li>`).join('');
     return `<li data-status="${esc(r.status)}"><details${PROBLEM.has(r.status) || r.ctx.warnings.some(w => w.startsWith('Credential check')) ? ' open' : ''}><summary class="rh"><code>${esc(r.name)}</code>${badge(r.status)}<span class="small muted meta">${esc(r.transport)} · ${tool}${r.scope ? ` · <code>${esc(r.scope)}</code>` : ''}</span></summary>${changes || warns ? `<ul>${changes}${warns}</ul>` : '<p class="small muted">No changes.</p>'}</details></li>`;
   }).join('');
   const perms = res.claudeSettings.permissions;

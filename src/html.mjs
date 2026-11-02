@@ -1,7 +1,8 @@
 // Tiny HTML helpers. No template engine.
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** Escape, then turn `code` spans into <code>. Data files use backticks for flags and env vars. */
-export const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+// Short code spans (flags, env vars) never break mid-token on mobile.
+export const md = s => esc(s).replace(/`([^`]+)`/g, (_, c) => `<code${c.length <= 28 && !/\s/.test(c) ? ' class="nw"' : ''}>${c}</code>`);
 export const plain = s => String(s ?? '').replace(/`/g, '');
 export const join = (xs, f) => xs.map(f).join('');
 export const ext = (url, label, cls = '') => `<a href="${esc(url)}" rel="noopener nofollow" target="_blank"${cls ? ` class="${cls}"` : ''}>${label}</a>`;
