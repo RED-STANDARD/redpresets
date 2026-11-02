@@ -82,19 +82,28 @@ if (q) {
     if (echo) echo.textContent = q.value.trim() ? `“${q.value.trim()}”` : 'this filter';
     table.querySelector('thead').hidden = shown === 0;
     if (count) count.textContent = `${shown} tool${shown === 1 ? '' : 's'} shown`;
+    // chip counts follow the text query, so "Can delete 12" never sits next to 4 visible rows
+    for (const b of $$('[data-filter]')) {
+      const n = b.querySelector('.n'); if (!n) continue;
+      n.textContent = rows.filter(r => terms.every(t => r.dataset.name.includes(t)) && match(r, b.dataset.filter)).length;
+    }
+    // shareable: /?q=aws&f=preset:none#tools
+    const u = new URL(location.href);
+    q.value.trim() ? u.searchParams.set('q', q.value.trim()) : u.searchParams.delete('q');
+    mode !== 'all' ? u.searchParams.set('f', mode) : u.searchParams.delete('f');
+    if (u.href !== location.href) history.replaceState(null, '', u);
   };
+  const setMode = m => {
+    mode = $$('[data-filter]').some(x => x.dataset.filter === m) ? m : 'all';
+    for (const x of $$('[data-filter]')) { const on = x.dataset.filter === mode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }
+  };
+  const params = new URLSearchParams(location.search);
+  if (params.has('q')) q.value = params.get('q');
+  if (params.has('f')) setMode(params.get('f'));
   q.addEventListener('input', apply);
-  for (const b of $$('[data-filter]')) b.addEventListener('click', () => {
-    mode = b.dataset.filter;
-    for (const x of $$('[data-filter]')) { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }
-    apply();
-  });
-  document.querySelector('[data-filter-clear]')?.addEventListener('click', () => {
-    q.value = ''; mode = 'all';
-    for (const x of $$('[data-filter]')) { const on = x.dataset.filter === 'all'; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }
-    apply(); q.focus();
-  });
-  if (q.value) apply();
+  for (const b of $$('[data-filter]')) b.addEventListener('click', () => { setMode(b.dataset.filter); apply(); });
+  document.querySelector('[data-filter-clear]')?.addEventListener('click', () => { q.value = ''; setMode('all'); apply(); q.focus(); });
+  if (q.value || mode !== 'all') apply();
 }
 
 // sortable tool table columns (headers become buttons; aria-sort tells screen readers the order)
@@ -124,4 +133,19 @@ for (const table of $$('table.tools')) {
       body.append(...rows);
     });
   }
+}
+
+// hero search: hands the query to the tool table filter (shown only when JS runs)
+const hs = document.querySelector('[data-hero-search]');
+const tq = document.querySelector('[data-filter-input]');
+if (hs && tq) {
+  hs.hidden = false;
+  const hq = hs.querySelector('input');
+  const go = () => {
+    tq.value = hq.value; tq.dispatchEvent(new Event('input'));
+    document.getElementById('tools')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    tq.focus({ preventScroll: true });
+  };
+  hq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  hs.querySelector('button').addEventListener('click', go);
 }

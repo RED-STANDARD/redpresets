@@ -61,22 +61,22 @@ export function searchText(t, cats) {
   return words.filter(Boolean).join(' ').toLowerCase();
 }
 
-export function toolRow(t, cats) {
+export function toolRow(t, cats, { showCat = true } = {}) {
   const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
   // sort keys: risk after our preset (no preset first, then by default class)
   const risk = (presetState(t) === 'read' ? 0 : 10) + ({ read: 0, write: 2, unknown: 3, destructive: 4 }[t.labels.default_class] ?? 3);
   return `<tr data-name="${esc(searchText(t, cats))}" data-sort-name="${esc(t.name.toLowerCase())}" data-sort-cat="${esc(catNames.toLowerCase())}" data-sort-risk="${risk}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
   <td><a href="/tools/${t.slug}/" class="tname">${esc(t.name)}</a>${t.vendor.official ? '<span class="official" title="Published by the vendor">official</span>' : ''} ${statusBadge(t.status)}<div class="muted small">${esc(t.vendor.name)}</div></td>
-  <td class="hide-sm">${esc(catNames)}</td>
+  ${showCat ? `<td class="hide-sm">${esc(catNames)}</td>` : ''}
   <td class="cls">${classPath(t)}</td>
   <td class="hide-sm">${flagChips(t.labels.flags)}</td>
 </tr>`;
 }
 
-export function toolTable(tools, cats, id = 'tools') {
+export function toolTable(tools, cats, id = 'tools', { showCat = true } = {}) {
   return `<div class="table-wrap"><table class="tools" id="${id}">
-<thead><tr><th data-sort="name">Tool</th><th class="hide-sm" data-sort="cat">Category</th><th data-sort="risk" data-sort-first="desc">Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
-<tbody>${join(tools, t => toolRow(t, cats))}</tbody></table></div>`;
+<thead><tr><th data-sort="name">Tool</th>${showCat ? '<th class="hide-sm" data-sort="cat">Category</th>' : ''}<th data-sort="risk" data-sort-first="desc">Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
+<tbody>${join(tools, t => toolRow(t, cats, { showCat }))}</tbody></table></div>`;
 }
 
 export function toolCard(t) {
@@ -88,7 +88,7 @@ export function toolCard(t) {
 }
 
 export function sourcesList(sources) {
-  return `<ul class="sources">${join(sources, s => `<li>${ext(s.url, esc(s.label || s.claim))}<span class="muted small"> — ${s.claim && s.label ? esc(s.claim) + ' · ' : ''}checked ${fmtDate(s.checked)}</span></li>`)}</ul>`;
+  return `<ul class="sources">${join(sources, s => `<li>${ext(s.url, esc(s.label || s.claim))}<span class="muted small"> · ${s.claim && s.label ? esc(s.claim) + ' · ' : ''}checked ${fmtDate(s.checked)}</span></li>`)}</ul>`;
 }
 
 export function codeBlock(code, { lang = '', file = '', base = null, collapse = 40 } = {}) {

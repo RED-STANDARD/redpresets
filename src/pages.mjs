@@ -58,6 +58,11 @@ export function home(d) {
     <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
     <p class="lead">Read-only setups for ${live.length} DevOps MCP servers, for Claude Code, Codex and Cursor. Each one is labeled read, write or destructive and, where one exists, the exact flag that turns on its read-only mode.</p>
     <p class="hero-why">Other directories tell you a server exists. We tell you what it can break, and the flag that turns that off.</p>
+    <div class="hero-search" role="search" data-hero-search hidden>
+      <label class="sr" for="hq">Search the ${live.length} tools</label>
+      <input id="hq" type="search" placeholder="Try: grafana, delete, exec${cve ? `, ${cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase()}` : ''}" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="btn ghost sm">Search</button>
+    </div>
     <div class="cta-row">
       <a class="btn" href="/lockdown/">${icon('lock')}Lock down my config</a>
       <a class="btn ghost" href="#tools">Browse ${live.length} tools</a>
@@ -83,7 +88,7 @@ export function home(d) {
   <ol class="layer-list">
     <li><span class="n">1</span><div><strong>Credential: the real boundary.</strong> Give the agent a read-only role or token (Kubernetes <code>view</code>, AWS ViewOnlyAccess, a read-only PAT). It's the only layer that holds when the others fail.</div></li>
     <li><span class="n">2</span><div><strong>Server flag: what our presets set.</strong> The server's own read-only mode, like <code>--read-only</code> or <code>--disable-write</code>. Flags can have bugs.</div></li>
-    <li><span class="n">3</span><div><strong>Agent rules: a speed bump.</strong> Deny or prompt for write tools in Claude Code, Codex or Cursor. Helpful, but not a boundary.<a class="fn" href="https://cursor.com/docs/reference/permissions" rel="noopener" title="Cursor's docs call its allowlist &quot;not a security boundary&quot;">[1]</a></div></li>
+    <li><span class="n">3</span><div><strong>Agent rules: a speed bump.</strong> Deny or prompt for write tools in Claude Code, Codex or Cursor. Helpful, but not a boundary (<a href="https://cursor.com/docs/reference/permissions" rel="noopener">Cursor's docs say so too</a>).</div></li>
   </ol>
 </section>
 
@@ -160,7 +165,7 @@ export function toolPage(d, t, preset) {
   } else if (!preset) {
     presetHtml = presetState(t) === 'nopreset'
       ? `<div class="callout note"><strong>No preset yet.</strong> The docs say this server only reads by default, but we haven't confirmed an install command to build a preset from. Start with the credential layer below.</div>`
-      : `<div class="callout warn"><strong>No preset yet.</strong> We haven't confirmed an install command for this server. Start with the credential layer below — it's your only control here.</div>`;
+      : `<div class="callout warn"><strong>No preset yet.</strong> We haven't confirmed an install command for this server. Start with the credential layer below: it's your only control here.</div>`;
   } else {
     const changes = preset.changes.length ? `<div class="keyflag"><span class="kicker">What the preset changes</span>${preset.changes.map(c => `<code>${esc(c)}</code>`).join(' ')}</div>` : '';
     const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(w)}</li>`)}</ul>` : '';
@@ -178,7 +183,7 @@ export function toolPage(d, t, preset) {
     ${tabs('preset', [
       { label: 'Claude Code', html: codeBlock(preset.claude, { file: '.mcp.json', lang: 'json', base: preset.claudeBase }) + claudeExtra + extra + absNote },
       { label: 'Codex', html: codeBlock(preset.codex, { file: '~/.codex/config.toml', lang: 'toml', base: preset.codexBase }) + `<p class="small muted"><code>default_tools_approval_mode = "${preset.applied ? 'writes' : 'prompt'}"</code> ${preset.applied ? 'asks before any tool the server does not mark read-only.' : 'asks before every tool call.'}</p>` + extra + absNote },
-      { label: 'Cursor', html: codeBlock(preset.cursor, { file: '.cursor/mcp.json', lang: 'json', base: preset.cursorBase }) + `<p class="small muted">Don't add write tools to <code>mcpAllowlist</code> in <code>.cursor/permissions.json</code> — leave them on approval. ${ext('https://cursor.com/docs/reference/permissions', "Cursor's docs")} say the allowlist is not a security boundary.</p>` + extra }
+      { label: 'Cursor', html: codeBlock(preset.cursor, { file: '.cursor/mcp.json', lang: 'json', base: preset.cursorBase }) + `<p class="small muted">Don't add write tools to <code>mcpAllowlist</code> in <code>.cursor/permissions.json</code>. Leave them on approval. ${ext('https://cursor.com/docs/reference/permissions', "Cursor's docs")} say the allowlist is not a security boundary.</p>` + extra }
     ])}
     ${[[preset.claude, preset.claudeBase], [preset.codex, preset.codexBase], [preset.cursor, preset.cursorBase]].some(([a, b]) => b != null && a.trim() !== b.trim())
       ? `<p class="small muted">Lines marked <strong>+</strong> are what we added to the vendor's install command. Struck-through lines marked <strong>−</strong> are what they replaced; Copy leaves those out.</p>` : ''}`;
@@ -211,10 +216,10 @@ export function toolPage(d, t, preset) {
     <p class="small muted">Labels are provisional (from ${t.labels.basis === 'readme' ? 'the project README/docs' : t.labels.basis === 'vendor-docs' ? 'vendor docs' : 'search results only'}, checked ${fmtDate(t.last_checked)}). ${t.tested.status === 'unverified' ? 'Not yet tested in our sandbox.' : ''}</p>
   </header>
 
-  <section aria-labelledby="ro-h">
+  ${dead ? '' : `<section aria-labelledby="ro-h">
     <h2 id="ro-h">Read-only switch</h2>
     <p>${md(t.readonly.summary)}</p>
-  </section>
+  </section>`}
 
   <section aria-labelledby="preset-h">
     <h2 id="preset-h">Preset</h2>
@@ -264,8 +269,8 @@ export function categoryPage(d, c) {
   ${crumbNav([['Home', '/'], [c.name, `/category/${c.slug}/`]])}
   <header class="page-head"><h1>${esc(c.name)} MCP servers</h1><p class="lead">${esc(c.blurb)}</p>
   <div class="callout note"><strong>Credential first:</strong> ${md(c.credential)}</div></header>
-  ${toolTable(list, categories, 'cat-tools')}
-  ${dead.length ? `<h2>Deprecated in this category</h2><ul>${join(dead, t => `<li><a href="/tools/${t.slug}/">${esc(t.name)}</a> — ${t.status}</li>`)}</ul>` : ''}
+  ${toolTable(list, categories, 'cat-tools', { showCat: false })}
+  ${dead.length ? `<h2>Deprecated in this category</h2><ul>${join(dead, t => `<li><a href="/tools/${t.slug}/">${esc(t.name)}</a> (${t.status})</li>`)}</ul>` : ''}
 </div>`;
   return {
     path: `/category/${c.slug}/`, title: c.name.length > 22 ? `${c.name} MCP servers` : `${c.name} MCP servers: read-only presets`,
@@ -283,7 +288,7 @@ export function deprecatedPage(d) {
   const body = `
 <div class="wrap narrow">
   ${crumbNav([['Home', '/'], ['Deprecated', '/deprecated/']])}
-  <header class="page-head"><h1>Deprecated — don't install</h1>
+  <header class="page-head"><h1>Deprecated: don't install</h1>
   <p class="lead">These MCP servers are archived or deprecated by their own maintainers. They won't get fixes, and some ask you to migrate for security reasons. If you have one installed, replace it and rotate the token you gave it.</p></header>
   <div class="dep-list">
   ${join(dead, t => `<article class="card dep">
@@ -352,9 +357,9 @@ export function methodPage(d) {
   <p>Why call tools directly? Because in <a href="/incidents/#cve-2026-46519-k8s-readonly-bypass">CVE-2026-46519</a> a read-only mode hid write tools from the list but still let clients call them.</p>
   <h2>The three layers</h2>
   <ol>
-    <li><strong>Credential</strong> — read-only RBAC, IAM role or token scope. The only layer that's a real boundary.</li>
-    <li><strong>Server flag</strong> — the server's own read-only mode. Our presets set this.</li>
-    <li><strong>Agent rules</strong> — Claude Code <code>permissions.deny</code> (<code>mcp__server__tool</code>), Codex <code>default_tools_approval_mode</code> and <code>disabled_tools</code>, Cursor <code>mcpAllowlist</code> in <code>permissions.json</code>. Useful, but Cursor's docs call allowlists "not a security boundary". MCP's <code>readOnlyHint</code> is a hint, not enforcement.</li>
+    <li><strong>Credential:</strong> read-only RBAC, IAM role or token scope. The only layer that's a real boundary.</li>
+    <li><strong>Server flag:</strong> the server's own read-only mode. Our presets set this.</li>
+    <li><strong>Agent rules:</strong> Claude Code <code>permissions.deny</code> (<code>mcp__server__tool</code>), Codex <code>default_tools_approval_mode</code> and <code>disabled_tools</code>, Cursor <code>mcpAllowlist</code> in <code>permissions.json</code>. Useful, but Cursor's docs call allowlists "not a security boundary". MCP's <code>readOnlyHint</code> is a hint, not enforcement.</li>
   </ol>
   <h2 id="client-formats">Client formats we follow</h2>
   <p>Each preset is written in the format the client documents. These are the pages we checked (${fmtDate(site.data_checked)}):</p>
@@ -394,7 +399,7 @@ export function aboutPage(d) {
     <li><strong>Not legal, security or compliance advice.</strong> This site is general information. Check your own setup and your vendor's current docs before you rely on any preset.</li>
     <li><strong>No warranty.</strong> Presets are provided as-is. A read-only flag can have bugs; vendors change behavior between releases. Use read-only credentials no matter what.</li>
     <li><strong>Provisional labels.</strong> Every label today comes from documentation and has not been tested by us in a sandbox.</li>
-    <li><strong>Trademarks</strong> belong to their owners. We're not affiliated with or endorsed by any vendor listed, unless stated.</li>
+    <li><strong>Trademarks</strong> belong to their owners. We're not affiliated with or endorsed by any vendor listed.</li>
   </ul>
   <p>Full terms: <a href="/terms/">Terms of use</a>.</p>
   <h2 id="affiliates">Affiliate disclosure</h2>
