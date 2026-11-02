@@ -307,7 +307,8 @@ export function incidentsPage(d) {
   ${crumbNav([['Home', '/'], ['Incidents', '/incidents/']])}
   <header class="page-head"><h1>When agents touched prod</h1>
   <p class="lead">Real incidents and advisories, each with sources we opened and read. For each one: which layer would have stopped it. We only list cases with public sources, and we mark disputed ones.</p></header>
-  <p class="small muted">Honest note: most of these were not MCP-server failures. They came through a CLI, a token on disk, or an over-permissioned role — which is why our presets always start with the credential.</p>
+  <p class="small muted">Most of these weren't MCP-server failures. They came through a CLI, a token on disk or an over-permissioned role, which is why our presets always start with the credential.</p>
+  <p class="small muted">Got a fact wrong, or left out someone's side? Every entry has a correction link. When we change a fact, we add a dated "Updated" line saying what changed, so nothing is edited silently.</p>
   ${join(sorted, i => {
     const [sl, sc] = INC_STATUS[i.status];
     const relTools = i.related_tools.map(s => tools.find(t => t.slug === s)).filter(Boolean);
@@ -319,6 +320,8 @@ export function incidentsPage(d) {
     <div class="callout note"><strong>${esc(LAYER_LABEL[i.layer] || i.layer)}:</strong> ${esc(i.lesson)}</div>
     ${relTools.length ? `<p class="small"><strong>Related presets:</strong> ${relTools.map(t => `<a href="/tools/${t.slug}/">${esc(t.name)}</a>`).join(', ')}</p>` : ''}
     <h3 class="small-h">Sources</h3>${sourcesList(i.sources)}
+    ${(i.updates || []).length ? `<ul class="edit-log small muted">${join(i.updates, u => `<li><strong>Updated ${fmtDate(u.date)}:</strong> ${esc(u.note)}</li>`)}</ul>` : ''}
+    <p class="small inc-foot">${correctionLink(`Incident: ${i.title}`)}</p>
   </article>`;
   })}
 </div>`;

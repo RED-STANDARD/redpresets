@@ -132,7 +132,7 @@
     "status": "disputed",
     "who": "AWS (Cost Explorer, one region)",
     "agent": "Amazon Kiro (per press report)",
-    "what": "The Financial Times reported that an AWS outage was caused by Amazon's Kiro coding agent. Amazon says it was user error — a misconfigured role — affecting a single service in one region, and that it added mandatory peer review for production access.",
+    "what": "The Financial Times reported that an AWS outage was caused by Amazon's Kiro coding agent. Amazon says it was user error (a misconfigured role) affecting a single service in one region, and that it added mandatory peer review for production access.",
     "operator_fixes": [
       "Amazon: mandatory peer review for production access"
     ],
@@ -169,7 +169,7 @@
       "Fixed in mcp-server-kubernetes 3.6.0"
     ],
     "layer": "server-flag",
-    "lesson": "A read-only flag is only as good as its enforcement. Pin a fixed version, and test by calling a write tool directly — not just by reading the tool list. Keep RBAC read-only underneath.",
+    "lesson": "A read-only flag is only as good as its enforcement. Pin a fixed version, and test by calling a write tool directly, not just by reading the tool list. Keep RBAC read-only underneath.",
     "related_tools": [
       "mcp-server-kubernetes"
     ],

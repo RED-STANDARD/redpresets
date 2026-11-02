@@ -331,3 +331,6 @@ textarea:focus-visible{outline:3px solid var(--fg);outline-offset:1px}
 @media (max-width:700px){.footer-grid{grid-template-columns:1fr}}
 .small-logo{margin:0 0 6px}
 @media (prefers-reduced-motion:no-preference){a.card,.btn,.seg button,.fchip{transition:border-color .15s,background-color .15s}}
+
+.edit-log{list-style:none;padding:8px 0 0;margin:10px 0 0;border-top:1px dashed var(--line)}
+.inc-foot{margin:12px 0 0}

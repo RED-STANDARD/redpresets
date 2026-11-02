@@ -40,6 +40,10 @@ if (tools.length && tools.map(t => t.last_checked).sort().at(-1) !== site.data_c
 for (const i of incidents) {
   if (!i.sources?.length) err(`incident ${i.slug}: no sources`);
   for (const s of i.related_tools) if (!slugs.has(s)) err(`incident ${i.slug}: unknown tool ${s}`);
+  for (const u of i.updates || []) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(u.date) || u.date > site.data_checked) err(`incident ${i.slug}: update date ${u.date} must be YYYY-MM-DD and not after data_checked`);
+    if (!u.note?.trim()) err(`incident ${i.slug}: update on ${u.date} needs a note saying what changed`);
+  }
 }
 
 // output
