@@ -69,7 +69,7 @@ else {
   if (!headerCsp['default-src']) err('_headers: no Content-Security-Policy');
   if (!headerCsp['frame-ancestors']) err('_headers: CSP without frame-ancestors');
   for (const h of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Cross-Origin-Opener-Policy', 'Permissions-Policy']) if (!headers.includes(h + ':')) err(`_headers: missing ${h}`);
-  if (/max-age=\d+(?!; includeSubDomains)/.test(headers.replace(/Strict-Transport-Security: max-age=\d+; includeSubDomains/, ''))) err('_headers: unexpected Cache-Control max-age (asset names are not hashed)');
+  if (/max-age=(?!0\b)\d+(?!; includeSubDomains)/.test(headers.replace(/Strict-Transport-Security: max-age=\d+; includeSubDomains/, ''))) err('_headers: unexpected Cache-Control max-age (asset names are not hashed)');
   if (!/https:\/\/:project\.pages\.dev\/\*\n  X-Robots-Tag: noindex/.test(headers)) err('_headers: preview deployments are not noindex');
 
   // security.txt: Expires in the future, at most a year out (RFC 9116), and warn under 30 days
@@ -138,6 +138,22 @@ else {
 const launchTodo = [];
 if (site.launch?.email_live !== true) launchTodo.push('launch.email_live is false: hello@, security@ and corrections@ must deliver first');
 if (!site.launch?.governing_law) launchTodo.push('launch.governing_law is empty: the owner picks the state/country for the Terms');
-for (const m of launchTodo) (process.env.LAUNCH === '1' ? err : console.warn)(`launch: ${m}`);
+if (!site.owner?.organization) launchTodo.push('owner.organization is empty: /about/ needs to say who makes the site');
+if (!/^\d{4}-\d{2}-\d{2}$/.test(site.terms_updated || '')) err('site.terms_updated must be a YYYY-MM-DD date (the Terms "Last updated" line)');
+else if (site.terms_updated > new Date().toISOString().slice(0, 10)) err(`site.terms_updated ${site.terms_updated} is in the future`);
+// email_live is visible: a footer notice and a security.txt comment while it's false, neither once it's true.
+if (fs.existsSync(path.join(DIST, 'index.html'))) {
+  const home = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const sec = fs.readFileSync(path.join(DIST, '.well-known/security.txt'), 'utf8');
+  const shown = home.includes('data-email-soon') && /^# Not live yet/m.test(sec);
+  if (site.launch?.email_live === true ? home.includes('data-email-soon') || /^# Not live yet/m.test(sec) : !shown) err('email_live: the "not live yet" notice does not match launch.email_live (rebuild?)');
+  const hdr = fs.readFileSync(path.join(DIST, '_headers'), 'utf8');
+  if (!/^\/lockdown\/\*\n\s+Cache-Control:[^\n]*no-transform/m.test(hdr)) err('_headers: /lockdown/* needs Cache-Control no-transform');
+}
+// LAUNCH=1, true or yes turns the launch switches into errors. Anything else that isn't "off" is a typo.
+const L = (process.env.LAUNCH || '').trim();
+const launching = /^(1|true|yes|on)$/i.test(L);
+if (L && !launching && !/^(0|false|no|off)$/i.test(L)) err(`LAUNCH=${L} is not understood: use LAUNCH=1`);
+for (const m of launchTodo) (launching ? err : console.warn)(`launch: ${m}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('validate: OK');

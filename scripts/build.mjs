@@ -66,6 +66,7 @@ const expires = new Date(Date.parse(d.site.data_checked + 'T00:00:00Z') + 330 * 
 if (!(expires > new Date())) throw new Error(`security.txt would have expired on ${expires.toISOString().slice(0, 10)}: re-check the data, bump data_checked and rebuild`);
 fs.mkdirSync(path.join(DIST, '.well-known'), { recursive: true });
 fs.writeFileSync(path.join(DIST, '.well-known/security.txt'), [
+  ...(d.site.launch?.email_live === true ? [] : ['# Not live yet: this address starts delivering at launch.']),
   'Contact: mailto:security@' + d.site.domain,
   'Expires: ' + expires.toISOString().replace(/\.\d+Z$/, 'Z'),
   'Preferred-Languages: en',
@@ -84,6 +85,11 @@ fs.writeFileSync(path.join(DIST, '_headers'), `/*
   X-Frame-Options: DENY
   Cross-Origin-Opener-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), clipboard-read=()
+
+# Stops the edge rewriting the page where people paste configs (analytics beacon, email obfuscation).
+# Only here: no-transform can also turn off edge compression. Check content-encoding on the preview.
+/lockdown/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 
 https://:project.pages.dev/*
   X-Robots-Tag: noindex

@@ -70,6 +70,7 @@ ${body}
       </div>
       <div class="small">
         <p><a href="/how-we-label/">How we label</a> · <a href="/about/">About</a> · <a href="/terms/">Terms</a> · <a href="/disclosure/">Disclosure policy</a> · <a href="/sitemap.xml">Sitemap</a></p>
+        ${site.launch?.email_live === true ? '' : '<p class="email-soon" data-email-soon>Heads up: our email addresses (hello@, security@, corrections@) aren\'t live yet. They start working at launch.</p>'}
         <p class="muted">Labels are provisional (from docs, not sandbox-tested), checked ${esc(site.data_checked_label)}. Not legal or security advice. Snippets <a href="/LICENSE-SNIPPETS.txt">MIT-0</a> · code <a href="/LICENSE.txt">MIT</a> · data <a href="/data/tools.json">tools.json</a> under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</p>
       </div>
     </div>
