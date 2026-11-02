@@ -5,20 +5,20 @@ import { formatJson, highlight } from './highlight.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// [label, badge class, icon]. Only a flag we set counts as "applied"; everything is unverified.
+// [label, badge class, icon]. Only a flag we set counts as "applied". The results
+// notice says once that flags are unverified, so the labels don't repeat it.
 const STATUS = {
-  locked: ['Read-only flag applied (unverified)', 'read', 'lock'],
-  already: ['Read-only flag already set (unverified)', 'read', 'lock'],
+  locked: ['Read-only flag applied', 'read', 'lock'],
+  already: ['Read-only flag already set', 'read', 'lock'],
   readonly: ['Documented as read-only', 'read', 'info'],
   'unsafe-version': ['Unsafe version: update it', 'stop', 'warn'],
   'no-readonly': ['No read-only mode', 'noro', 'no'],
   unknown: ['Unknown: not changed', 'unknown', 'q'],
   deprecated: ['Deprecated: replace it', 'stop', 'no'],
-  invalid: ['Invalid entry', 'stop', 'x'],
-  disabled: ['Disabled', 'none', 'no']
+  invalid: ['Invalid entry', 'stop', 'x']
 };
-const SHORT = { locked: 'flag applied', already: 'already set', readonly: 'documented read-only', 'unsafe-version': 'unsafe version', 'no-readonly': 'no read-only mode', unknown: 'unknown', deprecated: 'deprecated', invalid: 'invalid', disabled: 'disabled' };
-const ORDER = ['invalid', 'unsafe-version', 'deprecated', 'no-readonly', 'unknown', 'locked', 'already', 'readonly', 'disabled'];
+const SHORT = { locked: 'flag applied', already: 'already set', readonly: 'documented read-only', 'unsafe-version': 'unsafe version', 'no-readonly': 'no read-only mode', unknown: 'unknown', deprecated: 'deprecated', invalid: 'invalid' };
+const ORDER = ['invalid', 'unsafe-version', 'deprecated', 'no-readonly', 'unknown', 'locked', 'already', 'readonly'];
 const PROBLEM = new Set(['invalid', 'unsafe-version', 'deprecated', 'no-readonly', 'unknown']);
 const icon = n => `<span class="i i-${n}" aria-hidden="true"></span>`;
 const badge = (s, prefix = '') => { const [l, c, i] = STATUS[s] || [s, 'none', 'q']; return `<span class="badge ${c} sm">${icon(i)}${prefix}${esc(l)}</span>`; };
@@ -70,7 +70,9 @@ function render(res) {
   files.set('md', { text: markdownSummary(res, results), file: 'lockdown-summary.md' });
   $('out').innerHTML = `<h2 class="sr" id="results-h" tabindex="-1">Results</h2>
     <div class="summary-bar"><div class="sum">${summary}</div><button type="button" class="btn ghost sm" data-copy-md>Copy summary as Markdown</button></div>
-    <p class="notice small">${icon('info')}<span><strong>Unverified.</strong> Flags come from vendor docs, not our tests. Review the changes, then give every server a read-only credential. This is not a security guarantee.</span></p>
+    <p class="notice small">${icon('info')}<span>${results.some(r => r.status === 'locked' || r.status === 'already' || r.status === 'readonly')
+      ? '<strong>Unverified.</strong> Flags come from vendor docs, not our tests. Review the changes, then give every server a read-only credential. This is not a security guarantee.'
+      : '<strong>Nothing was locked.</strong> We could not set a read-only flag on any of these servers, so the deny list blocks them. Give every server a read-only credential.'}</span></p>
     ${tabs}
     <h3 class="details-h">Per-server details</h3>
     <ul class="results">${items}</ul>`;
@@ -79,7 +81,15 @@ function render(res) {
   if (st) st.textContent = `${results.length} server${results.length === 1 ? '' : 's'} checked: ` + ORDER.filter(s => res.counts[s]).map(s => `${res.counts[s]} ${SHORT[s]}`).join(', ') + '.';
 }
 
+// Back to the empty state: no stale results (or tokens in them) next to an error.
+function resetOut() {
+  files.clear();
+  $('out').innerHTML = $('out').dataset.empty || '';
+  const st = $('ld-status'); if (st) st.textContent = '';
+}
+
 function showError(msg) {
+  resetOut();
   const err = $('err');
   err.innerHTML = `${icon('warn')}<span><strong>Error:</strong> ${esc(msg)}</span>`; err.hidden = false;
 }
@@ -98,10 +108,10 @@ async function run(focusResults = false) {
 
 $('run').addEventListener('click', () => run(true));
 $('cfg').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run(); });
-$('clear')?.addEventListener('click', () => { $('cfg').value = ''; $('err').hidden = true; files.clear(); $('out').innerHTML = $('out').dataset.empty || ''; $('cfg').focus(); });
+$('clear')?.addEventListener('click', () => { $('cfg').value = ''; $('err').hidden = true; resetOut(); $('cfg').focus(); });
 $('out').dataset.empty = $('out').innerHTML;
 // Don't leave a pasted config (and any token in it) sitting in the page or the back/forward cache.
-addEventListener('pagehide', () => { $('cfg').value = ''; files.clear(); });
+addEventListener('pagehide', () => { $('cfg').value = ''; resetOut(); });
 
 $('out').addEventListener('click', async e => {
   const dl = e.target.closest('[data-dl]');
