@@ -66,7 +66,7 @@ ${body}
       <div>
         <p class="logo small-logo" role="img" aria-label="${esc(site.name)}">${MARK}<span class="word" aria-hidden="true">Presets</span></p>
         <p class="muted small">${esc(site.tagline)}.</p>
-        <p class="small"><strong>A RED Standard product.</strong> <span class="muted">© ${(site.data_checked || '').slice(0, 4)} RED Standard LLC.</span></p>
+        <p class="small"><strong>A RED Standard product.</strong> <span class="muted">© ${(site.data_checked || '').slice(0, 4)} ${esc(site.owner?.legal_name || site.owner?.organization || 'RED Standard')}.</span></p>
       </div>
       <div class="small">
         <p><a href="/how-we-label/">How we label</a> · <a href="/about/">About</a> · <a href="/terms/">Terms</a> · <a href="/disclosure/">Disclosure policy</a> · <a href="/sitemap.xml">Sitemap</a></p>

@@ -4,7 +4,7 @@ import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, clas
 
 export const CORRECTIONS = 'corrections@redpresets.dev';
 export const SECURITY = 'security@redpresets.dev';
-const PUBLISHER = { '@type': 'Organization', name: 'RED Standard LLC' };
+const publisher = site => ({ '@type': 'Organization', name: ownerOf(site).legal });
 export const HELLO = 'hello@redpresets.dev';
 // Whether these addresses deliver yet is one config value (site.launch.email_live), checked by
 // `LAUNCH=1 npm run validate`. The links themselves never carry placeholder text.
@@ -141,7 +141,7 @@ export function home(d) {
   return {
     path: '/', title: `${site.name}: read-only MCP presets for DevOps`, description: site.description, body,
     jsonld: [
-      { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url + '/', description: site.description, publisher: PUBLISHER },
+      { '@context': 'https://schema.org', '@type': 'WebSite', name: site.name, url: site.url + '/', description: site.description, publisher: publisher(site) },
       { '@context': 'https://schema.org', '@type': 'ItemList', name: 'DevOps MCP servers', numberOfItems: live.length, itemListElement: live.map((t, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.url}/tools/${t.slug}/`, name: t.name })) }
     ],
   };
@@ -260,7 +260,7 @@ export function toolPage(d, t, preset) {
     body,
     jsonld: [
       crumbs(site, [['Home', '/'], [cat.name, `/category/${cat.slug}/`], [t.name, `/tools/${t.slug}/`]]),
-      { '@context': 'https://schema.org', '@type': 'TechArticle', headline: `${t.name}: read-only setup`, description: plain(t.summary), url: `${site.url}/tools/${t.slug}/`, dateModified: t.last_checked, publisher: PUBLISHER, about: { '@type': 'SoftwareApplication', name: t.name, applicationCategory: 'DeveloperApplication', url: t.source.url } }
+      { '@context': 'https://schema.org', '@type': 'TechArticle', headline: `${t.name}: read-only setup`, description: plain(t.summary), url: `${site.url}/tools/${t.slug}/`, dateModified: t.last_checked, publisher: publisher(site), about: { '@type': 'SoftwareApplication', name: t.name, applicationCategory: 'DeveloperApplication', url: t.source.url } }
     ],
   };
 }
@@ -370,11 +370,11 @@ export function methodPage(d) {
   <h2 id="client-formats">Client formats we follow</h2>
   <p>Each preset is written in the format the client documents. These are the pages we checked (${fmtDate(site.data_checked)}):</p>
   <ul class="sources">
-    <li>${ext('https://code.claude.com/docs/en/mcp', 'Claude Code: MCP')} <span class="muted small">— <code>.mcp.json</code>; remote servers need <code>"type": "http"</code>; <code>\${VAR}</code> and <code>\${VAR:-default}</code> expansion</span></li>
-    <li>${ext('https://code.claude.com/docs/en/permissions', 'Claude Code: permissions')} <span class="muted small">— <code>mcp__server</code> and <code>mcp__server__tool</code> rules in <code>.claude/settings.json</code></span></li>
-    <li>${ext('https://developers.openai.com/codex/mcp', 'Codex: MCP')} <span class="muted small">— <code>[mcp_servers.name]</code> in <code>~/.codex/config.toml</code>, <code>env_http_headers</code>, <code>bearer_token_env_var</code>, <code>default_tools_approval_mode</code></span></li>
-    <li>${ext('https://cursor.com/docs/mcp', 'Cursor: MCP')} <span class="muted small">— <code>.cursor/mcp.json</code>; <code>\${env:NAME}</code> interpolation</span></li>
-    <li>${ext('https://cursor.com/docs/reference/permissions', 'Cursor: permissions.json')} <span class="muted small">— <code>mcpAllowlist</code>; "Not a security boundary"</span></li>
+    <li>${ext('https://code.claude.com/docs/en/mcp', 'Claude Code: MCP')} <span class="muted small">: <code>.mcp.json</code>; remote servers need <code>"type": "http"</code>; <code>\${VAR}</code> and <code>\${VAR:-default}</code> expansion</span></li>
+    <li>${ext('https://code.claude.com/docs/en/permissions', 'Claude Code: permissions')} <span class="muted small">: <code>mcp__server</code> and <code>mcp__server__tool</code> rules in <code>.claude/settings.json</code></span></li>
+    <li>${ext('https://developers.openai.com/codex/mcp', 'Codex: MCP')} <span class="muted small">: <code>[mcp_servers.name]</code> in <code>~/.codex/config.toml</code>, <code>env_http_headers</code>, <code>bearer_token_env_var</code>, <code>default_tools_approval_mode</code></span></li>
+    <li>${ext('https://cursor.com/docs/mcp', 'Cursor: MCP')} <span class="muted small">: <code>.cursor/mcp.json</code>; <code>\${env:NAME}</code> interpolation</span></li>
+    <li>${ext('https://cursor.com/docs/reference/permissions', 'Cursor: permissions.json')} <span class="muted small">: <code>mcpAllowlist</code>; "Not a security boundary"</span></li>
   </ul>
   <h2>Sources and dates</h2>
   <p>Every claim links the page we read and the date we read it. GitHub stats come from the GitHub API and are refreshed by a script that flags changes (stars, releases, archived, renamed, license). If a repo hasn't been pushed in 180 days we mark it stale.</p>
@@ -388,6 +388,20 @@ export function methodPage(d) {
 }
 
 // ---------------- About ----------------
+// Owner-provided names only (data/site.json "owner"); nothing here invents a person.
+function ownerOf(site) {
+  const o = site.owner || {};
+  return { org: o.organization || 'RED Standard', legal: o.legal_name || o.organization || 'RED Standard', person: (o.person || '').trim(), url: o.url || '' };
+}
+function aboutWho(site) {
+  const o = ownerOf(site);
+  const org = o.url ? `<a href="${esc(o.url)}" rel="noopener">${esc(o.org)}</a>` : esc(o.org);
+  return o.person
+    ? `${esc(site.name)} is made by ${esc(o.person)} at ${org}, a small independent shop that builds tools for developers who work with AI agents.`
+    : `${esc(site.name)} is made and maintained by ${org}, a small independent shop that builds tools for developers who work with AI agents.`;
+}
+export { ownerOf };
+
 export function aboutPage(d) {
   const { site } = d;
   const body = `
@@ -396,7 +410,7 @@ export function aboutPage(d) {
   <h1>About &amp; disclaimer</h1>
   <p class="lead">${esc(site.name)} is a directory of MCP servers for DevOps and SRE work, with read-only presets for Claude Code, Codex and Cursor. A RED Standard product.</p>
   <h2 id="who">Who's behind it</h2>
-  <p>${esc(site.name)} is made and maintained by RED Standard LLC, a small independent software company that builds tools for developers who work with AI agents. RED Standard is the umbrella name for its products. We use these agents against real infrastructure ourselves, which is why this site starts from one question: what can this server break, and what stops it?</p>
+  <p>${aboutWho(site)} Everything here starts from one question you should ask before giving an agent any server: what can it break, and what stops it?</p>
   <p>Every label and preset is written by hand from the vendor's own docs or source, with the page and date we read. Nobody pays for a label.</p>
   <h2 id="corrections">Corrections</h2>
   <p>Vendors change flags between releases, and we will get things wrong. ${correctionLink()}. Include the tool, what's wrong and a link to the source. Fixes show the date they were made. Security issues with this site go to <a href="mailto:${SECURITY}">${SECURITY}</a>; see <a href="/disclosure/">our disclosure policy</a>.</p>
@@ -426,7 +440,7 @@ export function termsPage(d) {
   ${crumbNav([['Home', '/'], ['Terms', '/terms/']])}
   <h1>Terms of use</h1>
   <p class="lead">Short version: the presets are free, unverified and come with no warranty. Always use a read-only credential.</p>
-  <p class="small muted">Last updated ${fmtDate(site.data_checked)}. ${esc(site.domain)} is operated by RED Standard LLC.</p>
+  <p class="small muted">Last updated ${fmtDate(site.terms_updated || site.data_checked)}. ${esc(site.domain)} is operated by ${esc(ownerOf(site).legal)}.</p>
   <h2>1. What this site is</h2>
   <p>${esc(site.name)} publishes labels, configuration presets and a browser-based tool that rewrites MCP configuration files. It is general information, not legal, security or compliance advice.</p>
   <h2>2. No warranty</h2>
@@ -434,13 +448,13 @@ export function termsPage(d) {
   <h2>3. Your responsibility</h2>
   <p>You are responsible for what you install and run, and for the access you give any AI agent or MCP server. Review every config before you use it, and test it outside production first.</p>
   <h2>4. Limitation of liability</h2>
-  <p>To the extent the law allows, RED Standard LLC is not liable for any indirect, incidental, special or consequential damages, or for any loss of data, revenue or systems, arising from use of this site, its presets or its tools. Where liability can't be excluded, it is limited to US $50.</p>
+  <p>To the extent the law allows, ${esc(ownerOf(site).legal)} is not liable for any indirect, incidental, special or consequential damages, or for any loss of data, revenue or systems, arising from use of this site, its presets or its tools. Where liability can't be excluded, it is limited to US $50.</p>
   <h2>5. Licenses</h2>
   <ul>
     <li>Config snippets and presets you copy or download from the site: <a href="/LICENSE-SNIPPETS.txt">MIT No Attribution (MIT-0)</a>. Paste them anywhere, no credit needed.</li>
     <li>The site's own code: <a href="/LICENSE.txt">MIT License</a>.</li>
     <li>Tool data (labels, flags, sources), including the <a href="/data/tools.json">tools.json download</a>: <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. Credit "${esc(site.name)} (${esc(site.domain)})".</li>
-    <li>Fonts: Inter and JetBrains Mono, under the <a href="/fonts/LICENSE-Inter.txt">SIL Open Font License</a>.</li>
+    <li>Fonts: Inter and a monospace font, both under the SIL OFL. The license texts are in <a href="/fonts/LICENSE-Inter.txt">/fonts/</a>.</li>
   </ul>
   <h2>6. Third parties</h2>
   <p>Product names and trademarks belong to their owners. Links to other sites are for reference; we don't control them.</p>
@@ -466,7 +480,7 @@ export function disclosurePage(d) {
   <h2 id="maintainers">For MCP server maintainers</h2>
   <ul>
     <li><strong>A label is wrong.</strong> ${correctionLink('Maintainer correction')}. Link the doc, release or commit. We fix confirmed errors and show the date.</li>
-    <li><strong>We found a read-only bypass in your server.</strong> We report it to you privately first, through your security policy or GitHub private advisory, and wait for a fix or 90 days, whichever comes first, before we publish details. In the meantime the label may change to "No read-only mode" without saying why.</li>
+    <li><strong>We found a read-only bypass in your server.</strong> We report it to you privately first, through your security policy or a private security advisory on the repo, and wait for a fix or 90 days, whichever comes first, before we publish details. In the meantime the label may change to "No read-only mode" without saying why.</li>
     <li><strong>A published CVE or advisory.</strong> We link your advisory and the fixed version, and our lock-down tool flags versions below it.</li>
   </ul>
   <h2>What we publish</h2>
