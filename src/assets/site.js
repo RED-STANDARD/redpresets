@@ -80,6 +80,8 @@ if (q) {
     }
     if (empty) empty.hidden = shown > 0;
     if (echo) echo.textContent = q.value.trim() ? `“${q.value.trim()}”` : 'this filter';
+    const clr = document.querySelector('[data-filter-clear]');
+    if (clr) clr.textContent = q.value.trim() && mode !== 'all' ? 'Clear search and filters' : mode !== 'all' ? 'Clear filters' : 'Clear search';
     table.querySelector('thead').hidden = shown === 0;
     if (count) count.textContent = `${shown} tool${shown === 1 ? '' : 's'} shown`;
     // chip counts follow the text query, so "Can delete 12" never sits next to 4 visible rows
@@ -120,19 +122,31 @@ for (const table of $$('table.tools')) {
     btn.addEventListener('click', () => {
       const first = th.dataset.sortFirst === 'desc' ? 'descending' : 'ascending';
       const cycle = [first, first === 'ascending' ? 'descending' : 'ascending', null];
-      const next = cycle[(cycle.indexOf(th.getAttribute('aria-sort')) + 1) % 3];
-      for (const x of $$('th[data-sort]', table)) x.removeAttribute('aria-sort');
-      const rows = original.slice();
-      if (next) {
-        const prop = 'sort' + key[0].toUpperCase() + key.slice(1);
-        const dir = next === 'descending' ? -1 : 1;
-        const cmp = key === 'risk' ? (a, b) => a.dataset[prop] - b.dataset[prop] : (a, b) => a.dataset[prop].localeCompare(b.dataset[prop]);
-        rows.sort((a, b) => dir * cmp(a, b) || a.dataset.sortName.localeCompare(b.dataset.sortName));
-        th.setAttribute('aria-sort', next);
-      }
-      body.append(...rows);
+      sortBy(th, cycle[(cycle.indexOf(th.getAttribute('aria-sort')) + 1) % 3], true);
     });
   }
+  const sortBy = (th, next, save) => {
+    const key = th.dataset.sort;
+    for (const x of $$('th[data-sort]', table)) x.removeAttribute('aria-sort');
+    const rows = original.slice();
+    if (next) {
+      const prop = 'sort' + key[0].toUpperCase() + key.slice(1);
+      const dir = next === 'descending' ? -1 : 1;
+      const cmp = key === 'risk' ? (a, b) => a.dataset[prop] - b.dataset[prop] : (a, b) => a.dataset[prop].localeCompare(b.dataset[prop]);
+      rows.sort((a, b) => dir * cmp(a, b) || a.dataset.sortName.localeCompare(b.dataset.sortName));
+      th.setAttribute('aria-sort', next);
+    }
+    body.append(...rows);
+    // shareable like the filters: ?sort=risk-desc
+    if (save && table === document.querySelector('table.tools')) {
+      const u = new URL(location.href);
+      next ? u.searchParams.set('sort', `${key}-${next === 'descending' ? 'desc' : 'asc'}`) : u.searchParams.delete('sort');
+      if (u.href !== location.href) history.replaceState(null, '', u);
+    }
+  };
+  const m = table === document.querySelector('table.tools') && /^(\w+)-(asc|desc)$/.exec(new URLSearchParams(location.search).get('sort') || '');
+  const th0 = m && $$('th[data-sort]', table).find(x => x.dataset.sort === m[1]);
+  if (th0) sortBy(th0, m[2] === 'desc' ? 'descending' : 'ascending', false);
 }
 
 // hero search: hands the query to the tool table filter (shown only when JS runs)

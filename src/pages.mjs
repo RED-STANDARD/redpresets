@@ -105,7 +105,7 @@ export function home(d) {
 <section class="wrap" id="tools" aria-labelledby="tools-h">
   <div class="section-head">
     <h2 id="tools-h">All tools</h2>
-    <p class="muted small">Updated ${fmtDate(site.data_checked)} · ${noRo} have no known read-only mode: for those, the credential is your only control.</p>
+    <p class="muted small">Labels checked ${fmtDate(site.data_checked)} · stars ${fmtDate(site.stats_fetched)} · ${noRo} have no known read-only mode: for those, the credential is your only control.</p>
   </div>
   <div class="filters" role="search">
     <label class="sr" for="q">Search tools by name, vendor, package, label or flag</label>
@@ -117,7 +117,7 @@ export function home(d) {
   <p class="filter-count" data-filter-count aria-live="polite">${live.length} tools shown</p>
   ${toolTable(live, categories)}
   <div class="empty-state" data-filter-empty hidden><p>No tools match <strong data-filter-q></strong>.</p><p class="small"><button type="button" class="linkish" data-filter-clear>Clear search</button> · <a href="/deprecated/">Check the deprecated list</a> · <a href="mailto:${CORRECTIONS}?subject=${encodeURIComponent('Suggest a server')}">Suggest a server</a></p></div>
-  <p class="small muted">Labels are provisional: from vendor docs, not sandbox-tested yet. Stars and releases from GitHub, fetched ${fmtDate(site.stats_fetched)}.</p>
+  <p class="small muted">Labels are provisional: from vendor docs, not sandbox-tested yet. Stars and releases come from GitHub.</p>
 </section>
 
 <section class="wrap split">
@@ -506,7 +506,7 @@ export function lockdownPage(d) {
       <p id="ld-status" class="sr" role="status" aria-live="polite"></p>
     </div>
     <div id="out">
-      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">"Locked" means we recognised every part of how the server starts and switched on its documented read-only setting. Anything we don't recognise stays as you wrote it and goes on the deny list. The switches come from vendor docs; none are sandbox-tested yet.</p></div>
+      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">"Locked" means we recognized every part of how the server starts and switched on its documented read-only setting. Anything we don't recognize stays as you wrote it and goes on the deny list. The switches come from vendor docs; none are sandbox-tested yet.</p></div>
     </div>
   </div>
 </div>`;

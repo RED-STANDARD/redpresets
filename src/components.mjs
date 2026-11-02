@@ -43,9 +43,8 @@ export function classPath(t) {
   const d = t.labels.default_class, st = presetState(t);
   const def = classBadge(d, { small: true });
   if (t.status === 'deprecated' || t.status === 'archived') return def;
-  if (st === 'read' && d === 'read') return `${def}<span class="muted xs note-after">built in</span>`;
+  if (st !== 'none' && d === 'read') return `${def}<span class="muted xs note-after">already, nothing to change</span>`;
   if (st === 'read') return `${def}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}`;
-  if (st === 'nopreset') return `${def}<span class="muted xs note-after">no preset yet</span>`;
   return `${def}<span class="muted xs note-after">no read-only mode</span>`;
 }
 
@@ -67,7 +66,7 @@ export function toolRow(t, cats, { showCat = true } = {}) {
   const risk = (presetState(t) === 'read' ? 0 : 10) + ({ read: 0, write: 2, unknown: 3, destructive: 4 }[t.labels.default_class] ?? 3);
   return `<tr data-name="${esc(searchText(t, cats))}" data-sort-name="${esc(t.name.toLowerCase())}" data-sort-cat="${esc(catNames.toLowerCase())}" data-sort-risk="${risk}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
   <td><a href="/tools/${t.slug}/" class="tname">${esc(t.name)}</a>${t.vendor.official ? '<span class="official" title="Published by the vendor">official</span>' : ''} ${statusBadge(t.status)}<div class="muted small">${esc(t.vendor.name)}</div></td>
-  ${showCat ? `<td class="hide-sm">${esc(catNames)}</td>` : ''}
+  ${showCat ? `<td class="hide-sm cat">${esc(catNames)}</td>` : ''}
   <td class="cls">${classPath(t)}</td>
   <td class="hide-sm">${flagChips(t.labels.flags)}</td>
 </tr>`;
@@ -75,7 +74,7 @@ export function toolRow(t, cats, { showCat = true } = {}) {
 
 export function toolTable(tools, cats, id = 'tools', { showCat = true } = {}) {
   return `<div class="table-wrap"><table class="tools" id="${id}">
-<thead><tr><th data-sort="name">Tool</th>${showCat ? '<th class="hide-sm" data-sort="cat">Category</th>' : ''}<th data-sort="risk" data-sort-first="desc">Default → with our preset</th><th class="hide-sm">Flags</th></tr></thead>
+<thead><tr><th data-sort="name">Tool</th>${showCat ? '<th class="hide-sm" data-sort="cat">Category</th>' : ''}<th data-sort="risk" data-sort-first="desc" title="Riskiest first: no read-only preset, then can delete, unknown, can write, read">Default / Preset</th><th class="hide-sm">Flags</th></tr></thead>
 <tbody>${join(tools, t => toolRow(t, cats, { showCat }))}</tbody></table></div>`;
 }
 

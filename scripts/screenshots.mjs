@@ -103,13 +103,33 @@ try {
   const noneCount = await page.textContent('[data-filter-count]');
   await page.fill('#q', 'zzzz-nothing');
   if (await page.isHidden('[data-filter-empty]')) problems.push('home: empty state not shown');
+  if ((await page.textContent('[data-filter-clear]')) !== 'Clear search and filters') problems.push('home: empty state button does not say "Clear search and filters"');
   await page.click('[data-filter-clear]');
   const allCount = await page.textContent('[data-filter-count]');
   await page.fill('#q', 'grafana/mcp-grafana');
   const pkgRows = await page.$$eval('table.tools tbody tr:not([hidden])', r => r.length);
   if (pkgRows < 1) problems.push('home: search by image name found nothing');
   console.log('filter:', noneCount, '/', allCount, '/ image search rows:', pkgRows);
+  // sort is kept in the URL and restored on load
+  await page.fill('#q', '');
+  await page.click('th[data-sort=risk] .sort');
+  if (!page.url().includes('sort=risk-desc')) problems.push(`home: sort not in URL (${page.url()})`);
+  await page.goto(base + '/?sort=name-desc', { waitUntil: 'networkidle' });
+  if ((await page.getAttribute('th[data-sort=name]', 'aria-sort')) !== 'descending') problems.push('home: ?sort=name-desc not restored');
   await page.close();
+  // mobile table rows as cards, and tablet lock-down after a run
+  for (const [label, vp] of [['mobile', { width: 390, height: 844 }], ['tablet', { width: 820, height: 1180 }]]) {
+    const c = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
+    const pg = await c.newPage();
+    await pg.goto(base + '/', { waitUntil: 'networkidle' });
+    await (await pg.$('.table-wrap')).screenshot({ path: path.join(OUT, `home-table.${label}.png`) });
+    await pg.goto(base + '/lockdown/', { waitUntil: 'networkidle' });
+    await pg.click('#samples summary'); await pg.click('[data-sample=mixed]');
+    await pg.waitForSelector('.results li');
+    await pg.screenshot({ path: path.join(OUT, `lockdown-result-viewport.${label}.png`) });
+    if (label === 'tablet') await pg.screenshot({ path: path.join(OUT, 'lockdown-result.tablet.png'), fullPage: true });
+    await c.close();
+  }
   // no JS: every tab panel is visible on a tool page
   const njs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 900 } });
   const np = await njs.newPage();

@@ -53,7 +53,7 @@ ${ld}
     <a class="logo" href="/" aria-label="${esc(site.name)} home">${wordmark(site)}</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav id="site-nav" aria-label="Main">
-      ${NAV.map(([h, l, c]) => `<a href="${h}"${c ? ` class="${c}"` : ''}${(h !== '/#tools' && path.startsWith(h)) ? ' aria-current="page"' : ''}>${l}</a>`).join('')}
+      ${NAV.map(([h, l, c]) => `<a href="${h}"${c ? ` class="${c}"` : ''}${(h === '/#tools' ? /^\/(tools|category)\//.test(path) : path.startsWith(h)) ? ` aria-current="${h === '/#tools' ? 'true' : 'page'}"` : ''}>${l}</a>`).join('')}
     </nav>
   </div>
 </header>
@@ -70,8 +70,7 @@ ${body}
       </div>
       <div class="small">
         <p><a href="/how-we-label/">How we label</a> · <a href="/about/">About</a> · <a href="/terms/">Terms</a> · <a href="/disclosure/">Disclosure policy</a> · <a href="/sitemap.xml">Sitemap</a></p>
-        <p class="muted">Labels are provisional: taken from docs, not yet tested in our sandbox. Data checked ${esc(site.data_checked_label)}. Not legal or security advice. Only a read-only credential is a real boundary.</p>
-        <p class="muted">Snippets <a href="/LICENSE-SNIPPETS.txt">MIT-0</a> · code <a href="/LICENSE.txt">MIT</a> · data <a href="/data/tools.json">tools.json</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a> · fonts <a href="/fonts/LICENSE-Inter.txt">OFL</a></p>
+        <p class="muted">Labels are provisional (from docs, not sandbox-tested), checked ${esc(site.data_checked_label)}. Not legal or security advice. Snippets <a href="/LICENSE-SNIPPETS.txt">MIT-0</a> · code <a href="/LICENSE.txt">MIT</a> · data <a href="/data/tools.json">tools.json</a> under <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>.</p>
       </div>
     </div>
   </div>

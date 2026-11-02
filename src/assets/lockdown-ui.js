@@ -78,7 +78,7 @@ function render(res) {
     <div class="stale-bar" hidden>${icon('warn')}<span>Input changed, run again. Copy and Download are off until you do.</span><button type="button" class="btn sm" data-rerun>Run again</button></div>
     <div class="summary-bar"><div class="sum">${summary}</div><button type="button" class="btn ghost sm" data-copy-md>Copy summary as Markdown</button></div>
     <p class="notice small">${icon('info')}<span>${results.some(r => r.status === 'locked' || r.status === 'already' || r.status === 'readonly')
-      ? '<strong>What "locked" means:</strong> we recognised every part of how the server starts and switched on its documented read-only setting. The settings come from vendor docs, not our tests, so review the changes and give every server a read-only credential too. Anything we didn\'t recognise is unchanged and on the deny list.'
+      ? '<strong>What "locked" means:</strong> we recognized every part of how the server starts and switched on its documented read-only setting. The settings come from vendor docs, not our tests, so review the changes and give every server a read-only credential too. Anything we didn\'t recognize is unchanged and on the deny list.'
       : '<strong>Nothing was locked.</strong> We could not set a read-only flag on any of these servers, so the deny list blocks them. Give every server a read-only credential.'}</span></p>
     ${tabs}
     <h3 class="details-h">Per-server details</h3>

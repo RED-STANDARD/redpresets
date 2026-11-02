@@ -74,14 +74,17 @@ h3{letter-spacing:-.01em}
 #site-nav a[aria-current]{box-shadow:inset 0 -2px 0 var(--red);border-radius:8px 8px 0 0}
 #site-nav a.nav-cta{background:var(--red);color:var(--on-red);font-weight:650}
 #site-nav a.nav-cta:hover{background:var(--red-d)}
+#site-nav a.nav-cta[aria-current]{box-shadow:none;border-radius:8px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.3em}
+#site-nav a.nav-cta{margin-left:10px}
 .nav-toggle{display:none;margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;padding:7px 14px;color:var(--fg);font:500 .95rem var(--sans);min-height:40px}
-@media (min-width:761px) and (max-width:960px){#site-nav a{padding:7px 8px;font-size:.9rem}}
+@media (min-width:761px) and (max-width:960px){#site-nav a{padding:7px 7px;font-size:.88rem}.header-inner{gap:12px}}
 @media (max-width:760px){
   .nav-toggle{display:block}
   #site-nav{display:none;position:absolute;top:64px;left:0;right:0;flex-direction:column;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px 14px;box-shadow:0 12px 24px rgba(0,0,0,.12)}
   #site-nav.open{display:flex}
   #site-nav a{padding:11px 12px}
   #site-nav a[aria-current]{box-shadow:inset 3px 0 0 var(--red);border-radius:0 8px 8px 0}
+  #site-nav a.nav-cta{margin-left:0;margin-top:6px}
 }
 
 /* hero: dark band in both modes */
@@ -145,7 +148,7 @@ a.card:hover{border-color:var(--fg);color:inherit}
 .card-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .card-foot{margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .count{font-size:.82rem;font-weight:700;background:var(--gray-bg);color:var(--fg);border-radius:99px;padding:0 9px}
-.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:40px auto;align-items:stretch}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:40px auto;align-items:start}
 .split>.card{display:flex;flex-direction:column}.split>.card .more{margin-top:auto;padding-top:8px}
 .split h2{font-size:1.15rem;margin:0 0 .4em}
 .more{font-weight:600}
@@ -405,3 +408,19 @@ button:disabled{opacity:.5;cursor:not-allowed}
 #out .tabs [role=tab]:last-child{margin-right:0}
 .one-row .btn{white-space:nowrap}
 @media (max-width:420px){.one-row{gap:8px}.one-row .btn{padding-inline:13px}.one-row .btn.text{padding-inline:6px}}
+/* F12: red underlines for prose links only; lists, cards, tables and the footer underline in ink on hover */
+:is(li, .site-footer, .card, .tools, .crumbs, .facts, nav) a:not(.btn):not(.nav-cta){text-decoration:none}
+:is(li, .site-footer, .card, .tools, .crumbs, .facts) a:not(.btn):hover{text-decoration:underline;text-decoration-color:currentColor;color:var(--fg)}
+/* F14/#31: on phones each table row is a compact card with "Default / Preset" on one line */
+@media (max-width:640px){
+  table.tools thead tr{display:flex;justify-content:space-between}
+  table.tools thead th{border:0;background:none;padding:8px 10px}
+  table.tools{border-top:1px solid var(--line)}
+  table.tools tbody tr{display:grid;grid-template-columns:1fr;padding:10px;border-bottom:1px solid var(--line)}
+  table.tools tbody tr:last-child{border-bottom:0}
+  table.tools tbody tr[hidden]{display:none}
+  table.tools tbody td{display:block;padding:0;border:0}
+  table.tools tbody td.cls{white-space:nowrap;margin-top:6px}
+  table.tools tbody td.cat{font-size:13px;color:var(--muted)}
+  .tools .arrow{display:inline;margin:0 4px}
+}
