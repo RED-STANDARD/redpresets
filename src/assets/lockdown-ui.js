@@ -17,8 +17,10 @@ const STATUS = {
   deprecated: ['Deprecated: replace it', 'stop', 'no'],
   invalid: ['Invalid entry', 'stop', 'x']
 };
-const SHORT = { locked: 'flag applied', already: 'already set', readonly: 'documented read-only', 'unsafe-version': 'unsafe version', 'no-readonly': 'no read-only mode', unknown: 'unknown', deprecated: 'deprecated', invalid: 'invalid' };
+// Count-safe labels: "1 locked", "8 locked", "2 with no read-only mode".
+const SHORT = { locked: 'locked', already: 'already read-only', readonly: 'read-only by docs', 'unsafe-version': 'on an unsafe version', 'no-readonly': 'with no read-only mode', unknown: 'unknown', deprecated: 'deprecated', invalid: 'invalid' };
 const ORDER = ['invalid', 'unsafe-version', 'deprecated', 'no-readonly', 'unknown', 'locked', 'already', 'readonly'];
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const PROBLEM = new Set(['invalid', 'unsafe-version', 'deprecated', 'no-readonly', 'unknown']);
 const icon = n => `<span class="i i-${n}" aria-hidden="true"></span>`;
 const badge = (s, prefix = '') => { const [l, c, i] = STATUS[s] || [s, 'none', 'q']; return `<span class="badge ${c} sm">${icon(i)}${prefix}${esc(l)}</span>`; };
@@ -40,7 +42,7 @@ const code = (id, text, file, base) => {
 const baseName = p => p.split('/').pop();
 
 function markdownSummary(res, results) {
-  const lines = [`Locked down ${results.length} MCP server${results.length === 1 ? '' : 's'} with redpresets.dev (unverified presets; read-only credentials still required):`, ''];
+  const lines = [`Checked ${plural(results.length, 'MCP server')} with redpresets.dev (unverified presets; read-only credentials still required):`, ''];
   for (const r of results) lines.push(`- \`${r.name}\`: ${SHORT[r.status] || r.status}${r.ctx.changes.length ? ` (${r.ctx.changes.join('; ')})` : ''}`);
   return lines.join('\n') + '\n';
 }
@@ -48,54 +50,74 @@ function markdownSummary(res, results) {
 function render(res) {
   files.clear();
   const results = [...res.results].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
-  const summary = ORDER.filter(s => res.counts[s]).map(s => `<span class="sum-item s-${s}"><strong>${res.counts[s]}</strong> ${esc(SHORT[s])}</span>`).join('<span aria-hidden="true">·</span>');
+  const summary = ORDER.filter(s => res.counts[s]).map(s => `<span class="sum-item s-${s}"><strong>${res.counts[s]}</strong> ${esc(SHORT[s])}</span>`).join('');
   const items = results.map(r => {
     const tool = r.tool ? `<a href="/tools/${esc(r.tool.slug)}/">${esc(r.tool.name)}</a>` : '<span class="muted">not in directory</span>';
     const changes = r.ctx.changes.map(c => `<li class="chg"><span class="sr">Changed: </span><code>${esc(c)}</code></li>`).join('');
     const warns = r.ctx.warnings.map(w => `<li class="${w.startsWith('Credential:') ? 'muted' : 'wrn'}">${esc(w)}</li>`).join('');
-    return `<li data-status="${esc(r.status)}"><details${PROBLEM.has(r.status) || r.ctx.warnings.some(w => w.startsWith('Credential check')) ? ' open' : ''}><summary class="rh"><code>${esc(r.name)}</code>${badge(r.status)}<span class="small muted">${esc(r.transport)} · ${tool}</span></summary>${changes || warns ? `<ul>${changes}${warns}</ul>` : '<p class="small muted">No changes.</p>'}</details></li>`;
+    return `<li data-status="${esc(r.status)}"><details${PROBLEM.has(r.status) || r.ctx.warnings.some(w => w.startsWith('Credential check')) ? ' open' : ''}><summary class="rh"><code>${esc(r.name)}</code>${badge(r.status)}<span class="small muted meta">${esc(r.transport)} · ${tool}${r.scope ? ` · <code>${esc(r.scope)}</code>` : ''}</span></summary>${changes || warns ? `<ul>${changes}${warns}</ul>` : '<p class="small muted">No changes.</p>'}</details></li>`;
   }).join('');
   const perms = res.claudeSettings.permissions;
+  // Only the permissions block: pasting a whole settings.json over yours would wipe your other settings.
+  const snippet = { permissions: Object.fromEntries(Object.entries(perms).filter(([, v]) => Array.isArray(v) && v.length)) };
   let tomlBase = null;
   try { tomlBase = toCodexToml(Object.fromEntries(Object.entries(res.originalServers).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)))); } catch { tomlBase = null; }
   const tabsDef = [
-    ['mcp.json', code('mcp', formatJson(res.output) + '\n', 'mcp.json', formatJson(res.original) + '\n') + '<p class="small muted">Same format you pasted. Lines marked <strong>+</strong> are new or changed; struck-through lines marked <strong>−</strong> are what they replaced. Copy and Download leave those out.</p>'],
+    ['mcp.json', code('mcp', formatJson(res.output) + '\n', 'mcp.json', formatJson(res.original) + '\n') + '<p class="small muted">Same format you pasted. Lines marked <strong>+</strong> are new or changed; struck-through lines marked <strong>−</strong> are what they replaced. Copy and Download leave those out. Comments and trailing commas from your paste are dropped.</p>'],
     ['config.toml', code('toml', res.codexToml, 'config.toml', tomlBase) + '<p class="small muted">For Codex: <code>~/.codex/config.toml</code>.</p>'],
     ['Deny list', perms.deny.length || perms.ask?.length
-      ? code('deny', formatJson(res.claudeSettings) + '\n', 'settings.json') + `<p class="small muted">For Claude Code: <code>.claude/settings.json</code>. ${perms.deny.length ? '<code>deny</code> blocks every tool from servers we could not lock.' : ''} ${perms.ask?.length ? '<code>ask</code> prompts before tools from servers that are read-only only by their docs.' : ''}</p>`
+      ? code('deny', JSON.stringify(snippet, null, 2) + '\n', 'claude-permissions-snippet.json') + `<p class="small muted">For Claude Code. <strong>Merge, don't replace:</strong> add these entries to the <code>permissions</code> lists in your <code>.claude/settings.json</code> and keep everything else in that file. ${perms.deny.length ? '<code>deny</code> blocks every tool from servers we could not lock.' : ''} ${perms.ask?.length ? '<code>ask</code> prompts before tools from servers that are read-only only by their docs.' : ''}</p>`
       : '<p class="muted">Nothing to deny: we set a read-only flag on every server.</p>']
   ];
   res.files.forEach((f, i) => tabsDef.push([baseName(f.path), code('f' + i, f.content, baseName(f.path)) + `<p class="small muted">The locked config points to this file (<code>${esc(f.path)}</code>). Save it there.</p>`]));
   const tabs = `<div class="tabs" data-tabs><div role="tablist" aria-label="Output">${tabsDef.map(([l], i) => `<button role="tab" id="o-t${i}" aria-controls="o-p${i}" aria-selected="${i === 0}" tabindex="${i ? -1 : 0}">${esc(l)}</button>`).join('')}</div>${tabsDef.map(([, h], i) => `<div role="tabpanel" id="o-p${i}" aria-labelledby="o-t${i}"${i ? ' hidden' : ''}>${h}</div>`).join('')}</div>`;
   files.set('md', { text: markdownSummary(res, results), file: 'lockdown-summary.md' });
+  $('out').classList.remove('stale');
   $('out').innerHTML = `<h2 class="sr" id="results-h" tabindex="-1">Results</h2>
+    <div class="stale-bar" hidden>${icon('warn')}<span>Input changed, run again. Copy and Download are off until you do.</span><button type="button" class="btn sm" data-rerun>Run again</button></div>
     <div class="summary-bar"><div class="sum">${summary}</div><button type="button" class="btn ghost sm" data-copy-md>Copy summary as Markdown</button></div>
     <p class="notice small">${icon('info')}<span>${results.some(r => r.status === 'locked' || r.status === 'already' || r.status === 'readonly')
-      ? '<strong>Unverified.</strong> Flags come from vendor docs, not our tests. Review the changes, then give every server a read-only credential. This is not a security guarantee.'
+      ? '<strong>What "locked" means:</strong> we recognised every part of how the server starts and switched on its documented read-only setting. The settings come from vendor docs, not our tests, so review the changes and give every server a read-only credential too. Anything we didn\'t recognise is unchanged and on the deny list.'
       : '<strong>Nothing was locked.</strong> We could not set a read-only flag on any of these servers, so the deny list blocks them. Give every server a read-only credential.'}</span></p>
     ${tabs}
     <h3 class="details-h">Per-server details</h3>
     <ul class="results">${items}</ul>`;
   window.redInitTabs && window.redInitTabs($('out'));
   const st = $('ld-status');
-  if (st) st.textContent = `${results.length} server${results.length === 1 ? '' : 's'} checked: ` + ORDER.filter(s => res.counts[s]).map(s => `${res.counts[s]} ${SHORT[s]}`).join(', ') + '.';
+  if (st) st.textContent = `${plural(results.length, 'server')} checked: ` + ORDER.filter(s => res.counts[s]).map(s => `${res.counts[s]} ${SHORT[s]}`).join(', ') + '.';
+  $('lock-grid')?.classList.add('ran');
+  ran = true;
 }
+let ran = false;
 
 // Back to the empty state: no stale results (or tokens in them) next to an error.
 function resetOut() {
-  files.clear();
+  files.clear(); ran = false;
+  $('out').classList.remove('stale');
+  $('cfg').removeAttribute('aria-invalid');
+  $('cfg').setAttribute('aria-describedby', 'cfg-help');
   $('out').innerHTML = $('out').dataset.empty || '';
   const st = $('ld-status'); if (st) st.textContent = '';
 }
 
+// The error goes where results would appear, so it's on screen right after clicking.
+function friendly(msg) {
+  const m = /^That is not valid JSON: (.*)$/.exec(msg);
+  if (!m) return esc(msg);
+  const where = /\(line (\d+),? column (\d+)\)/.exec(m[1]);
+  const cut = /end of (JSON )?input|Unterminated/i.test(m[1]);
+  return `That's not valid JSON yet${where ? `: look near <strong>line ${where[1]}, column ${where[2]}</strong>` : ''}. ${cut ? 'It looks cut off. Missing a <code>}</code> or a closing quote?' : 'Check for a missing comma, quote or bracket there.'} <span class="muted">(${esc(m[1].replace(/\s*\(line \d+,? column \d+\)/, '').replace(/ in JSON at position \d+/, ''))})</span>`;
+}
 function showError(msg) {
   resetOut();
-  const err = $('err');
-  err.innerHTML = `${icon('warn')}<span><strong>Error:</strong> ${esc(msg)}</span>`; err.hidden = false;
+  $('out').innerHTML = `<div id="err" class="error" role="alert" tabindex="-1">${icon('warn')}<div><p><strong>We couldn't read that.</strong> ${friendly(msg)}</p><p class="small"><button type="button" class="linkish" data-open-samples>Try a sample</button> to see the format.</p></div></div>`;
+  $('cfg').setAttribute('aria-invalid', 'true');
+  $('cfg').setAttribute('aria-describedby', 'cfg-help err');
+  if (matchMedia('(max-width: 900px)').matches) $('err').focus();
 }
 
 async function run(focusResults = false) {
-  $('err').hidden = true;
+  $('samples')?.removeAttribute('open');
   await rulesReady;
   try {
     if (!rules) throw new Error(rulesError);
@@ -108,12 +130,22 @@ async function run(focusResults = false) {
 
 $('run').addEventListener('click', () => run(true));
 $('cfg').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run(); });
-$('clear')?.addEventListener('click', () => { $('cfg').value = ''; $('err').hidden = true; resetOut(); $('cfg').focus(); });
+$('clear')?.addEventListener('click', () => { $('cfg').value = ''; resetOut(); $('lock-grid')?.classList.remove('ran'); $('cfg').focus(); });
+// Results that no longer match the box are marked stale, and can't be copied or downloaded.
+$('cfg').addEventListener('input', () => {
+  if (!ran || $('out').classList.contains('stale')) return;
+  $('out').classList.add('stale');
+  $('out').querySelector('.stale-bar')?.removeAttribute('hidden');
+  for (const b of $('out').querySelectorAll('.copy, .dl, [data-copy-md]')) b.disabled = true;
+});
 $('out').dataset.empty = $('out').innerHTML;
 // Don't leave a pasted config (and any token in it) sitting in the page or the back/forward cache.
 addEventListener('pagehide', () => { $('cfg').value = ''; resetOut(); });
 
 $('out').addEventListener('click', async e => {
+  if (e.target.closest('[data-rerun]')) { run(true); return; }
+  if (e.target.closest('[data-open-samples]')) { const m = $('samples'); m.open = true; m.querySelector('summary').focus(); return; }
+  if ($('out').classList.contains('stale') && e.target.closest('.copy, .dl, [data-copy-md]')) { e.stopPropagation(); return; }
   const dl = e.target.closest('[data-dl]');
   if (dl) {
     const f = files.get(dl.dataset.dl); if (!f) return;

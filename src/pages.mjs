@@ -481,22 +481,26 @@ export function lockdownPage(d) {
   <p class="lead">Paste your <code>mcp.json</code>. We recognize the ${liveKnown} servers in the directory, plus ${known - liveKnown} deprecated ones so we can warn you off them. We switch on read-only flags and tell you which servers have none.</p>
   <p class="privacy">${icon('lock')}<span>Runs entirely in your browser. Nothing is uploaded: this page can only fetch its own files (<a href="/assets/lockdown.js">read the code</a>). <strong>Remove tokens before pasting</strong>: browser extensions can read anything on a page.</span></p></header>
   <noscript><p class="callout warn">This tool needs JavaScript. Without it, use the presets on each tool page.</p></noscript>
-  <div class="lock-grid">
+  <div class="lock-grid" id="lock-grid">
     <div>
-      <label for="cfg" class="label">Your config <span class="muted small">(Claude Code <code>.mcp.json</code>, Cursor <code>.cursor/mcp.json</code>, VS Code <code>mcp.json</code>; comments OK)</span></label>
-      <textarea id="cfg" spellcheck="false" autocomplete="off" rows="18" placeholder='{ "mcpServers": { ... } }'></textarea>
-      <div class="btn-row">
+      <label for="cfg" class="label">Your config</label>
+      <p class="small muted helper" id="cfg-help">Works with Claude Code, Cursor and VS Code files. Comments are fine.</p>
+      <textarea id="cfg" spellcheck="false" autocomplete="off" rows="18" aria-describedby="cfg-help" placeholder='{ "mcpServers": { ... } }'></textarea>
+      <div class="btn-row one-row">
         <button class="btn" id="run" type="button">Lock it down</button>
-        <button class="btn ghost" type="button" data-sample="mixed">Load sample (12 servers)</button>
-        <button class="btn ghost" type="button" data-sample="cursor">Cursor sample (3 servers)</button>
-        <button class="btn ghost" type="button" id="clear">Clear</button>
+        <details class="menu" id="samples"><summary class="btn ghost">Try a sample</summary>
+          <div class="menu-pop">
+            <button type="button" data-sample="mixed">Claude Code sample <span class="muted">(12 servers)</span></button>
+            <button type="button" data-sample="cursor">Cursor sample <span class="muted">(3 servers)</span></button>
+          </div>
+        </details>
+        <button class="btn text" type="button" id="clear">Clear</button>
       </div>
       <p class="small muted">Ctrl/⌘ + Enter also runs it. The box clears when you leave the page.</p>
-      <p id="err" class="error" role="alert" hidden></p>
       <p id="ld-status" class="sr" role="status" aria-live="polite"></p>
     </div>
     <div id="out">
-      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">Every change comes from documented flags. None are sandbox-tested yet.</p></div>
+      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">"Locked" means we recognised every part of how the server starts and switched on its documented read-only setting. Anything we don't recognise stays as you wrote it and goes on the deny list. The switches come from vendor docs; none are sandbox-tested yet.</p></div>
     </div>
   </div>
 </div>`;

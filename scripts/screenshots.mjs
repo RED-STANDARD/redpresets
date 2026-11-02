@@ -17,7 +17,7 @@ const PAGES = ['/', '/tools/mcp-grafana/', '/tools/datadog-mcp/', '/tools/k8s-mc
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const problems = [];
 try {
-  for (const [label, vp] of [['desktop', { width: 1280, height: 900 }], ['mobile', { width: 390, height: 844 }]]) {
+  for (const [label, vp] of [['desktop', { width: 1280, height: 900 }], ['tablet', { width: 820, height: 1180 }], ['mobile', { width: 390, height: 844 }]]) {
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
     for (const p of PAGES) {
       const page = await ctx.newPage();
@@ -39,7 +39,7 @@ try {
     const page = await dctx.newPage();
     page.on('pageerror', e => problems.push(`dark ${p}: ${e.message}`));
     await page.goto(base + p, { waitUntil: 'networkidle' });
-    if (p === '/lockdown/') { await page.click('[data-sample=mixed]'); await page.waitForSelector('.results li'); }
+    if (p === '/lockdown/') { await page.click('#samples summary'); await page.click('[data-sample=mixed]'); await page.waitForSelector('.results li'); }
     const name = (p === '/' ? 'home' : p.replace(/^\/|\/$/g, '').replace(/\//g, '_')) + '.dark.png';
     await page.screenshot({ path: path.join(OUT, name), fullPage: true });
     await page.close();
@@ -49,7 +49,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
   page.on('pageerror', e => problems.push(`lockdown: ${e.message}`));
   await page.goto(base + '/lockdown/', { waitUntil: 'networkidle' });
-  await page.click('[data-sample=mixed]');
+  await page.click('#samples summary'); await page.click('[data-sample=mixed]');
   await page.waitForSelector('.results li');
   const statuses = await page.$$eval('.results > li', ls => ls.map(l => l.dataset.status));
   const out = await page.textContent('#o-p0 pre');
@@ -58,10 +58,18 @@ try {
   const toml = await page.textContent('#o-p1 pre');
   if (!toml.includes('[mcp_servers.')) problems.push('lockdown: no codex toml');
   await page.screenshot({ path: path.join(OUT, 'lockdown-result.desktop.png'), fullPage: true });
+  // editing after a run marks the results stale and turns off Copy/Download
+  await page.type('#cfg', ' ');
+  if (await page.isHidden('.stale-bar')) problems.push('lockdown: no "Input changed" bar after editing');
+  if (!(await page.$eval('#out .copy', b => b.disabled))) problems.push('lockdown: Copy still enabled on stale results');
+  await page.screenshot({ path: path.join(OUT, 'lockdown-stale.desktop.png') });
   await page.fill('#cfg', '{ not json');
   await page.click('#run');
-  const err = await page.textContent('#err');
+  const err = await page.textContent('#out #err');
   if (!err) problems.push('lockdown: no parse error shown');
+  const errTop = await page.$eval('#out #err', e => e.getBoundingClientRect().top);
+  if (errTop > 900) problems.push(`lockdown: error is below the fold (${errTop}px)`);
+  await page.screenshot({ path: path.join(OUT, 'lockdown-error.desktop.png') });
   await page.click('#clear');
   if (await page.inputValue('#cfg')) problems.push('lockdown: Clear did not empty the box');
   // mobile: run the sample at 390px, then check overflow after the run and on every output tab
@@ -69,7 +77,7 @@ try {
   const mp = await mctx.newPage();
   mp.on('pageerror', e => problems.push(`mobile lockdown: ${e.message}`));
   await mp.goto(base + '/lockdown/', { waitUntil: 'networkidle' });
-  await mp.click('[data-sample=mixed]');
+  await mp.click('#samples summary'); await mp.click('[data-sample=mixed]');
   await mp.waitForSelector('.results li');
   const wide = () => mp.evaluate(() => {
     const over = document.documentElement.scrollWidth - window.innerWidth;
