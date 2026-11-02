@@ -69,5 +69,9 @@
     "program": "Better Stack affiliate (planned, not applied)",
     "disclosed": true,
     "url": null
-  }
+  },
+  "alternatives": [
+    "mcp-grafana",
+    "prometheus-mcp-server"
+  ]
 }

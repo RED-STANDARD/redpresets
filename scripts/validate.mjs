@@ -33,6 +33,7 @@ for (const t of tools) {
   const newest = t.sources.map(s => s.checked).sort().at(-1);
   if (newest > t.last_checked) w(`last_checked ${t.last_checked} is older than a source checked ${newest}`);
   if (t.last_checked > site.data_checked) w(`last_checked ${t.last_checked} is newer than site data_checked ${site.data_checked}`);
+  for (const a of t.alternatives || []) if (!slugs.has(a) || a === t.slug) w(`alternative ${a} is not another tool`);
   if (t.affiliate && t.affiliate.url) w('affiliate link set — needs owner approval and disclosure review');
 }
 if (tools.length && tools.map(t => t.last_checked).sort().at(-1) !== site.data_checked) err(`site data_checked ${site.data_checked} should equal the newest tool last_checked`);

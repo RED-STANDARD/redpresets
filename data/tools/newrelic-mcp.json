@@ -67,5 +67,10 @@
     "agents": {}
   },
   "last_checked": "2026-11-02",
-  "affiliate": null
+  "affiliate": null,
+  "alternatives": [
+    "mcp-grafana",
+    "prometheus-mcp-server",
+    "opentelemetry-mcp-server"
+  ]
 }

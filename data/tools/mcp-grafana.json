@@ -128,5 +128,10 @@
     "agents": {}
   },
   "last_checked": "2026-11-02",
-  "affiliate": null
+  "affiliate": null,
+  "alternatives": [
+    "prometheus-mcp-server",
+    "mcp-victoriametrics",
+    "opentelemetry-mcp-server"
+  ]
 }
