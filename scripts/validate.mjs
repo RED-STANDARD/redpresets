@@ -8,7 +8,7 @@ const err = m => errs.push(m);
 const { tools, categories, incidents, site } = loadData();
 const slugs = new Set(tools.map(t => t.slug));
 const cats = new Set(categories.map(c => c.slug));
-const CLASSES = ['read', 'write', 'destructive'];
+const CLASSES = ['read', 'write', 'destructive', 'unknown'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 for (const t of tools) {

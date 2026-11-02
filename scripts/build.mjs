@@ -5,7 +5,7 @@ import { loadData, ROOT } from '../src/data.mjs';
 import { layout } from '../src/layout.mjs';
 import * as P from '../src/pages.mjs';
 import { buildPreset } from '../src/presets.mjs';
-import { rulesFromTools } from '../src/assets/lockdown.js';
+import { rulesFromTools, ENGINE_VERSION } from '../src/assets/lockdown.js';
 import { fmtDate } from '../src/html.mjs';
 
 const DIST = path.join(ROOT, 'dist');
@@ -30,7 +30,7 @@ function emit(page) {
 }
 
 emit(P.home(d));
-for (const t of d.tools) emit(P.toolPage(d, t, buildPreset(t, rules)));
+for (const t of d.tools) emit(P.toolPage(d, t, buildPreset(t, rules, { date: d.site.data_checked })));
 for (const c of d.categories) emit(P.categoryPage(d, c));
 for (const f of ['deprecatedPage', 'incidentsPage', 'methodPage', 'aboutPage', 'newsletterPage', 'lockdownPage', 'notFound']) emit(P[f](d));
 
@@ -38,7 +38,7 @@ for (const f of ['deprecatedPage', 'incidentsPage', 'methodPage', 'aboutPage', '
 const assets = path.join(DIST, 'assets');
 fs.mkdirSync(assets, { recursive: true });
 for (const f of fs.readdirSync(path.join(ROOT, 'src/assets'))) fs.copyFileSync(path.join(ROOT, 'src/assets', f), path.join(assets, f));
-fs.writeFileSync(path.join(assets, 'rules.json'), JSON.stringify({ generated: d.site.data_checked, rules }));
+fs.writeFileSync(path.join(assets, 'rules.json'), JSON.stringify({ engine_version: ENGINE_VERSION, generated: d.site.data_checked, rules }));
 for (const f of fs.readdirSync(path.join(ROOT, 'test/samples'))) fs.copyFileSync(path.join(ROOT, 'test/samples', f), path.join(assets, 'sample-' + f));
 
 for (const f of fs.readdirSync(path.join(ROOT, 'src/static'))) fs.copyFileSync(path.join(ROOT, 'src/static', f), path.join(DIST, f));

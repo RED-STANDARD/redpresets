@@ -39,7 +39,7 @@
   "lockdown": {
     "priority": 40,
     "match": [
-      "jenkins"
+      "https?://[^\\s]*/mcp-server/(mcp|sse|stateless)(\\s|$|/|\\?)"
     ],
     "actions": []
   },

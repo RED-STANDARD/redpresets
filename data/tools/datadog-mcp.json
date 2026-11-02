@@ -39,8 +39,9 @@
   "lockdown": {
     "priority": 30,
     "match": [
-      "datadoghq\\.(com|eu)",
-      "datadog"
+      "mcp\\.datadoghq\\.(com|eu)",
+      "(^|[\\s/@])datadog-mcp(-server)?(@|:|\\s|$)",
+      "(^|[\\s/])datadog-labs/mcp-server"
     ],
     "actions": []
   },

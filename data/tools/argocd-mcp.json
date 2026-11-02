@@ -37,8 +37,9 @@
   "lockdown": {
     "priority": 30,
     "match": [
-      "argocd-mcp",
-      "mcp-for-argocd"
+      "(^|[\\s/@])argocd-mcp(@|:|\\s|$)",
+      "mcp-for-argocd",
+      "https?://[^\\s]*argocd[^\\s]*/(mcp|sse)(\\s|$|/|\\?)"
     ],
     "actions": [
       {
@@ -47,6 +48,11 @@
           "MCP_READ_ONLY": "true"
         }
       }
+    ],
+    "subcommands": [
+      "stdio",
+      "http",
+      "sse"
     ]
   },
   "base_config": {

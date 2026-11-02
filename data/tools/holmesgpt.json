@@ -23,17 +23,18 @@
   "status": "active",
   "superseded_by": null,
   "labels": {
-    "default_class": "read",
-    "preset_class": "read",
+    "default_class": "write",
+    "preset_class": null,
     "flags": [
       "egress"
     ],
     "provisional": true,
     "verified": false,
-    "basis": "readme"
+    "basis": "readme",
+    "note": "Can write (GitHub integration)"
   },
   "readonly": {
-    "mode": "by-design",
+    "mode": "none",
     "summary": "README: \"By design, HolmesGPT has read-only access and respects RBAC\". The same README says its GitHub integration \"can even open PRs\" — so not every integration is read-only."
   },
   "lockdown": {

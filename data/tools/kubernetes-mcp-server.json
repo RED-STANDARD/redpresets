@@ -39,7 +39,8 @@
   "lockdown": {
     "priority": 20,
     "match": [
-      "(^|[\\s/@])kubernetes-mcp-server(@|:|\\s|$)"
+      "(^|[\\s/@])kubernetes-mcp-server(@|:|\\s|$)",
+      "(^|[\\s/])quay\\.io/containers/kubernetes_mcp_server(:|@|\\s|$)"
     ],
     "actions": [
       {
@@ -52,9 +53,17 @@
       {
         "type": "toml_config",
         "flag": "--config",
-        "path": "./kubernetes-mcp-readonly.toml",
-        "snippet": "read_only = true\n\n# Optional: hide Secrets from the agent entirely\n[[denied_resources]]\ngroup = \"\"\nversion = \"v1\"\nkind = \"Secret\"\n"
+        "snippet": "read_only = true\n\n# Optional: hide Secrets from the agent entirely\n[[denied_resources]]\ngroup = \"\"\nversion = \"v1\"\nkind = \"Secret\"\n",
+        "file": "kubernetes-mcp-readonly.toml"
       }
+    ],
+    "value_flags": [
+      "--config",
+      "--port",
+      "--kubeconfig",
+      "--toolsets",
+      "--list-output",
+      "--log-level"
     ]
   },
   "base_config": {
@@ -87,6 +96,11 @@
       "claim": "Runtime settings are TOML, `read_only`, `denied_resources`",
       "url": "https://github.com/containers/kubernetes-mcp-server/blob/HEAD/docs/configuration-changes.md",
       "checked": "2026-10-27"
+    },
+    {
+      "claim": "Container image quay.io/containers/kubernetes_mcp_server",
+      "url": "https://github.com/containers/kubernetes-mcp-server#readme",
+      "checked": "2026-11-02"
     }
   ],
   "tested": {

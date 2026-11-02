@@ -46,6 +46,9 @@
         "type": "append_arg",
         "arg": "--read-only"
       }
+    ],
+    "subcommands": [
+      "serve"
     ]
   },
   "base_config": {

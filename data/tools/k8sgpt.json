@@ -35,14 +35,17 @@
   },
   "readonly": {
     "mode": "by-design",
-    "summary": "MCP.md lists 12 tools: cluster analysis and reads (resources, logs, events) plus `add-filters`, `remove-filters` and `config`, which change K8sGPT's own settings, not the cluster. `get-resource` can read Secrets."
+    "summary": "MCP.md lists 12 tools: cluster analysis and reads (resources, logs, events) plus `add-filters`, `remove-filters` and `config`, which change K8sGPT's own settings, not the cluster. `get-resource` can read Secrets. Claude Code: consider denying mcp__k8sgpt__get-resource and mcp__k8sgpt__config."
   },
   "lockdown": {
     "priority": 40,
     "match": [
       "k8sgpt"
     ],
-    "actions": []
+    "actions": [],
+    "subcommands": [
+      "serve"
+    ]
   },
   "base_config": {
     "command": "k8sgpt",

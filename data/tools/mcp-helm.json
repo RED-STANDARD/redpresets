@@ -23,7 +23,7 @@
   "superseded_by": null,
   "labels": {
     "default_class": "read",
-    "preset_class": "read",
+    "preset_class": null,
     "flags": [
       "egress"
     ],

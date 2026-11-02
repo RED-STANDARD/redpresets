@@ -39,7 +39,7 @@
   "lockdown": {
     "priority": 20,
     "match": [
-      "mcp-server-kubernetes"
+      "(^|[\\s/@])mcp-server-kubernetes(@|:|\\s|$)"
     ],
     "actions": [
       {
@@ -64,7 +64,8 @@
   "base_config": {
     "command": "npx",
     "args": [
-      "mcp-server-kubernetes"
+      "-y",
+      "mcp-server-kubernetes@^3.6.0"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",

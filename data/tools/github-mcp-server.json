@@ -60,6 +60,16 @@
         "when": "stdio",
         "arg": "--read-only"
       }
+    ],
+    "subcommands": [
+      "stdio"
+    ],
+    "value_flags": [
+      "--toolsets",
+      "--tools",
+      "--gh-host",
+      "--log-file",
+      "--export-translations"
     ]
   },
   "base_config": {

@@ -44,15 +44,18 @@
     ],
     "actions": [
       {
-        "type": "append_arg",
-        "arg": "--readonly"
-      },
-      {
         "type": "remove_args",
         "args": [
-          "--mask-secrets=false"
+          "--mask-secrets"
         ]
+      },
+      {
+        "type": "append_arg",
+        "arg": "--readonly"
       }
+    ],
+    "value_flags": [
+      "--allowed-contexts"
     ]
   },
   "base_config": {

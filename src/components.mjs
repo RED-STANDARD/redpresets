@@ -3,9 +3,10 @@ import { esc, md, join, ext, fmtDate } from './html.mjs';
 export const icon = n => `<span class="i i-${n}" aria-hidden="true"></span>`;
 
 export const CLASS = {
-  read: { label: 'Read-only', icon: 'lock', cls: 'read', desc: 'Cannot change anything it connects to.' },
+  read: { label: 'Read-only', icon: 'lock', cls: 'read', desc: 'Documented as read-only: every tool the vendor lists only reads. Not yet confirmed in our sandbox.' },
   write: { label: 'Can write', icon: 'pen', cls: 'write', desc: 'Can create or change things, but not delete.' },
-  destructive: { label: 'Can delete', icon: 'warn', cls: 'destructive', desc: 'Can delete, destroy, or run arbitrary commands.' }
+  destructive: { label: 'Can delete', icon: 'warn', cls: 'destructive', desc: 'Can delete, destroy, or run arbitrary commands.' },
+  unknown: { label: 'Unknown', icon: 'q', cls: 'none', desc: 'We have not found a source for what it can do. Treat it as able to write.' }
 };
 export const FLAG = {
   exec: { label: 'exec', desc: 'Can run commands (e.g. exec into a pod or run a CLI).' },

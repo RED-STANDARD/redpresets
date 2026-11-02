@@ -45,6 +45,21 @@
         "env": {
           "LAST9_MCP_READ_ONLY": "true"
         }
+      },
+      {
+        "type": "remove_env",
+        "keys": [
+          "LAST9_READ_ONLY",
+          "LAST9_MCP_ALLOW_WRITE_TOOLS",
+          "LAST9_ALLOW_WRITE_TOOLS"
+        ]
+      },
+      {
+        "type": "remove_args",
+        "args": [
+          "--allow-write-tools"
+        ],
+        "with_value": true
       }
     ]
   },

@@ -5,7 +5,7 @@
 //   Codex:       ~/.codex/config.toml [mcp_servers.<name>] (developers.openai.com/codex/mcp)
 //   Cursor:      .cursor/mcp.json, "type": "stdio" on local servers, ${env:VAR}
 //                interpolation (cursor.com/docs/mcp)
-import { lockServer, toCodexToml, claudeRule, isLocked } from './assets/lockdown.js';
+import { lockServer, toCodexToml, claudeRule, isLocked, flagApplied, TOML_DIR_PLACEHOLDER } from './assets/lockdown.js';
 
 export function serverKey(t) {
   return t.preset_key || t.slug.replace(/-mcp-server$|-mcp$|-server$/, '').replace(/^mcp-(server-)?/, '').replace(/-(legacy|azure|alexei-led)$/, '') || t.slug;
@@ -25,20 +25,25 @@ function forCursor(entry) {
   return toCursorVars(entry.url ? rest : { type: 'stdio', ...rest });
 }
 
-export function buildPreset(t, rules) {
+export function buildPreset(t, rules, opts = {}) {
   if (!t.base_config || t.status === 'deprecated' || t.status === 'archived') return null;
   const key = serverKey(t);
   const { entry, result } = lockServer(key, t.base_config, rules);
+  const cursorEntry = lockServer(key, t.base_config, rules, { client: 'cursor' }).entry;
   const locked = isLocked(result.status);
-  const claudeSettings = locked ? null : { permissions: { ask: [claudeRule(key)] } };
+  const applied = flagApplied(result.status);
+  // Only a read-only flag we set earns Codex "writes" and no Claude ask rule;
+  // "documented as read-only" servers still ask.
+  const claudeSettings = applied ? null : { permissions: { ask: [claudeRule(key)] } };
   return {
     key, locked, status: result.status, changes: result.ctx.changes,
     warnings: result.ctx.warnings.filter(w => !w.startsWith('Credential:') && !w.startsWith('No known read-only switch')),
     files: result.ctx.files,
     claude: JSON.stringify({ mcpServers: { [key]: forClaude(entry) } }, null, 2),
     claudeSettings: claudeSettings && JSON.stringify(claudeSettings, null, 2),
-    codex: toCodexToml({ [key]: entry }, { modes: { [key]: locked ? 'writes' : 'prompt' } })
+    codex: toCodexToml({ [key]: entry }, { modes: { [key]: applied ? 'writes' : 'prompt' }, date: opts.date })
       .split('\n').filter(l => !/^# (~\/|"writes")/.test(l)).join('\n').trim(),
-    cursor: JSON.stringify({ mcpServers: { [key]: forCursor(entry) } }, null, 2)
+    cursor: JSON.stringify({ mcpServers: { [key]: forCursor(cursorEntry) } }, null, 2),
+    needsAbsolutePath: JSON.stringify(entry).includes(TOML_DIR_PLACEHOLDER)
   };
 }

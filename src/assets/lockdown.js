@@ -108,6 +108,10 @@ export function parseConfig(text) {
 
 const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 'ws']);
 
+/** Bump when the engine or the rules.json shape changes. The UI refuses to run
+ *  if rules.json was built for a different engine (stale cache after a deploy). */
+export const ENGINE_VERSION = 2;
+
 export function transportOf(entry) {
   if (!isObj(entry)) return 'invalid';
   const type = typeof entry.type === 'string' ? entry.type.toLowerCase() : '';
@@ -121,7 +125,25 @@ export function transportOf(entry) {
   return 'stdio';
 }
 
-function basename(p) { return String(p).split(/[\\/]/).pop().toLowerCase(); }
+function basename(p) { return String(p).split(/[\\/]/).pop().toLowerCase().replace(/\.exe$/, ''); }
+
+// ---------- shell wrappers ----------
+// `sh -c "github-mcp-server stdio"`: flags we append land after the script string
+// (as $0/$1), and the script can set its own env. We cannot lock these.
+const POSIX_SHELLS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'mksh', 'ash', 'fish', 'busybox']);
+export function shellWrapper(entry) {
+  if (!isObj(entry) || typeof entry.command !== 'string') return null;
+  const cmd = basename(entry.command);
+  const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+  if (POSIX_SHELLS.has(cmd) && (args.some(a => /^-[a-z]*c[a-z]*$/i.test(a)) || cmd === 'busybox')) return `${cmd} -c`;
+  if (cmd === 'cmd' && args.some(a => /^\/[ck]$/i.test(a))) return 'cmd /c';
+  if ((cmd === 'powershell' || cmd === 'pwsh') && args.some(a => /^-(c|command|e|ec|encodedcommand|f|file)$/i.test(a))) return `${cmd} -Command`;
+  if (cmd === 'env' && args.some(a => /^(-S|--split-string)/.test(a))) return 'env -S';
+  if ((cmd === 'npx' || cmd === 'npm') && args.some(a => a === '-c' || a === '--call' || a.startsWith('--call='))) return `${cmd} -c`;
+  // A command string with spaces and no args is how some clients pass a whole shell line.
+  if (/\s(-|&&|\||;)/.test(entry.command) && !args.length) return 'a command line in "command"';
+  return null;
+}
 
 export function haystack(entry) {
   if (!isObj(entry)) return '';
@@ -142,29 +164,113 @@ export function identify(entry, rules) {
   return hits[0] || null;
 }
 
+function parseVer(v) {
+  const m = String(v).match(/^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(-[0-9A-Za-z.-]+)?$/);
+  return m ? { n: [+m[1], +(m[2] || 0), +(m[3] || 0)], pre: m[4] || '' } : null;
+}
 function cmpVersion(a, b) {
-  const pa = a.split('.').map(Number), pb = b.split('.').map(Number);
-  for (let i = 0; i < 3; i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d; }
+  const pa = parseVer(a), pb = parseVer(b);
+  for (let i = 0; i < 3; i++) { const d = pa.n[i] - pb.n[i]; if (d) return d; }
+  if (pa.pre && !pb.pre) return -1; // 3.6.0-beta.1 < 3.6.0
+  if (!pa.pre && pb.pre) return 1;
   return 0;
 }
 
-// For `docker run`, flags before the image belong to docker; after it, to the server.
-function dockerImageIndex(args) {
-  const valued = new Set(['-e', '--env', '-v', '--volume', '--name', '--network', '--env-file', '-p', '--publish', '-u', '--user', '-w', '--workdir', '--entrypoint', '--platform', '--mount', '-l', '--label', '--cpus', '-m', '--memory', '--pull', '--add-host']);
+// ---------- docker run ----------
+// Every `docker run` / `podman run` option that takes a value (docker run --help, v27,
+// plus podman extras). Anything not here and not in DOCKER_BOOL is treated as unknown:
+// we then cannot be sure where the image is, and refuse to lock.
+const DOCKER_VALUED = new Set(('-a --attach --add-host --annotation --blkio-weight --blkio-weight-device --cap-add --cap-drop ' +
+  '--cgroup-parent --cgroupns --cidfile --cpu-count --cpu-percent --cpu-period --cpu-quota --cpu-rt-period --cpu-rt-runtime ' +
+  '-c --cpu-shares --cpus --cpuset-cpus --cpuset-mems --device --device-cgroup-rule --device-read-bps --device-read-iops ' +
+  '--device-write-bps --device-write-iops --dns --dns-option --dns-search --domainname --entrypoint -e --env --env-file ' +
+  '--expose --gpus --group-add --health-cmd --health-interval --health-retries --health-start-interval --health-start-period ' +
+  '--health-timeout -h --hostname --io-maxbandwidth --io-maxiops --ip --ip6 --ipc --isolation --kernel-memory -l --label ' +
+  '--label-file --link --link-local-ip --log-driver --log-opt --mac-address -m --memory --memory-reservation --memory-swap ' +
+  '--memory-swappiness --mount --name --network --net --network-alias --net-alias --oom-score-adj --pid --pids-limit ' +
+  '--platform -p --publish --pull --restart --runtime --security-opt --shm-size --stop-signal --stop-timeout --storage-opt ' +
+  '--sysctl --tmpfs --ulimit -u --user --userns --uts -v --volume --volume-driver --volumes-from -w --workdir ' +
+  '--arch --os --variant --secret --userns --hooks-dir --log-level --requires --pod --umask --uidmap --gidmap --subuidname --subgidname --chrootdirs --seccomp-policy --sdnotify --preserve-fds --passwd-entry --group-entry --decryption-key --authfile --cert-dir --creds --detach-keys').split(/\s+/));
+const DOCKER_BOOL = new Set(('-d --detach -i --interactive -t --tty --rm --init --privileged --read-only -P --publish-all ' +
+  '--no-healthcheck --oom-kill-disable -q --quiet --disable-content-trust --sig-proxy --help --tls-verify --replace --http-proxy ' +
+  '--no-hosts --read-only-tmpfs --rootfs --systemd --env-host').split(/\s+/));
+
+/** Index of the image in a docker/podman run args array, or -1 when we cannot be sure. */
+export function dockerImageIndex(args) {
   for (let i = 1; i < args.length; i++) {
-    const a = args[i];
-    if (valued.has(a)) { i++; continue; }
-    if (a.startsWith('-')) continue;
-    return i;
+    const a = String(args[i]);
+    if (a === '--') return i + 1 < args.length ? i + 1 : -1;
+    if (!a.startsWith('-') || a === '-') return i;
+    if (a.startsWith('--')) {
+      const name = a.split('=')[0];
+      if (a.includes('=')) { if (DOCKER_VALUED.has(name) || DOCKER_BOOL.has(name)) continue; return -1; }
+      if (DOCKER_VALUED.has(name)) { i++; continue; }
+      if (DOCKER_BOOL.has(name)) continue;
+      return -1;
+    }
+    // short options: -it, -eKEY=V, -e KEY, -p8080:80
+    if (DOCKER_VALUED.has(a)) { i++; continue; }
+    if (DOCKER_BOOL.has(a)) continue;
+    const letters = a.slice(1);
+    let ok = true;
+    for (let k = 0; k < letters.length; k++) {
+      const f = '-' + letters[k];
+      if (DOCKER_BOOL.has(f)) continue;
+      if (DOCKER_VALUED.has(f)) { if (k === letters.length - 1) i++; break; } // value attached or next arg
+      ok = false; break;
+    }
+    if (!ok) return -1;
   }
   return -1;
 }
 
+/** Parse the -e/--env options before the image: [{i, len, key, value}] */
+function dockerEnvOpts(args, img) {
+  const out = [];
+  for (let i = 1; i < img; i++) {
+    const a = String(args[i]);
+    let val = null, len = 1;
+    if (a === '-e' || a === '--env') { val = String(args[i + 1] ?? ''); len = 2; }
+    else if (a.startsWith('--env=')) val = a.slice(6);
+    else if (/^-e[^-]/.test(a)) val = a.slice(2);
+    else if (DOCKER_VALUED.has(a.split('=')[0]) && !a.includes('=')) { i++; continue; }
+    if (val === null) continue;
+    const eq = val.indexOf('=');
+    out.push({ i, len, key: eq < 0 ? val : val.slice(0, eq), value: eq < 0 ? undefined : val.slice(eq + 1) });
+    i += len - 1;
+  }
+  return out;
+}
+
+const FALSY = /^(false|0|no|off|f|n)$/i;
+const BOOLISH = /^(true|false|0|1|yes|no|on|off|t|f|y|n)$/i;
 function argMatches(arg, name) { return arg === name || arg.startsWith(name + '='); }
 const HEADER_ARG = /^\s*([A-Za-z0-9-]+)\s*:\s*(.*)$/;
 
+/** Where the server's own args start: after the docker image, after the package
+ *  token (npx/uvx/pipx), or 0 when the command is the server. Then after a known subcommand. */
+function serverRegion(entry, rule, ctx) {
+  const args = entry.args;
+  let start;
+  if (ctx.transport === 'docker') {
+    start = ctx.image + 1;
+  } else {
+    const tokMatch = t => rule.match.some(p => re(p).test(String(t).toLowerCase()));
+    if (tokMatch(entry.command || '')) start = 0;
+    else {
+      const k = args.findIndex(tokMatch);
+      start = k < 0 ? args.length : k + 1;
+    }
+  }
+  const subs = (rule.subcommands || []).map(s => s.split(' ')).sort((a, b) => b.length - a.length);
+  for (const words of subs) {
+    if (words.every((w, j) => args[start + j] === w)) { start += words.length; break; }
+  }
+  return start;
+}
+
 /** Apply one rule action. Returns false when the action does not apply to this transport. */
-function applyAction(entry, action, ctx) {
+function applyAction(entry, action, ctx, rule) {
   const t = ctx.transport;
   if (action.when && !(action.when === t || (action.when === 'http' && t === 'proxy'))) return false;
   // Through mcp-remote only header switches reach the hosted server.
@@ -172,31 +278,63 @@ function applyAction(entry, action, ctx) {
   if (t === 'http' && action.type !== 'set_header') return false;
   if (t !== 'http' && t !== 'proxy' && action.type === 'set_header') return false;
   const args = entry.args = Array.isArray(entry.args) ? [...entry.args] : [];
+  const valued = new Set(rule.value_flags || []);
+  const region = () => serverRegion(entry, rule, ctx);
+  // remove flag `name` (any form) in the server region, with its value when it takes one
+  const removeFlag = (name, withValue, label = 'Removed') => {
+    const r0 = region();
+    for (let i = args.length - 1; i >= r0; i--) {
+      if (!argMatches(args[i], name)) continue;
+      const next = args[i + 1];
+      const takesValue = args[i] === name && next !== undefined && !String(next).startsWith('-') && (withValue || valued.has(name) || BOOLISH.test(next));
+      ctx.changes.push(`${label} ${args[i]}${takesValue ? ' ' + next : ''}`);
+      args.splice(i, takesValue ? 2 : 1);
+    }
+  };
   switch (action.type) {
     case 'append_arg': {
       const name = action.arg.split('=')[0];
       const prefix = action.replace_prefix;
       if (prefix) {
-        for (let i = args.length - 1; i >= 0; i--) {
+        const r0 = region();
+        for (let i = args.length - 1; i >= r0; i--) {
           if (args[i] === action.arg) continue;
-          if (args[i] === prefix) {
-            const v = args[i + 1] !== undefined && !String(args[i + 1]).startsWith('-');
+          if (argMatches(args[i], prefix)) {
+            const v = args[i] === prefix && args[i + 1] !== undefined && !String(args[i + 1]).startsWith('-');
             ctx.changes.push(`Removed ${args[i]}${v ? ' ' + args[i + 1] : ''}`); args.splice(i, v ? 2 : 1);
-          } else if (args[i].startsWith(prefix + '=')) { ctx.changes.push(`Removed ${args[i]}`); args.splice(i, 1); }
+          }
         }
       }
-      if (args.includes(action.arg)) { ctx.already.push(`${action.arg} already set`); break; }
-      if (!prefix) {
-        const i = args.findIndex(a => argMatches(a, name));
-        if (i >= 0) { ctx.changes.push(`Replaced ${args[i]} with ${action.arg}`); args[i] = action.arg; break; }
+      // Existing copies of the flag: --flag=false is false; `--flag false` is ambiguous
+      // (a Cobra bool flag treats "false" as a stray positional arg). Normalise all of them.
+      let kept = -1;
+      for (let i = region(); i < args.length; i++) {
+        const a = String(args[i]);
+        if (!argMatches(a, name)) continue;
+        if (a === action.arg) {
+          if (!action.arg.includes('=') && args[i + 1] !== undefined && BOOLISH.test(args[i + 1])) {
+            ctx.changes.push(`Removed the stray value after ${a} ("${a} ${args[i + 1]}" is not reliably parsed)`);
+            ctx.warnings.push(`"${a} ${args[i + 1]}" was ambiguous: many CLIs read the bool flag as on and "${args[i + 1]}" as a separate argument. We rewrote it as ${action.arg}.`);
+            args.splice(i + 1, 1);
+          }
+        } else if (!action.arg.includes('=') && a.startsWith(name + '=') && !FALSY.test(a.slice(name.length + 1))) {
+          // --read-only=true: equivalent; keep it
+        } else {
+          ctx.changes.push(`Replaced ${a} with ${action.arg}`); args[i] = action.arg;
+        }
+        if (kept < 0) kept = i;
+        else { ctx.changes.push(`Removed duplicate ${args[i]}`); args.splice(i, 1); i--; }
       }
-      args.push(action.arg); ctx.changes.push(`Added ${action.arg}`);
+      if (kept >= 0) { if (!ctx.changes.some(c => c.includes(action.arg))) ctx.already.push(`${action.arg} already set`); break; }
+      const at = region();
+      args.splice(at, 0, action.arg); ctx.changes.push(`Added ${action.arg}`);
       break;
     }
     case 'set_flag_value': {
       const { flag, value } = action;
-      const i = args.findIndex(a => argMatches(a, flag));
-      if (i < 0) { args.push(flag, value); ctx.changes.push(`Added ${flag} ${value}`); break; }
+      const r0 = region();
+      let i = args.findIndex((a, j) => j >= r0 && argMatches(a, flag));
+      if (i < 0) { args.splice(r0, 0, flag, value); ctx.changes.push(`Added ${flag} ${value}`); break; }
       if (args[i] === flag) {
         if (args[i + 1] === value) ctx.already.push(`${flag} ${value} already set`);
         else if (args[i + 1] === undefined || String(args[i + 1]).startsWith('-')) { args.splice(i + 1, 0, value); ctx.changes.push(`Added ${value} after ${flag}`); }
@@ -213,14 +351,7 @@ function applyAction(entry, action, ctx) {
       break;
     }
     case 'remove_args': {
-      for (const name of action.args) {
-        for (let i = args.length - 1; i >= 0; i--) {
-          if (!argMatches(args[i], name)) continue;
-          const takesValue = args[i] === name && action.with_value && args[i + 1] !== undefined && !String(args[i + 1]).startsWith('-');
-          ctx.changes.push(`Removed ${args[i]}${takesValue ? ' ' + args[i + 1] : ''}`);
-          args.splice(i, takesValue ? 2 : 1);
-        }
-      }
+      for (const name of action.args) removeFlag(name, action.with_value);
       break;
     }
     case 'set_env': {
@@ -229,19 +360,29 @@ function applyAction(entry, action, ctx) {
         if (entry.env[k] === v) ctx.already.push(`${k}=${v} already set`);
         else { ctx.changes.push(entry.env[k] !== undefined ? `Changed ${k}=${entry.env[k]} → ${v}` : `Set ${k}=${v}`); entry.env[k] = v; }
         if (t === 'docker') {
-          const img = dockerImageIndex(args);
-          const before = img < 0 ? args : args.slice(0, img);
-          // An inline -e K=other would override the env passthrough: fix it in place.
-          const inline = before.findIndex((a, i) => (a === '-e' || a === '--env') && before[i + 1]?.startsWith(k + '='));
-          if (inline >= 0) {
-            if (args[inline + 1] !== `${k}=${v}`) { ctx.changes.push(`Changed -e ${args[inline + 1]} → -e ${k}=${v}`); args[inline + 1] = `${k}=${v}`; }
-            continue;
+          const img = ctx.image;
+          const opts = dockerEnvOpts(args, img).filter(o => o.key === k);
+          // Inline values (-e K=x, --env=K=x, -eK=x) override the passthrough: fix them in place.
+          // Docker uses the last occurrence, so normalise every copy.
+          let passed = false;
+          for (const o of opts) {
+            if (o.value === undefined) { passed = true; continue; }
+            if (o.value !== v) {
+              const form = o.len === 2 ? [args[o.i], `${k}=${v}`] : [String(args[o.i]).startsWith('--env=') ? `--env=${k}=${v}` : `-e${k}=${v}`];
+              ctx.changes.push(`Changed ${o.len === 2 ? args[o.i] + ' ' + args[o.i + 1] : args[o.i]} → ${form.join(' ')}`);
+              args.splice(o.i, o.len, ...form);
+            }
+            passed = true;
           }
-          const passed = before.some((a, i) => (a === '-e' || a === '--env') && before[i + 1] === k);
           if (!passed) {
-            const at = img < 0 ? args.length : img;
-            args.splice(at, 0, '-e', k);
+            args.splice(img, 0, '-e', k); ctx.image += 2;
             ctx.changes.push(`Passed ${k} into the container (-e ${k})`);
+          }
+        }
+        if (basename(entry.command) === 'env') {
+          // `env K=0 server`: inline assignments beat the client's env block
+          for (let i = 0; i < args.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(args[i]); i++) {
+            if (args[i].startsWith(k + '=') && args[i] !== `${k}=${v}`) { ctx.changes.push(`Changed ${args[i]} → ${k}=${v}`); args[i] = `${k}=${v}`; }
           }
         }
       }
@@ -251,9 +392,12 @@ function applyAction(entry, action, ctx) {
       for (const k of action.keys) {
         if (isObj(entry.env) && Object.hasOwn(entry.env, k)) { ctx.changes.push(`Removed env ${k}`); const e = { ...entry.env }; delete e[k]; entry.env = e; }
         if (t === 'docker') {
-          for (let i = args.length - 2; i >= 0; i--) {
-            if ((args[i] === '-e' || args[i] === '--env') && (args[i + 1] === k || String(args[i + 1]).startsWith(k + '='))) { args.splice(i, 2); ctx.changes.push(`Removed -e ${k}`); }
+          for (const o of dockerEnvOpts(args, ctx.image).filter(o => o.key === k).reverse()) {
+            args.splice(o.i, o.len); ctx.image -= o.len; ctx.changes.push(`Removed -e ${k}`);
           }
+        }
+        if (basename(entry.command) === 'env') {
+          for (let i = args.length - 1; i >= 0; i--) if (args[i].startsWith(k + '=')) { ctx.changes.push(`Removed ${args[i]}`); args.splice(i, 1); }
         }
       }
       break;
@@ -278,10 +422,18 @@ function applyAction(entry, action, ctx) {
       break;
     }
     case 'toml_config': {
-      const has = args.some(a => argMatches(a, action.flag));
-      if (has) ctx.warnings.push(`Already uses ${action.flag}. Add these lines to that file:\n${action.snippet}`);
-      else { args.push(action.flag, action.path); ctx.changes.push(`Added ${action.flag} ${action.path}`); }
-      ctx.files.push({ path: action.path, content: action.snippet, note: has ? 'merge into your existing config file' : 'create next to your mcp.json (or use an absolute path)' });
+      const r0 = region();
+      const has = args.some((a, j) => j >= r0 && argMatches(a, action.flag));
+      if (has) {
+        // We can't see the user's TOML, so we can't say it is read-only.
+        ctx.unknownReason = `Already uses its own ${action.flag} file, which we can't see. Make sure it contains:\n${action.snippet}`;
+        break;
+      }
+      const dir = ctx.format === 'servers' || ctx.client === 'cursor' ? '${workspaceFolder}/' : TOML_DIR_PLACEHOLDER;
+      const p = dir + action.file;
+      args.splice(r0, 0, action.flag, p); ctx.changes.push(`Added ${action.flag} ${p}`);
+      if (dir === TOML_DIR_PLACEHOLDER) ctx.warnings.push(`Replace ${TOML_DIR_PLACEHOLDER} with the real folder. Use an absolute path: a relative path is resolved from the client's working directory, which differs between Claude Code, Codex and Cursor. (Cursor and VS Code can use \${workspaceFolder}/${action.file}.)`);
+      ctx.files.push({ path: action.file, content: action.snippet, note: 'save it at the path the config points to' });
       break;
     }
     default: throw new Error('Unknown action ' + action.type);
@@ -289,9 +441,13 @@ function applyAction(entry, action, ctx) {
   if (entry.args.length === 0 && !ctx.hadArgs) delete entry.args;
   return true;
 }
+export const TOML_DIR_PLACEHOLDER = '/absolute/path/to/';
 
+// locked/already: a documented read-only switch is set (not sandbox-tested).
+// readonly: the vendor documents the server as read-only; identified by name.
 const LOCKED = new Set(['locked', 'already', 'readonly']);
 export const isLocked = status => LOCKED.has(status);
+export const flagApplied = status => status === 'locked' || status === 'already';
 
 function shapeProblem(entry) {
   if (!isObj(entry)) return 'This entry is not an object, so no client can start it.';
@@ -303,13 +459,51 @@ function shapeProblem(entry) {
   return null;
 }
 
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Find the installed version spec for a package: npm/pypi `pkg@x`, `pkg==x`, docker `…/pkg:tag`. */
+function versionPin(entry, transport, pkg, image) {
+  const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+  if (transport === 'docker') {
+    const img = args[image] || '';
+    const m = img.match(new RegExp(`(^|/)${escRe(pkg)}(?::([^@\\s]+))?(@sha256:\\S+)?$`, 'i'));
+    if (!m) return null;
+    return { index: image, kind: 'docker', spec: m[2] || '', digest: !!m[3] };
+  }
+  for (let i = 0; i < args.length; i++) {
+    const m = args[i].match(new RegExp(`^((?:@[^/\\s]+/)?${escRe(pkg)})(?:(@|==)(.+))?$`, 'i'));
+    if (m) return { index: i, kind: 'pkg', name: m[1], op: m[2] || '', spec: m[3] || '' };
+  }
+  return null;
+}
+
+/** Decide whether a version spec is safe. Returns {ok, why}. */
+function versionVerdict(pin, min) {
+  if (!pin) return { ok: false, why: 'We could not find which version you run.' };
+  const s = pin.spec;
+  if (pin.kind === 'docker') {
+    if (pin.digest) return { ok: false, why: 'Pinned by digest, so we cannot tell the version.' };
+    if (!s || s === 'latest') return { ok: 'pull', why: '' };
+  } else {
+    if (!s) return { ok: false, why: 'No version pinned. npx/uvx can run an old copy from node_modules or a cache.' };
+    if (s === 'latest') return { ok: true, why: '' };
+  }
+  const range = s.match(/^(\^|~|>=)\s*(.+)$/);
+  const v = parseVer(range ? range[2] : s);
+  if (!v) return { ok: false, why: `"${s}" is not a version we can compare.` };
+  if (v.pre) return { ok: false, why: `${s} is a prerelease.` };
+  const base = (range ? range[2] : s).replace(/^v/, '');
+  if (cmpVersion(base, min) < 0) return { ok: false, why: `Pinned to ${base}${range ? ' (or a later version in that range)' : ''}.` };
+  return { ok: true, why: '' };
+}
+
 /**
  * Lock down one server entry. Returns {entry, result}.
- * result.status: locked | already | readonly | no-readonly | unknown | deprecated | invalid
+ * result.status: locked | already | readonly | no-readonly | unsafe-version | unknown | deprecated | invalid
+ * opts.format: 'mcpServers' | 'servers'; opts.client: 'cursor' to use ${workspaceFolder}
  */
-export function lockServer(name, original, rules) {
+export function lockServer(name, original, rules, opts = {}) {
   const problem = shapeProblem(original);
-  const ctx = { transport: transportOf(original), changes: [], already: [], warnings: [], files: [], hadArgs: isObj(original) && Array.isArray(original.args) };
+  const ctx = { transport: transportOf(original), changes: [], already: [], warnings: [], files: [], hadArgs: isObj(original) && Array.isArray(original.args), format: opts.format, client: opts.client };
   if (problem) {
     ctx.warnings.push(problem);
     return { entry: original, result: { name, transport: ctx.transport, tool: null, status: 'invalid', ctx } };
@@ -318,6 +512,12 @@ export function lockServer(name, original, rules) {
   const transport = ctx.transport;
   const rule = identify(entry, rules);
   const result = { name, transport, tool: rule ? { slug: rule.slug, name: rule.name, default_class: rule.default_class, flags: rule.flags || [] } : null, ctx };
+  const shell = shellWrapper(entry);
+  if (shell) {
+    result.status = 'unknown'; result.reason = 'shell';
+    ctx.warnings.push(`Wrapped in a shell (${shell}). Flags we add would land after the script and the script can set its own variables, so we can't verify or lock it. Run the server directly (command + args) and paste again.`);
+    return { entry: original, result };
+  }
   if (!rule) {
     result.status = 'unknown';
     ctx.warnings.push('Not in our directory. We cannot tell whether it can write. Check its docs for a read-only mode and use a read-only credential.');
@@ -328,16 +528,50 @@ export function lockServer(name, original, rules) {
     ctx.warnings.push(`${rule.name} is ${rule.status}. ${rule.superseded_by ? 'Replace it with ' + rule.superseded_by.label + '.' : 'Remove it.'}`);
     return { entry, result };
   }
+  if (transport === 'docker') {
+    ctx.image = dockerImageIndex(entry.args);
+    if (ctx.image < 0) {
+      result.status = 'unknown'; result.reason = 'docker';
+      ctx.warnings.push(`Looks like ${rule.name}, but we can't tell which argument is the image (an option we don't know may take a value). We changed nothing. Use --flag=value forms for docker options and paste again.`);
+      return { entry: original, result };
+    }
+  }
   const actions = rule.actions || [];
   let applied = 0;
-  for (const a of actions) if (applyAction(entry, a, ctx)) applied++;
-  if (rule.min_version) {
-    const m = haystack(entry).match(new RegExp(rule.min_version.package.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '@v?(\\d+\\.\\d+\\.\\d+)'));
-    if (m && cmpVersion(m[1], rule.min_version.version) < 0) ctx.warnings.push(`Pinned to ${m[1]}. Upgrade to ${rule.min_version.version} or later — ${rule.min_version.reason}`);
-    else if (!m) ctx.warnings.push(`Make sure you run ${rule.min_version.version} or later — ${rule.min_version.reason}`);
+  for (const a of actions) if (applyAction(entry, a, ctx, rule)) applied++;
+  if (isObj(entry.env) && !Object.keys(entry.env).length && !(isObj(original.env))) delete entry.env;
+  if (isObj(entry.env) && !Object.keys(entry.env).length && isObj(original.env) && Object.keys(original.env).length) delete entry.env;
+  let unsafe = null;
+  if (rule.min_version && applied && transport !== 'http' && transport !== 'proxy') {
+    const mv = rule.min_version;
+    const pin = versionPin(entry, transport, mv.package, ctx.image);
+    const verdict = versionVerdict(pin, mv.version);
+    if (verdict.ok === 'pull') {
+      if (!entry.args.slice(1, ctx.image).some(a => /^--pull(=|$)/.test(a))) {
+        entry.args.splice(ctx.image, 0, '--pull=always'); ctx.image++;
+        ctx.changes.push('Added --pull=always (an untagged image can be an old local copy)');
+      }
+      ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
+    } else if (!verdict.ok) {
+      unsafe = `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
+      if (pin && pin.kind === 'pkg') {
+        const before = entry.args[pin.index];
+        entry.args[pin.index] = `${pin.name}@^${mv.version}`;
+        ctx.changes.push(`Changed ${before} → ${entry.args[pin.index]}`);
+        unsafe += ` We rewrote the pin to ${entry.args[pin.index]}; restart the client so it installs it, then remove the deny rule.`;
+      } else if (pin && pin.kind === 'docker') {
+        unsafe += ` Change the image tag to ${mv.version} or later.`;
+      }
+    }
   }
   const hasReadMode = actions.length > 0;
-  if (hasReadMode && applied === 0) {
+  if (ctx.unknownReason) {
+    result.status = 'unknown'; result.reason = 'config';
+    ctx.warnings.unshift(ctx.unknownReason);
+  } else if (unsafe) {
+    result.status = 'unsafe-version';
+    ctx.warnings.unshift(unsafe);
+  } else if (hasReadMode && applied === 0) {
     result.status = 'no-readonly';
     const how = transport === 'proxy' ? 'through mcp-remote' : transport === 'http' ? 'as a remote URL' : `the ${transport} way you run it`;
     ctx.warnings.push(`We know a read-only setting for ${rule.name}, but not for running it ${how}. ${rule.readonly_summary || ''}`.trim());
@@ -345,6 +579,7 @@ export function lockServer(name, original, rules) {
     result.status = ctx.changes.length ? 'locked' : 'already';
   } else if (rule.default_class === 'read' && ['by-design', 'default'].includes(rule.readonly_mode)) {
     result.status = 'readonly';
+    ctx.warnings.push(`Matched by name only. ${rule.name} is documented as read-only, but a fork or another server with the same name might not be — so Codex still prompts and Claude Code asks.`);
   } else {
     result.status = 'no-readonly';
     ctx.warnings.push(`No known read-only switch for ${rule.name}. ${rule.readonly_summary || ''}`.trim());
@@ -355,8 +590,10 @@ export function lockServer(name, original, rules) {
 
 // ---------- Codex config.toml ----------
 const TOML_BARE = /^[A-Za-z0-9_-]+$/;
-const tk = k => TOML_BARE.test(k) ? k : JSON.stringify(k);
-const tv = v => Array.isArray(v) ? `[${v.map(x => JSON.stringify(String(x))).join(', ')}]` : JSON.stringify(String(v));
+// TOML basic strings: JSON escapes are valid TOML, but DEL (U+007F) must be escaped too.
+const tstr = x => JSON.stringify(String(x).toWellFormed()).replace(/\u007f/g, '\\u007F');
+const tk = k => TOML_BARE.test(k) ? k : tstr(k);
+const tv = v => Array.isArray(v) ? `[${v.map(tstr).join(', ')}]` : tstr(v);
 // ${VAR}, ${env:VAR}, ${VAR:-default} as the whole value
 const FULL_REF = /^\$\{(?:env:)?([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}$/;
 const ANY_REF = /\$\{[^}]+\}/;
@@ -366,7 +603,9 @@ const ANY_REF = /\$\{[^}]+\}/;
 export function toCodexToml(servers, opts = {}) {
   const modes = opts.modes || {};
   const disable = opts.disable || new Set();
-  const out = ['# ~/.codex/config.toml or .codex/config.toml (trusted projects)',
+  const date = opts.date || new Date().toISOString().slice(0, 10);
+  const out = [`# Generated by redpresets.dev on ${date}. Unverified preset. Also use a read-only credential. Not a security guarantee.`,
+    '# ~/.codex/config.toml or .codex/config.toml (trusted projects)',
     '# "writes" asks before tools not marked read-only; "prompt" asks before every tool.', ''];
   for (const [name, e] of Object.entries(servers)) {
     if (!isObj(e) || !SERVER_KEYS.some(k => k in e)) { out.push(`# Skipped "${name}": not a valid server entry.`, ''); continue; }
@@ -437,16 +676,25 @@ export function claudeRule(name) {
   return s.includes('__') || s.endsWith('_') ? `mcp__${s}__*` : `mcp__${s}`;
 }
 
-const NEEDS_GUARD = ['no-readonly', 'unknown', 'deprecated', 'invalid'];
+export const NEEDS_GUARD = ['no-readonly', 'unknown', 'unsafe-version', 'deprecated', 'invalid'];
 
-/** Claude Code .claude/settings.json deny rules for servers we could not lock. */
+/** Claude Code .claude/settings.json: deny servers we could not lock; ask before
+ *  servers that are read-only only by their documentation (matched by name). */
 export function claudeDeny(results) {
   const deny = [...new Set(results.filter(r => NEEDS_GUARD.includes(r.status)).map(r => claudeRule(r.name)))];
-  return { permissions: { deny } };
+  const ask = [...new Set(results.filter(r => r.status === 'readonly').map(r => claudeRule(r.name)))].filter(x => !deny.includes(x));
+  return ask.length ? { permissions: { deny, ask } } : { permissions: { deny } };
+}
+
+/** Server names that collapse to the same Claude rule (e.g. "my.db" and "my_db"). */
+export function ruleCollisions(names) {
+  const by = new Map();
+  for (const n of names) { const r = claudeRule(n); by.set(r, [...(by.get(r) || []), n]); }
+  return [...by.values()].filter(v => v.length > 1);
 }
 
 /** Lock down a whole pasted config. */
-export function lockdown(text, rules) {
+export function lockdown(text, rules, opts = {}) {
   const { root, key, servers, duplicates } = parseConfig(text);
   const locked = [];
   const results = [];
@@ -456,7 +704,7 @@ export function lockdown(text, rules) {
       out = entry;
       result = { name, status: 'disabled', transport: transportOf(entry), tool: null, ctx: { changes: [], already: [], warnings: ['Disabled in your config — left as is.'], files: [] } };
     } else {
-      ({ entry: out, result } = lockServer(name, entry, rules));
+      ({ entry: out, result } = lockServer(name, entry, rules, { format: key, client: opts.client }));
     }
     const w = result.ctx.warnings;
     if (duplicates.includes(name)) w.unshift(`"${name}" appears more than once. JSON keeps only the last copy, so the others are silently ignored. Delete the extras.`);
@@ -468,14 +716,19 @@ export function lockdown(text, rules) {
     locked.push([name, out]);
     results.push(result);
   }
+  for (const group of ruleCollisions(results.map(r => r.name))) {
+    for (const r of results.filter(x => group.includes(x.name))) {
+      r.ctx.warnings.push(`Claude Code treats ${group.map(g => `"${g}"`).join(' and ')} as the same server (${claudeRule(r.name)}), so a deny rule for one also blocks the other. Rename one.`);
+    }
+  }
   const lockedServers = Object.fromEntries(locked);
   const output = key ? { ...root, [key]: lockedServers } : lockedServers;
   const counts = results.reduce((m, r) => (m[r.status] = (m[r.status] || 0) + 1, m), {});
-  const modes = Object.fromEntries(results.map(r => [r.name, isLocked(r.status) ? 'writes' : 'prompt']));
+  const modes = Object.fromEntries(results.map(r => [r.name, flagApplied(r.status) ? 'writes' : 'prompt']));
   const disable = new Set(results.filter(r => r.status === 'deprecated').map(r => r.name));
   return {
     output, outputText: JSON.stringify(output, null, 2) + '\n', results, counts, duplicates,
-    codexToml: toCodexToml(lockedServers, { modes, disable }),
+    codexToml: toCodexToml(lockedServers, { modes, disable, date: opts.date }),
     claudeSettings: claudeDeny(results),
     files: results.flatMap(r => r.ctx.files)
   };
@@ -488,6 +741,7 @@ export function rulesFromTools(tools) {
     default_class: t.labels.default_class, flags: t.labels.flags,
     readonly_mode: t.readonly.mode, readonly_summary: t.readonly.summary.replace(/`/g, ''),
     credential: t.credential_layer.replace(/`/g, ''),
-    priority: t.lockdown.priority, match: t.lockdown.match, actions: t.lockdown.actions, min_version: t.lockdown.min_version || null
+    priority: t.lockdown.priority, match: t.lockdown.match, actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
+    subcommands: t.lockdown.subcommands || [], value_flags: t.lockdown.value_flags || []
   }));
 }

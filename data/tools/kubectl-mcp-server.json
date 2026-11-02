@@ -43,17 +43,29 @@
     ],
     "actions": [
       {
+        "type": "remove_args",
+        "args": [
+          "--confirm-destructive",
+          "--disable-destructive",
+          "--safety-mode"
+        ]
+      },
+      {
+        "type": "append_arg",
+        "arg": "--read-only"
+      },
+      {
         "type": "set_env",
         "env": {
           "MCP_SAFETY_MODE": "read-only"
         }
-      },
-      {
-        "type": "remove_args",
-        "args": [
-          "--disable-destructive"
-        ]
       }
+    ],
+    "value_flags": [
+      "--safety-mode",
+      "--transport",
+      "--port",
+      "--host"
     ]
   },
   "base_config": {
