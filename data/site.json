@@ -15,7 +15,7 @@
     "url": ""
   },
   "launch": {
-    "_note": "LAUNCH: flip these at launch. `LAUNCH=1 npm run validate` fails until they are set.",
+    "_note": "LAUNCH: flip these at launch. `LAUNCH=1 npm run validate` fails until they are set. When you set governing_law, set governing_law_set to that day and bump terms_updated (validate checks).",
     "email_live": false,
     "governing_law": ""
   }

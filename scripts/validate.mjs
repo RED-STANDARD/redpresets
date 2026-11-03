@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { loadData, ROOT } from '../src/data.mjs';
 import { parseCsp } from '../src/csp.mjs';
+import { realDate, launchMode, siteChecks } from './launch-checks.mjs';
 
 const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -12,9 +13,6 @@ const { tools, categories, incidents, site } = loadData();
 const slugs = new Set(tools.map(t => t.slug));
 const cats = new Set(categories.map(c => c.slug));
 const CLASSES = ['read', 'write', 'destructive', 'unknown'];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** A real calendar date in YYYY-MM-DD (2026-11-31 is not). */
-const realDate = s => DATE.test(String(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
 const FORM_TYPES = ['npm', 'pypi', 'oci', 'exe'];
 
 for (const t of tools) {
@@ -25,8 +23,9 @@ for (const t of tools) {
   if (t.labels.preset_class !== null && !CLASSES.includes(t.labels.preset_class)) w('bad preset_class');
   if (t.labels.verified !== true && t.labels.provisional !== true) w('unverified label must be provisional');
   if (t.tested.status !== 'unverified' && !t.tested.tested_on) w('tested without tested_on date');
+  if (t.last_checked != null && !realDate(t.last_checked)) w(`last_checked ${t.last_checked} is not a real date`);
   if (!t.sources.length) w('no sources');
-  for (const s of t.sources) { if (!/^https:\/\//.test(s.url)) w(`source not https: ${s.url}`); if (!DATE.test(s.checked)) w('source missing checked date'); }
+  for (const s of t.sources) { if (!/^https:\/\//.test(s.url)) w(`source not https: ${s.url}`); if (!realDate(s.checked)) w(`source checked date ${s.checked} is missing or not a real date`); }
   if (['deprecated', 'archived'].includes(t.status) && !t.superseded_by) w('deprecated without replacement');
   if (t.superseded_by?.url.startsWith('/tools/') && !slugs.has(t.superseded_by.url.split('/')[2])) w('superseded_by points to missing tool');
   for (const txt of [...(t.gotchas || []), t.readonly?.summary || '', t.credential_layer || '']) {
@@ -66,7 +65,7 @@ for (const i of incidents) {
   if (!i.sources?.length) err(`incident ${i.slug}: no sources`);
   for (const s of i.related_tools) if (!slugs.has(s)) err(`incident ${i.slug}: unknown tool ${s}`);
   for (const u of i.updates || []) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(u.date) || u.date > site.data_checked) err(`incident ${i.slug}: update date ${u.date} must be YYYY-MM-DD and not after data_checked`);
+    if (!realDate(u.date) || u.date > site.data_checked) err(`incident ${i.slug}: update date ${u.date} must be a real YYYY-MM-DD date and not after data_checked`);
     if (!u.note?.trim()) err(`incident ${i.slug}: update on ${u.date} needs a note saying what changed`);
   }
 }
@@ -160,12 +159,8 @@ else {
   console.log(`checked ${tools.length} tools, ${incidents.length} incidents, ${html.length} html files, ${locs.length} sitemap urls`);
 }
 // Launch switches (data/site.json "launch"). Warnings until launch; LAUNCH=1 makes them errors.
-const launchTodo = [];
-if (site.launch?.email_live !== true) launchTodo.push('launch.email_live is false: hello@, security@ and corrections@ must deliver first');
-if (!site.launch?.governing_law) launchTodo.push('launch.governing_law is empty: the owner picks the state/country for the Terms');
-if (!site.owner?.organization) launchTodo.push('owner.organization is empty: /about/ needs to say who makes the site');
-if (!/^\d{4}-\d{2}-\d{2}$/.test(site.terms_updated || '')) err('site.terms_updated must be a YYYY-MM-DD date (the Terms "Last updated" line)');
-else if (site.terms_updated > new Date().toISOString().slice(0, 10)) err(`site.terms_updated ${site.terms_updated} is in the future`);
+const { errors: siteErrs, todo: launchTodo } = siteChecks(site);
+siteErrs.forEach(err);
 // email_live is visible: a footer notice and a security.txt comment while it's false, neither once it's true.
 if (fs.existsSync(path.join(DIST, 'index.html'))) {
   const home = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
@@ -175,10 +170,11 @@ if (fs.existsSync(path.join(DIST, 'index.html'))) {
   const hdr = fs.readFileSync(path.join(DIST, '_headers'), 'utf8');
   if (!/^\/lockdown\/\*\n\s+Cache-Control:[^\n]*no-transform/m.test(hdr)) err('_headers: /lockdown/* needs Cache-Control no-transform');
 }
-// LAUNCH=1, true or yes turns the launch switches into errors. Anything else that isn't "off" is a typo.
-const L = (process.env.LAUNCH || '').trim();
-const launching = /^(1|true|yes|on)$/i.test(L);
-if (L && !launching && !/^(0|false|no|off)$/i.test(L)) err(`LAUNCH=${L} is not understood: use LAUNCH=1`);
+// LAUNCH=1/true/yes/on turns the launch switches into errors; 0/false/no/off/empty leaves them as warnings.
+// Anything else is a typo.
+const mode = launchMode(process.env.LAUNCH);
+const launching = mode === 'on';
+if (mode === 'bad') err(`LAUNCH=${process.env.LAUNCH.trim()} is not understood: use LAUNCH=1 (or 0 to leave it off)`);
 for (const m of launchTodo) (launching ? err : console.warn)(`launch: ${m}`);
 if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
 console.log('validate: OK');
