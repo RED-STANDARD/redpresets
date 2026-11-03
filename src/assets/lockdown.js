@@ -871,9 +871,14 @@ const RISKY_WORD = /WRITE|ALLOW|ENABLE|DISABLE|READ|MODE|TOOL|SAFE|DESTRUCT|ACCE
 const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 // Package runners, strict: only options that cannot change which code runs.
+// --python takes a version request, a path or an executable name (docs.astral.sh/uv/concepts/
+// python-versions). Only a plain version number is accepted: a path or name can run any program.
+const PY_VER = /^\d+(\.\d+){0,2}$/;
+const PY_VALUES = { '-p': PY_VER, '--python': PY_VER, '--color': /^(auto|always|never)$/, '--python-preference': /^(only-managed|managed|system|only-system)$/ };
+const PY_HINT = { '-p': 'a plain Python version such as 3.12', '--python': 'a plain Python version such as 3.12', '--color': 'auto, always or never', '--python-preference': 'one of only-managed, managed, system, only-system' };
 const S_NPX = { bool: new Set('-y --yes -q --quiet -s --silent --prefer-online --ignore-existing --offline --prefer-offline --no-install'.split(' ')), offline: new Set(['--offline', '--prefer-offline', '--no-install']), valued: new Set(['--loglevel']), pkg: new Set(['-p', '--package']), eco: 'npm' };
-const S_UVX = { bool: new Set('-q --quiet -v --verbose -n --no-cache --refresh --reinstall -U --upgrade --native-tls --no-progress --isolated --managed-python --no-managed-python --no-python-downloads --offline'.split(' ')), offline: new Set(['--offline']), valued: new Set(['-p', '--python', '--color', '--python-preference']), pkg: new Set(['--from']), eco: 'pypi' };
-const S_PIPX = { bool: new Set('--no-cache -q --quiet -v --verbose'.split(' ')), offline: new Set(), valued: new Set(['--python']), pkg: new Set(['--spec']), eco: 'pypi' };
+const S_UVX = { bool: new Set('-q --quiet -v --verbose -n --no-cache --refresh --reinstall -U --upgrade --native-tls --no-progress --isolated --managed-python --no-managed-python --no-python-downloads --offline'.split(' ')), offline: new Set(['--offline']), valued: new Set(['-p', '--python', '--color', '--python-preference']), values: PY_VALUES, hint: PY_HINT, pkg: new Set(['--from']), eco: 'pypi' };
+const S_PIPX = { bool: new Set('--no-cache -q --quiet -v --verbose'.split(' ')), offline: new Set(), valued: new Set(['--python']), values: PY_VALUES, hint: PY_HINT, pkg: new Set(['--spec']), eco: 'pypi' };
 const S_RUNNERS = { npx: [0, S_NPX], bunx: [0, S_NPX], pnpx: [0, S_NPX], 'npm exec': [1, S_NPX], 'npm x': [1, S_NPX], 'pnpm dlx': [1, S_NPX], 'bun x': [1, S_NPX], uvx: [0, S_UVX], 'uv tool run': [2, S_UVX], 'pipx run': [1, S_PIPX] };
 const NPM_SPEC = /^((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)(?:@([A-Za-z0-9.^~<>=*+_-]+))?$/i;
 const PYPI_SPEC = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:(==|@|>=|~=)([A-Za-z0-9.*+!_-]+))?$/;
@@ -894,7 +899,13 @@ function strictRunner(key, args) {
     if (!a.startsWith('-')) break;
     const eq = a.indexOf('='), name = eq > 0 ? a.slice(0, eq) : a, val = eq > 0 ? a.slice(eq + 1) : undefined;
     if (o.pkg.has(name)) { const v = val ?? args[++i]; if (v === undefined) return { why: `${key} ${a} has no value` }; pkgs.push(v); continue; }
-    if (o.valued.has(name)) { if (val === undefined) i++; continue; }
+    if (o.valued.has(name)) {
+      const v = val ?? args[++i];
+      if (v === undefined) return { why: `${key} ${a} has no value` };
+      const ok = o.values?.[name];
+      if (ok && !ok.test(v)) return { why: `${key} ${name} ${v} is not ${o.hint?.[name] || 'a value we accept'}, and it can change which code runs` };
+      continue;
+    }
     if (o.bool.has(name) && val === undefined) { if (o.offline.has(name)) offline = true; continue; }
     return { why: `${key} ${a} is a runner option we haven't checked` };
   }
