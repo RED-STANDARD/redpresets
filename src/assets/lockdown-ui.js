@@ -1,7 +1,7 @@
 // Lock-down tool UI. All processing happens here, in the browser.
 // The only fetches are same-origin static files (rules + samples).
 import { lockdown, toCodexToml, ENGINE_VERSION } from './lockdown.js';
-import { formatJson, highlight, codeTokens } from './highlight.js';
+import { formatJson, highlight, codeTokens, tooBigToHighlight } from './highlight.js';
 const mdc = t => esc(codeTokens(t)).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 const $ = id => document.getElementById(id);
@@ -36,11 +36,20 @@ const rulesReady = fetch('/assets/rules.json', { cache: 'no-cache' })
   .catch(() => { rules = null; });
 
 const files = new Map();
+const PREVIEW_LINES = 400, LIST_ROWS = 200;
+let restRows = null;
 const code = (id, text, file, base) => {
   files.set(id, { text, file });
+  if (tooBigToHighlight(text, base)) {
+    // Laying out megabytes of text takes the browser seconds, so show the start only.
+    const lines = text.split('\n'), shown = lines.slice(0, PREVIEW_LINES).join('\n');
+    const more = lines.length > PREVIEW_LINES ? ` Showing the first ${PREVIEW_LINES} of ${lines.length.toLocaleString('en-US')} lines; Copy and Download give the whole file.` : '';
+    return `<div class="code plain"><div class="code-file">${esc(file)}</div><div class="code-actions"><button class="copy" type="button" data-full="${id}" aria-label="Copy ${esc(file)}">Copy</button><button class="dl" type="button" data-dl="${id}" aria-label="Download ${esc(file)}">Download</button></div><p class="small muted diff-skip" role="note">Diff skipped for large output; Copy/Download still work.${more}</p><pre><code>${esc(shown)}</code></pre></div>`;
+  }
   return `<div class="code${base != null ? ' diff' : ''}"><div class="code-file">${esc(file)}</div><div class="code-actions"><button class="copy" type="button" aria-label="Copy ${esc(file)}">Copy</button><button class="dl" type="button" data-dl="${id}" aria-label="Download ${esc(file)}">Download</button></div><pre><code>${highlight(text, { base })}</code></pre></div>`;
 };
 const baseName = p => p.split('/').pop();
+const mcpTab = (text, base) => code('mcp', text, 'mcp.json', base) + `<p class="small muted">Same format you pasted.${tooBigToHighlight(text, base) ? '' : ' Lines marked <strong>+</strong> are new or changed; struck-through lines marked <strong>−</strong> are what they replaced. Copy and Download leave those out.'} Comments and trailing commas from your paste are dropped.</p>`;
 
 function markdownSummary(res, results) {
   const lines = [`Checked ${plural(results.length, 'MCP server')} with redpresets.dev (unverified presets; read-only credentials still required):`, ''];
@@ -52,19 +61,23 @@ function render(res) {
   files.clear();
   const results = [...res.results].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
   const summary = ORDER.filter(s => res.counts[s]).map(s => `<span class="sum-item s-${s}"><strong>${res.counts[s]}</strong> ${esc(SHORT[s])}</span>`).join('');
-  const items = results.map(r => {
+  const item = r => {
     const tool = r.tool ? `<a href="/tools/${esc(r.tool.slug)}/">${esc(r.tool.name)}</a>` : '<span class="muted">not in directory</span>';
     const changes = r.ctx.changes.map(c => `<li class="chg"><span class="sr">Changed: </span>${(m => m ? `${esc(m[1])} <code>${esc(m[2])}</code>` : `<code>${esc(c)}</code>`)(/^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c))}</li>`).join('');
     const warns = r.ctx.warnings.map(w => `<li class="${w.startsWith('Credential:') ? 'muted' : 'wrn'}">${mdc(w)}</li>`).join('');
     return `<li data-status="${esc(r.status)}"><details${PROBLEM.has(r.status) || r.ctx.warnings.some(w => w.startsWith('Credential check')) ? ' open' : ''}><summary class="rh"><code>${esc(r.name)}</code>${badge(r.status)}<span class="small muted meta">${esc(r.transport)} · ${tool}${r.scope ? ` · <code>${esc(r.scope)}</code>` : ''}</span></summary>${changes || warns ? `<ul>${changes}${warns}</ul>` : '<p class="small muted">No changes.</p>'}</details></li>`;
-  }).join('');
+  };
+  // Thousands of rows take the browser a while to lay out; problems sort first, so show those
+  // rows and render the rest on request.
+  const items = results.slice(0, LIST_ROWS).map(item).join('');
+  restRows = results.length > LIST_ROWS ? () => results.slice(LIST_ROWS).map(item).join('') : null;
   const perms = res.claudeSettings.permissions;
   // Only the permissions block: pasting a whole settings.json over yours would wipe your other settings.
   const snippet = { permissions: Object.fromEntries(Object.entries(perms).filter(([, v]) => Array.isArray(v) && v.length)) };
   let tomlBase = null;
-  try { tomlBase = toCodexToml(Object.fromEntries(Object.entries(res.originalServers).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)))); } catch { tomlBase = null; }
+  if (!tooBigToHighlight(res.codexToml)) try { tomlBase = toCodexToml(Object.fromEntries(Object.entries(res.originalServers).filter(([, v]) => v && typeof v === 'object' && !Array.isArray(v)))); } catch { tomlBase = null; }
   const tabsDef = [
-    ['mcp.json', code('mcp', formatJson(res.output) + '\n', 'mcp.json', formatJson(res.original) + '\n') + '<p class="small muted">Same format you pasted. Lines marked <strong>+</strong> are new or changed; struck-through lines marked <strong>−</strong> are what they replaced. Copy and Download leave those out. Comments and trailing commas from your paste are dropped.</p>'],
+    ['mcp.json', mcpTab(formatJson(res.output) + '\n', formatJson(res.original) + '\n')],
     ['config.toml', code('toml', res.codexToml, 'config.toml', tomlBase) + '<p class="small muted">For Codex: <code>~/.codex/config.toml</code>.</p>'],
     ['Deny list', perms.deny.length || perms.ask?.length
       ? code('deny', JSON.stringify(snippet, null, 2) + '\n', 'claude-permissions-snippet.json') + `<p class="small muted">For Claude Code. <strong>Merge, don't replace:</strong> add these entries to the <code>permissions</code> lists in your <code>.claude/settings.json</code> and keep everything else in that file. ${perms.deny.length ? '<code>deny</code> blocks every tool from servers we could not lock.' : ''} ${perms.ask?.length ? '<code>ask</code> prompts before tools from servers that are read-only only by their docs.' : ''}</p>`
@@ -82,7 +95,7 @@ function render(res) {
       : '<strong>Nothing was locked.</strong> We could not set a read-only flag on any of these servers, so the deny list blocks them. Give every server a read-only credential.'}</span></p>
     ${tabs}
     <h3 class="details-h">Per-server details</h3>
-    <ul class="results">${items}</ul>`;
+    <ul class="results">${items}</ul>${restRows ? `<p class="small muted more-rows">Showing ${LIST_ROWS} of ${results.length.toLocaleString('en-US')} servers, problems first. <button type="button" class="linkish" data-more-rows>Show all</button></p>` : ''}`;
   window.redInitTabs && window.redInitTabs($('out'));
   const st = $('ld-status');
   if (st) st.textContent = `${plural(results.length, 'server')} checked: ` + ORDER.filter(s => res.counts[s]).map(s => `${res.counts[s]} ${SHORT[s]}`).join(', ') + '.';
@@ -93,7 +106,7 @@ let ran = false;
 
 // Back to the empty state: no stale results (or tokens in them) next to an error.
 function resetOut() {
-  files.clear(); ran = false;
+  files.clear(); ran = false; restRows = null;
   $('out').classList.remove('stale');
   $('cfg').removeAttribute('aria-invalid');
   $('cfg').setAttribute('aria-describedby', 'cfg-help');
@@ -172,6 +185,16 @@ $('out').addEventListener('click', async e => {
     const a = Object.assign(document.createElement('a'), { href: url, download: f.file });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+  const moreBtn = e.target.closest('[data-more-rows]');
+  if (moreBtn) { if (restRows) $('out').querySelector('.results').insertAdjacentHTML('beforeend', restRows()); restRows = null; moreBtn.closest('p').remove(); return; }
+  const full = e.target.closest('.copy[data-full]');
+  if (full) {
+    // The block shows a preview only; copy the whole file (site.js would copy the preview).
+    e.stopPropagation();
+    try { await navigator.clipboard.writeText(files.get(full.dataset.full).text); full.textContent = 'Copied'; full.classList.add('done'); } catch { full.textContent = 'Use Download'; }
+    setTimeout(() => { full.textContent = 'Copy'; full.classList.remove('done'); }, 1600);
     return;
   }
   const md = e.target.closest('[data-copy-md]');

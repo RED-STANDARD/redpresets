@@ -136,3 +136,20 @@ test('review 5 item 5: last9 sets both read-only names and empties both allow-wr
     for (const [k, v] of Object.entries(want)) assert.equal(s.env[k], v, k);
   }
 });
+
+test('review 5 #7: large outputs skip the diff and show a preview; Copy/Download use the whole file', async () => {
+  const fs = await import('node:fs');
+  const { tooBigToHighlight, PLAIN_CHARS } = await import('../src/assets/highlight.js');
+  assert.equal(tooBigToHighlight('x'.repeat(1000), 'y'.repeat(1000)), false);
+  assert.equal(tooBigToHighlight('x'.repeat(PLAIN_CHARS / 2 + 1), 'y'.repeat(PLAIN_CHARS / 2)), true);
+  assert.equal(tooBigToHighlight('x'.repeat(PLAIN_CHARS + 1)), true);
+  // the 1.2 MB repro: 5000 docker github servers
+  const many = {}; for (let i = 0; i < 5000; i++) many['s' + i] = { command: 'docker', args: ['run', '-i', '--rm', '-e', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'ghcr.io/github/github-mcp-server', 'stdio'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: 'x'.repeat(60) } };
+  const r = lockdown(JSON.stringify({ mcpServers: many }), rules);
+  assert.ok(tooBigToHighlight(JSON.stringify(r.output, null, 2)));
+  const ui = fs.readFileSync(new URL('../src/assets/lockdown-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /Diff skipped for large output; Copy\/Download still work\./);
+  assert.match(ui, /data-full="\$\{id\}"/, 'Copy on a preview copies the stored full text');
+  assert.match(ui, /files\.get\(full\.dataset\.full\)\.text/);
+  assert.match(ui, /data-more-rows/);
+});

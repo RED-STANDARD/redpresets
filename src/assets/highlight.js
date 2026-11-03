@@ -119,6 +119,11 @@ export function highlight(code, { base = null } = {}) {
   return out.join('');
 }
 
+/** Past this many characters (output plus base) the browser takes seconds to lay out the
+ *  highlighted spans, so callers show plain text with no diff instead. */
+export const PLAIN_CHARS = 200_000;
+export const tooBigToHighlight = (code, base = null) => String(code).length + (base == null ? 0 : String(base).length) > PLAIN_CHARS;
+
 /** Text of highlighted HTML minus removed lines (for tests and copy). */
 export const stripRemoved = html => html.replace(/<span class="ln del">[\s\S]*?\n<\/span>/g, '');
 
