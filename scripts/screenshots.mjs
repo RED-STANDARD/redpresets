@@ -13,11 +13,11 @@ const PORT = 4199;
 const server = spawn(process.execPath, [path.join(ROOT, 'scripts/serve.mjs')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 600));
 const base = `http://localhost:${PORT}`;
-const PAGES = ['/', '/tools/mcp-grafana/', '/tools/datadog-mcp/', '/tools/k8s-mcp-server-alexei-led/', '/category/kubernetes/', '/incidents/', '/deprecated/', '/how-we-label/', '/about/', '/terms/', '/disclosure/', '/lockdown/', '/nope/'];
+const PAGES = ['/', '/tools/mcp-grafana/', '/tools/datadog-mcp/', '/tools/k8s-mcp-server-alexei-led/', '/tools/kubernetes-mcp-server/', '/category/kubernetes/', '/incidents/', '/deprecated/', '/how-we-label/', '/about/', '/terms/', '/disclosure/', '/lockdown/', '/nope/'];
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const problems = [];
 try {
-  for (const [label, vp] of [['desktop', { width: 1280, height: 900 }], ['tablet', { width: 820, height: 1180 }], ['mobile', { width: 390, height: 844 }]]) {
+  for (const [label, vp] of [['desktop', { width: 1280, height: 900 }], ['tablet', { width: 820, height: 1180 }], ['mobile', { width: 390, height: 844 }], ['320', { width: 320, height: 700 }]]) {
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
     for (const p of PAGES) {
       const page = await ctx.newPage();
@@ -72,6 +72,10 @@ try {
   await page.screenshot({ path: path.join(OUT, 'lockdown-error.desktop.png') });
   await page.click('#clear');
   if (await page.inputValue('#cfg')) problems.push('lockdown: Clear did not empty the box');
+  await page.click('#run');
+  if (!/Nothing to check yet/.test(await page.textContent('#out'))) problems.push('lockdown: empty run does not say "Nothing to check yet"');
+  await page.click('#samples summary'); await page.keyboard.press('Escape');
+  if (await page.$eval('#samples', d => d.open)) problems.push('lockdown: Esc does not close the sample menu');
   // mobile: run the sample at 390px, then check overflow after the run and on every output tab
   const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const mp = await mctx.newPage();
@@ -87,6 +91,9 @@ try {
   let w = await wide();
   if (w.over > 1) problems.push(`mobile lockdown after run: horizontal overflow ${w.over}px (${w.culprit.join(', ')})`);
   await mp.screenshot({ path: path.join(OUT, 'lockdown-result.mobile.png'), fullPage: true });
+  await mp.screenshot({ path: path.join(OUT, 'lockdown-after-run.mobile.png') });
+  const outTop = await mp.$eval('#out', e => e.getBoundingClientRect().top);
+  if (outTop < 65) problems.push(`mobile lockdown: results start under the sticky header (${outTop}px)`);
   const tabIds = await mp.$$eval('#out [role=tab]', ts => ts.map(t => t.id));
   for (const id of tabIds) {
     await mp.click('#' + id);
