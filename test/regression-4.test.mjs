@@ -186,7 +186,7 @@ test('11: servers that need a subcommand are not locked without it', () => {
 test('9: pasting our own kubernetes-mcp-server output back in says already', () => {
   const img = 'quay.io/containers/kubernetes_mcp_server:latest';
   const inner = '/etc/redpresets/kubernetes-mcp-readonly.toml';
-  for (const e of [{ command: 'npx', args: ['-y', 'kubernetes-mcp-server@latest'] }, { command: 'docker', args: ['run', '-i', '--rm', img] }])
+  for (const e of [{ command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.60'] }, { command: 'docker', args: ['run', '-i', '--rm', img] }])
     for (const fmt of ['mcpServers', 'servers']) {
       const r = lockdown(JSON.stringify({ [fmt]: { k: e } }), rules);
       assert.equal(r.results[0].status, 'locked');
@@ -204,7 +204,7 @@ test('9: pasting our own kubernetes-mcp-server output back in says already', () 
   assert.equal(dup.results[0].status, 'unknown');
   assert.match(dup.results[0].ctx.unknownReason, /already mounted/);
   // A --config we didn't write stays unknown.
-  assert.equal(lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', 'kubernetes-mcp-server@latest', '--config', '/srv/mine.toml'] } } }), rules).results[0].status, 'unknown');
+  assert.equal(lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.60', '--config', '/srv/mine.toml'] } } }), rules).results[0].status, 'unknown');
 });
 
 test('10: size, depth, args and server limits say what happened', () => {

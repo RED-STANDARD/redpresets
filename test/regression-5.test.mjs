@@ -53,3 +53,52 @@ test('6: a docker tag is a version only when it has a dot', () => {
   locked({ command: 'docker', args: ['run', '-i', '--rm', 'rohitghumare64/kubectl-mcp-server:1.24.0'] });
   locked({ command: 'docker', args: ['run', '-i', '--rm', 'rohitghumare64/kubectl-mcp-server:v1.24'] });
 });
+
+test('1: kubernetes-mcp-server needs 0.0.44 for read_only in TOML', () => {
+  for (const a of [['-y', 'kubernetes-mcp-server@0.0.43', '--read-only'], ['-y', 'kubernetes-mcp-server@0.0.20', '--read-only'], ['-y', 'kubernetes-mcp-server@latest'], ['-y', 'kubernetes-mcp-server']]) {
+    const { s, res } = one({ command: 'npx', args: a });
+    assert.equal(res.status, 'unsafe-version', a.join(' '));
+    assert.ok(s.args.includes('kubernetes-mcp-server@>=0.0.44'), 'pin rewritten to the floor');
+  }
+  for (const a of [['kubernetes-mcp-server==0.0.43', '--read-only'], ['kubernetes-mcp-server@latest']]) assert.equal(status({ command: 'uvx', args: a }), 'unsafe-version');
+  assert.equal(status({ command: 'kubernetes-mcp-server', args: ['--read-only'] }), 'unsafe-version');
+  locked({ command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.44'] });
+  locked({ command: 'uvx', args: ['kubernetes-mcp-server==0.0.44'] });
+});
+
+test('1: the user\'s --read-only is kept where it still works, never weakened', () => {
+  const cfg = '/absolute/path/to/kubernetes-mcp-readonly.toml';
+  const out = a => locked({ command: 'npx', args: ['-y', ...a] }).s.args.slice(1);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.44', '--read-only']), ['kubernetes-mcp-server@0.0.44', '--config', cfg, '--read-only']);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.67', '--read-only=true']), ['kubernetes-mcp-server@0.0.67', '--config', cfg, '--read-only']);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only', '--read-only']), ['kubernetes-mcp-server@0.0.50', '--config', cfg, '--read-only']);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only=false']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only', 'false']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
+  // 0.0.68+ stop on --read-only: dropped when the pin can install one of them
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.68', '--read-only']), ['kubernetes-mcp-server@0.0.68', '--config', cfg]);
+  assert.deepEqual(out(['kubernetes-mcp-server@>=0.0.44', '--read-only']), ['kubernetes-mcp-server@>=0.0.44', '--config', cfg]);
+  // never added
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
+  // docker: kept on a release tag, dropped on latest
+  const d = img => locked({ command: 'docker', args: ['run', '-i', '--rm', img, '--read-only'] }).s.args;
+  assert.ok(d('quay.io/containers/kubernetes_mcp_server:v0.0.60').includes('--read-only'));
+  assert.ok(!d('quay.io/containers/kubernetes_mcp_server:latest').includes('--read-only'));
+  // our own output pasted back is "already", flag included
+  for (const a of [['kubernetes-mcp-server@0.0.50', '--read-only'], ['kubernetes-mcp-server@>=0.0.44']]) {
+    const r = lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', ...a] } } }), rules);
+    const again = lockdown(r.outputText, rules);
+    assert.equal(again.results[0].status, 'already');
+    assert.equal(again.outputText, r.outputText);
+  }
+  // the vet refuses a turned-off or doubled flag next to our config
+  for (const extra of [['--read-only=false'], ['--read-only', '--read-only=0']]) {
+    const e = { command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.50', '--config', cfg, ...extra] };
+    assert.notEqual(status(e), 'already');
+  }
+});
+
+test('1: the tool page base config is pinned at the floor', () => {
+  const t = tools.find(x => x.slug === 'kubernetes-mcp-server');
+  assert.deepEqual(t.base_config.args, ['-y', 'kubernetes-mcp-server@>=0.0.44']);
+  assert.equal(status(t.base_config), 'locked');
+});

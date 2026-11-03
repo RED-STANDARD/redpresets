@@ -25,9 +25,9 @@ test('mixed Claude Code config', () => {
   assert.equal(s.k8s.env.ALLOW_ONLY_READONLY_TOOLS, 'true');
   assert.equal(byName(r, 'k8s').status, 'locked');
 
-  // containers/kubernetes-mcp-server: old flag removed, TOML config added
-  assert.ok(!s.kubernetes.args.includes('--read-only'));
-  assert.deepEqual(s.kubernetes.args, ['-y', 'kubernetes-mcp-server@latest', '--config', '/absolute/path/to/kubernetes-mcp-readonly.toml']);
+  // containers/kubernetes-mcp-server 0.0.60: TOML config added, the user's --read-only kept
+  // (0.0.44-0.0.67 honour both; 0.0.68 and later stop on the flag)
+  assert.deepEqual(s.kubernetes.args, ['-y', 'kubernetes-mcp-server@0.0.60', '--config', '/absolute/path/to/kubernetes-mcp-readonly.toml', '--read-only']);
   assert.ok(byName(r, 'kubernetes').ctx.warnings.some(w => w.includes('absolute path')));
   assert.ok(r.files.some(f => f.content.includes('read_only = true')));
 

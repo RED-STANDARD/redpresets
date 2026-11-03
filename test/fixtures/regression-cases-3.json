@@ -403,28 +403,28 @@
  },
  {
   "label": "k8s --read-only=false later",
-  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--read-only=false\"]}}}",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@0.0.60\",\"--read-only=false\"]}}}",
   "expect": {
    "k": "locked"
   }
  },
  {
   "label": "k8s --disable-destructive false",
-  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--disable-destructive\",\"false\"]}}}",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@0.0.60\",\"--disable-destructive\",\"false\"]}}}",
   "expect": {
    "k": "locked"
   }
  },
  {
   "label": "k8s --toolsets helm,core",
-  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\",\"--toolsets\",\"core,helm\"]}}}",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@0.0.60\",\"--toolsets\",\"core,helm\"]}}}",
   "expect": {
    "k": "locked"
   }
  },
  {
   "label": "k8s env var",
-  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@latest\"],\"env\":{\"KUBERNETES_MCP_SERVER_READ_ONLY\":\"false\",\"MCP_READ_ONLY\":\"false\"}}}}",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"kubernetes-mcp-server@0.0.60\"],\"env\":{\"KUBERNETES_MCP_SERVER_READ_ONLY\":\"false\",\"MCP_READ_ONLY\":\"false\"}}}}",
   "expect": {
    "k": "unknown"
   }

@@ -715,6 +715,24 @@ function applyAction(entry, action, ctx, rule) {
       }
       break;
     }
+    case 'keep_flag': {
+      // A read-only flag the user already set and that some releases still honour: never
+      // added, never weakened. Truthy copies become one bare flag, off copies go.
+      const r0 = region();
+      let kept = -1;
+      for (let i = r0; i < args.length; i++) {
+        const f = fl(args[i]);
+        if (!f || f.name !== action.flag) continue;
+        const stray = f.value === undefined && args[i + 1] !== undefined && BOOLISH.test(args[i + 1]);
+        const off = f.value !== undefined ? FALSY.test(f.value) : stray && FALSY.test(args[i + 1]);
+        if (stray) { ctx.changes.push(`Removed the stray value after ${args[i]} ("${args[i]} ${args[i + 1]}" is not reliably parsed)`); args.splice(i + 1, 1); }
+        if (off || kept >= 0) { ctx.changes.push(`Removed ${off ? '' : 'duplicate '}${args[i]}`); args.splice(i, 1); i--; continue; }
+        if (args[i] !== action.flag) { ctx.changes.push(`Replaced ${args[i]} with ${action.flag}`); args[i] = action.flag; }
+        kept = i;
+      }
+      if (kept >= 0) ctx.keepFlag = action;
+      return ctx.changes.length > before || kept >= 0 ? (ctx.changes.length === before && ctx.already.push(`${action.flag} kept`), true) : false;
+    }
     case 'remove_args': {
       for (const name of action.args) removeFlag(name, action.with_value);
       break;
@@ -1030,7 +1048,7 @@ function exeMatches(rule, l) {
 
 /** Which switches the rule's actions require on this transport. */
 function requirements(rule, transport, sub) {
-  const req = { bool: new Map(), value: new Map(), absent: new Set(), setEnv: new Map(), removeEnv: new Set(), header: null };
+  const req = { bool: new Map(), value: new Map(), absent: new Set(), optional: new Set(), setEnv: new Map(), removeEnv: new Set(), header: null };
   const go = rule.flag_style === 'go';
   const fname = a => flagOf(a, go)?.name || a;
   for (const a of rule.actions || []) {
@@ -1047,6 +1065,7 @@ function requirements(rule, transport, sub) {
       case 'set_flag_value': req.value.set(fname(a.flag), a.value); break;
       case 'toml_config': req.value.set(fname(a.flag), { endsWith: a.file }); break;
       case 'remove_args': for (const x of a.args) req.absent.add(fname(x)); break;
+      case 'keep_flag': req.optional.add(fname(a.flag)); break;
       case 'set_env': for (const [k, v] of Object.entries(a.env)) req.setEnv.set(k.toUpperCase(), { key: k, value: v }); break;
       case 'remove_env': for (const k of a.keys) req.removeEnv.add(k.toUpperCase()); break;
       case 'set_header': req.header = { name: a.header, value: a.value }; break;
@@ -1078,6 +1097,7 @@ function vetArgs(args, rule, req, sub) {
   for (const k of req.value.keys()) valued.add(k);
   const bools = new Set([...(v.flags || [])].map(fname));
   for (const k of req.bool.keys()) bools.add(k);
+  for (const k of req.optional) bools.add(k);
   const pats = (v.flag_patterns || []).map(p => new RegExp(p));
   const seenB = new Map(), seenV = new Map();
   for (let i = sub; i < args.length; i++) {
@@ -1100,6 +1120,11 @@ function vetArgs(args, rule, req, sub) {
     const s = seenB.get(k) || [];
     if (s.length !== 1) return s.length ? `${k} appears ${s.length} times` : `${k} is missing`;
     if (s[0] !== undefined && FALSY.test(s[0])) return `${k} is turned off`;
+  }
+  for (const k of req.optional) {
+    const s = seenB.get(k) || [];
+    if (s.length > 1) return `${k} appears ${s.length} times`;
+    if (s.length && s[0] !== undefined && FALSY.test(s[0])) return `${k} is turned off`;
   }
   for (const [k, want] of req.value) {
     const s = seenV.get(k) || [];
@@ -1278,6 +1303,14 @@ function versionPin(entry, transport, pkg, image, launch) {
   return { index: p.i, kind: 'pkg', eco: ecoOf(launch.runner), name: p.raw, op: p.op, spec: p.spec, prefix: arg.slice(0, arg.length - p.tok.length), fromOpt: !!p.fromOpt };
 }
 
+/** True when the pin names one release (npm x.y.z or ^0.0.z, pypi ==x.y.z, docker tag x.y.z) older than `ver`. */
+function exactBelow(pin, ver) {
+  let s = pin.spec || '';
+  if (pin.kind === 'docker') { if (pin.digest || !/^v?\d+\.\d+\.\d+$/.test(s)) return false; }
+  else if (pin.eco === 'npm') { if (/^\^0\.0\.\d+$/.test(s)) s = s.slice(1); if (pin.op !== '@' || !/^v?\d+\.\d+\.\d+$/.test(s)) return false; }
+  else if ((pin.op !== '==' && pin.op !== '@') || !/^\d+\.\d+\.\d+$/.test(s)) return false;
+  return cmpVersion(s.replace(/^v/, ''), ver) < 0;
+}
 const DOCKER_VER_TAG = /^v?\d+\.\d+(\.\d+)?$/;
 /** Decide whether a version spec is safe. Returns {ok, why}. */
 function versionVerdict(pin, min) {
@@ -1405,6 +1438,21 @@ export function lockServer(name, original, rules, opts = {}) {
         unsafe += ` Change the image tag to ${mv.version} or later.`;
       } else {
         unsafe += ` Check it with the program's --version, or run it through ${(rule.ids?.npm || [])[0] ? 'npx' : 'uvx'} with a pinned version.`;
+      }
+    }
+  }
+  // keep_flag: releases from dropped_in on stop on the flag. Keep it only when the pin
+  // proves an older release runs; the floor guarantees the other switch works either way.
+  const kf = ctx.keepFlag;
+  if (kf && kf.dropped_in && transport !== 'http' && transport !== 'proxy') {
+    const pin = versionPin(entry, transport, rule.min_version?.package || '', ctx.image, launch);
+    if (pin && !exactBelow(pin, kf.dropped_in)) {
+      const r0 = serverRegion(entry, rule, ctx);
+      const i = entry.args.findIndex((a, j) => j >= r0 && a === kf.flag);
+      if (i >= 0) {
+        entry.args.splice(i, 1);
+        ctx.changes.push(`Removed ${kf.flag}`);
+        ctx.warnings.push(`${rule.name} ${kf.dropped_in} and later stop on ${kf.flag}, and this pin can install one of them. The config file's read-only setting does the same job.`);
       }
     }
   }

@@ -11,7 +11,7 @@
       "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
     },
     "k8s": { "command": "npx", "args": ["-y", "mcp-server-kubernetes@^4"] },
-    "kubernetes": { "command": "npx", "args": ["-y", "kubernetes-mcp-server@latest", "--read-only"] },
+    "kubernetes": { "command": "npx", "args": ["-y", "kubernetes-mcp-server@0.0.60", "--read-only"] },
     "terraform": {
       "command": "docker",
       "args": ["run", "-i", "--rm", "-e", "TFE_TOKEN", "-e", "ENABLE_TF_OPERATIONS", "hashicorp/terraform-mcp-server", "--toolsets=all"],

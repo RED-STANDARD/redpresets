@@ -80,9 +80,13 @@
       {
         "type": "remove_args",
         "args": [
-          "--read-only",
           "--disable-destructive"
         ]
+      },
+      {
+        "type": "keep_flag",
+        "flag": "--read-only",
+        "dropped_in": "0.0.68"
       },
       {
         "type": "toml_config",
@@ -114,13 +118,18 @@
         "--list-output",
         "--log-level"
       ]
+    },
+    "min_version": {
+      "package": "kubernetes-mcp-server",
+      "version": "0.0.44",
+      "reason": "read_only in the --config TOML file first works in 0.0.44 (2025-07-02). 0.0.43 and earlier read --config but ignore read_only, so the server would allow writes."
     }
   },
   "base_config": {
     "command": "npx",
     "args": [
       "-y",
-      "kubernetes-mcp-server@latest"
+      "kubernetes-mcp-server@>=0.0.44"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
@@ -134,7 +143,9 @@
   },
   "gotchas": [
     "Exposes pod exec and resource create/delete tools unless read-only is set.",
-    "If you already pass `--config`, add `read_only = true` to that file instead."
+    "If you already pass `--config`, add `read_only = true` to that file instead.",
+    "Needs 0.0.44 or later: 0.0.43 and earlier read `--config` but ignore `read_only`. We pin `kubernetes-mcp-server@>=0.0.44`.",
+    "0.0.44 to 0.0.67 also honour `--read-only`, so we keep yours on an exact pin below 0.0.68. 0.0.68 and later stop on it, so we drop it from open ranges and `latest`."
   ],
   "sources": [
     {
@@ -151,6 +162,16 @@
       "claim": "Container image quay.io/containers/kubernetes_mcp_server",
       "url": "https://github.com/containers/kubernetes-mcp-server#readme",
       "checked": "2026-11-02"
+    },
+    {
+      "claim": "`read_only` in the TOML config first wired in v0.0.44 (2025-07-02); v0.0.43 StaticConfig has only denied_resources",
+      "url": "https://github.com/containers/kubernetes-mcp-server/compare/v0.0.43...v0.0.44",
+      "checked": "2026-11-03"
+    },
+    {
+      "claim": "v0.0.68 CLI accepts only --version, --config and --config-dir",
+      "url": "https://github.com/containers/kubernetes-mcp-server/blob/v0.0.68/pkg/kubernetes-mcp-server/cmd/root.go",
+      "checked": "2026-11-03"
     }
   ],
   "tested": {
