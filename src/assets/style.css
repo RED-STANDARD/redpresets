@@ -453,3 +453,14 @@ body>main{flex:1 0 auto}
 .nf-cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
 .nf-cta p{margin:0;flex:1 1 260px}
 .nf{padding-top:36px}
+/* card rhythm (N4-11) */
+.split.home-row{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:stretch}
+.home-row>.stack{display:flex;flex-direction:column;gap:16px}
+.home-row>.stack>.card{flex:1 1 auto;display:flex;flex-direction:column}
+.home-row>.stack>.card>:last-child{margin-top:auto}
+@media (max-width:760px){.split.home-row{grid-template-columns:1fr}}
+.tool-card{display:flex;flex-direction:column}
+.tool-card>p{flex:1 0 auto}
+.tool-card .card-foot{flex-wrap:nowrap;margin-top:auto;min-height:26px;gap:0}
+.tool-card .card-foot .arrow{margin:0 3px;flex:none}
+.tool-card .card-foot .note-after{margin-left:8px;min-width:0;line-height:1.3}

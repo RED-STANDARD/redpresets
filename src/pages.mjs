@@ -121,13 +121,14 @@ export function home(d) {
   <p class="small muted">Labels are provisional: from vendor docs, not sandbox-tested yet. Stars and releases come from GitHub.</p>
 </section>
 
-<section class="wrap split">
+<section class="wrap split home-row">
   <div class="card soft">
     <h2>Incidents, and what would have stopped them</h2>
     <p class="muted">${incidents.length} real cases with sources: agents that deleted databases, and a read-only mode that wasn't. Each one is mapped to the layer that would have blocked it.</p>
-    <ul class="plain-list">${join(incidents.slice(0, 3), i => `<li><a href="/incidents/#${i.slug}">${esc(i.title)}</a></li>`)}</ul>
+    <ul class="plain-list">${join(incidents.slice(0, 5), i => `<li><a href="/incidents/#${i.slug}">${esc(i.title)}</a></li>`)}</ul>
     <a class="more" href="/incidents/">All incidents →</a>
   </div>
+  <div class="stack">
   <div class="card soft">
     <h2>Don't install these</h2>
     <p class="muted">${tools.filter(isDead).length} MCP servers that are archived or deprecated by their own maintainers, with what to use instead.</p>
@@ -137,6 +138,7 @@ export function home(d) {
     <h2>Spotted a wrong label?</h2>
     <p class="muted">Vendors change flags between releases. If a label or preset is out of date, tell us and we'll fix it and note the date.</p>
     ${correctionLink()}
+  </div>
   </div>
 </section>`;
   return {
