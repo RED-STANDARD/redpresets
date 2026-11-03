@@ -206,3 +206,28 @@ test('9: pasting our own kubernetes-mcp-server output back in says already', () 
   // A --config we didn't write stays unknown.
   assert.equal(lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', 'kubernetes-mcp-server@latest', '--config', '/srv/mine.toml'] } } }), rules).results[0].status, 'unknown');
 });
+
+test('10: size, depth, args and server limits say what happened', () => {
+  const big = '{"mcpServers":{"a":{"command":"x","args":["' + 'a'.repeat(1_500_001 - 48) + '"]}}}';
+  assert.equal(big.length, 1_500_001);
+  assert.throws(() => lockdown(big, rules), { message: /^That config is 1,500,001 characters\. The limit is 1,500,000 \(about 1\.5 MB\)\./ });
+  assert.throws(() => lockdown('['.repeat(100000), rules), { message: /nested too deeply/ });
+  assert.throws(() => lockdown('{"mcpServers":{"a":{"command":"x","env":{"x":' + '['.repeat(70) + ']'.repeat(70) + '}}}}', rules), { message: /nested too deeply/ });
+  const many = lockdown(JSON.stringify({ mcpServers: { a: { command: 'npx', args: Array(501).fill('-y') } } }), rules);
+  assert.equal(many.results[0].status, 'invalid');
+  assert.match(many.results[0].ctx.warnings.join(' '), /limit is 500/);
+  const servers = Object.fromEntries(Array.from({ length: 10_001 }, (_, i) => ['s' + i, { command: 'x' }]));
+  assert.throws(() => lockdown(JSON.stringify({ mcpServers: servers }), rules), { message: /10,001 servers/ });
+});
+
+test('10: many project maps and repeated flags stay fast', () => {
+  const projects = Object.fromEntries(Array.from({ length: 900 }, (_, i) => ['/p' + i, { mcpServers: { ['s' + i]: { command: 'x' } } }]));
+  let t = Date.now();
+  const r = lockdown(JSON.stringify({ projects, other: 1 }), rules);
+  assert.equal(r.results.length, 900);
+  assert.equal(JSON.parse(r.outputText).other, 1);
+  assert.ok(Date.now() - t < 3000, 'projects took ' + (Date.now() - t) + 'ms');
+  t = Date.now();
+  lockdown(JSON.stringify({ mcpServers: { a: { command: 'npx', args: ['-y', '@azure/mcp@latest', 'server', 'start', ...Array(490).fill('--read-only')] } } }), rules);
+  assert.ok(Date.now() - t < 1000);
+});

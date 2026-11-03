@@ -3,6 +3,23 @@
 // Nothing here makes network requests.
 
 export const MAX_INPUT = 1_500_000; // characters; larger pastes are rejected with a clear message
+export const MAX_DEPTH = 64;        // JSON nesting; real configs use about 5
+export const MAX_ARGS = 500;        // per server
+export const MAX_SERVERS = 10_000;  // per file
+const NESTED = `That config is nested too deeply (more than ${MAX_DEPTH} levels). Paste just the MCP servers.`;
+
+/** Deepest [ / { nesting outside strings. Linear, no recursion. */
+function jsonDepth(text) {
+  let d = 0, max = 0, str = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (str) { if (c === 92) i++; else if (c === 34) str = false; }
+    else if (c === 34) str = true;
+    else if (c === 91 || c === 123) { if (++d > max) max = d; }
+    else if (c === 93 || c === 125) d--;
+  }
+  return max;
+}
 
 /** Strip line/block comments and trailing commas (outside strings) so JSONC configs parse. */
 export function stripJsonc(text) {
@@ -78,11 +95,12 @@ const looksLikeServer = v => isObj(v) && SERVER_KEYS.some(k => k in v);
  *  `servers` and `duplicates` describe the first one (kept for older callers). */
 export function parseConfig(text) {
   if (typeof text !== 'string' || !text.trim()) throw new Error('Paste an mcp.json first.');
-  if (text.length > MAX_INPUT) throw new Error(`That config is ${(text.length / 1e6).toFixed(1)} MB. The limit is ${MAX_INPUT / 1e6} MB. Paste just the MCP servers.`);
+  if (text.length > MAX_INPUT) throw new Error(`That config is ${text.length.toLocaleString('en-US')} characters. The limit is ${MAX_INPUT.toLocaleString('en-US')} (about ${MAX_INPUT / 1e6} MB). Paste just the MCP servers.`);
   const src = text.replace(/^\uFEFF/, '');
   let root, stripped;
-  try { stripped = stripJsonc(src); root = JSON.parse(stripped); }
+  try { stripped = stripJsonc(src); if (jsonDepth(stripped) > MAX_DEPTH) throw new RangeError(NESTED); root = JSON.parse(stripped); }
   catch (e) {
+    if (e instanceof RangeError) throw new Error(NESTED);
     if (/^\s*\[\s*mcp_servers\b/m.test(src) || /^\s*[A-Za-z0-9_]+\s*=\s*\S/m.test(src) && !/^\s*[{[]/.test(src)) {
       throw new Error('That looks like TOML (Codex config.toml). Paste a JSON mcp.json instead; we write the Codex TOML for you.');
     }
@@ -108,6 +126,8 @@ export function parseConfig(text) {
     maps.push({ path: [], label: '', format: null, servers: root });
   }
   const live = maps.filter(m => Object.keys(m.servers).length);
+  const total = live.reduce((n, m) => n + Object.keys(m.servers).length, 0);
+  if (total > MAX_SERVERS) throw new Error(`That config has ${total.toLocaleString('en-US')} servers. The limit is ${MAX_SERVERS.toLocaleString('en-US')}. Paste fewer at a time.`);
   if (!live.length) throw new Error(`"${maps[0].label || 'mcpServers'}" is empty, so there are no servers to lock down.`);
   const dupAll = findDuplicateKeys(stripped);
   for (const m of live) {
@@ -168,7 +188,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 12;
+export const ENGINE_VERSION = 14;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -1059,10 +1079,10 @@ function vetArgs(args, rule, req, sub) {
     if (valued.has(f.name)) {
       const val = f.value ?? args[++i];
       if (val === undefined) return `${a} has no value`;
-      seenV.set(f.name, [...(seenV.get(f.name) || []), val]);
+      if (seenV.has(f.name)) seenV.get(f.name).push(val); else seenV.set(f.name, [val]);
     } else if (bools.has(f.name) || pats.some(p => p.test(f.name))) {
       if (f.value !== undefined && !BOOLISH.test(f.value)) return `${a} has a value we can't read as on or off`;
-      seenB.set(f.name, [...(seenB.get(f.name) || []), f.value]);
+      if (seenB.has(f.name)) seenB.get(f.name).push(f.value); else seenB.set(f.name, [f.value]);
     } else return `${a} is an option we haven't checked for ${rule.name}`;
   }
   for (const k of req.bool.keys()) {
@@ -1221,6 +1241,7 @@ function shapeProblem(entry) {
   if (!isObj(entry)) return 'This entry is not an object, so no client can start it.';
   if (!SERVER_KEYS.some(k => k in entry)) return 'No "command" or "url", so no client can start it.';
   if ('args' in entry && !Array.isArray(entry.args)) return '"args" must be an array of strings. We left this entry unchanged.';
+  if (Array.isArray(entry.args) && entry.args.length > MAX_ARGS) return `"args" has ${entry.args.length} items. The limit is ${MAX_ARGS}, and no real server needs that many. We left this entry unchanged.`;
   if (Array.isArray(entry.args) && entry.args.some(a => typeof a !== 'string')) return '"args" has non-string items. Quote every argument. We left this entry unchanged.';
   if ('env' in entry && !isObj(entry.env)) return '"env" must be an object. We left this entry unchanged.';
   if ('headers' in entry && !isObj(entry.headers)) return '"headers" must be an object. We left this entry unchanged.';
@@ -1517,15 +1538,25 @@ export function claudeDeny(results) {
 /** Server names that collapse to the same Claude rule (e.g. "my.db" and "my_db"). */
 export function ruleCollisions(names) {
   const by = new Map();
-  for (const n of names) { const r = claudeRule(n); by.set(r, [...(by.get(r) || []), n]); }
+  for (const n of names) { const r = claudeRule(n); if (by.has(r)) by.get(r).push(n); else by.set(r, [n]); }
   return [...by.values()].filter(v => v.length > 1);
 }
 
-/** Copy `obj` with the value at `path` replaced. Keys are copied with define semantics,
- *  so a "__proto__" key stays a plain key. */
-function withAt(obj, path, val) {
+/** Set the value at `path` in `out`, copying each object on the way once (tracked in
+ *  `copied`), so many maps under one parent cost one copy, not one each. Keys are set with
+ *  define semantics, so a "__proto__" key stays a plain key. */
+function withAt(out, path, val, copied) {
   if (!path.length) return val;
-  return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, k === path[0] ? withAt(v, path.slice(1), val) : v]));
+  const put = (o, k, v) => Object.defineProperty(o, k, { value: v, enumerable: true, writable: true, configurable: true });
+  if (!copied.has(out)) { out = { ...out }; copied.add(out); }
+  let node = out;
+  for (let i = 0; i < path.length - 1; i++) {
+    let child = node[path[i]];
+    if (!copied.has(child)) { child = { ...child }; copied.add(child); put(node, path[i], child); }
+    node = child;
+  }
+  put(node, path[path.length - 1], val);
+  return out;
 }
 
 /** Lock down a whole pasted config. Every server map in the file is processed:
@@ -1536,6 +1567,7 @@ export function lockdown(text, rules, opts = {}) {
   const all = [];           // [uniqueName, lockedEntry, originalEntry]
   const used = new Set();
   let output = root, original = root;
+  const copied = new WeakSet();
   for (const m of maps) {
     const locked = [];
     for (const [name, entry] of Object.entries(m.servers)) {
@@ -1564,7 +1596,7 @@ export function lockdown(text, rules, opts = {}) {
       results.push(result);
     }
     const lockedServers = Object.fromEntries(locked);
-    output = withAt(output, m.path, lockedServers);
+    output = withAt(output, m.path, lockedServers, copied);
   }
   for (const group of ruleCollisions([...new Set(results.map(r => r.name))])) {
     for (const r of results.filter(x => group.includes(x.name))) {

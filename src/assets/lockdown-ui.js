@@ -103,6 +103,7 @@ function resetOut() {
 
 // The error goes where results would appear, so it's on screen right after clicking.
 function friendly(msg) {
+  if (/call stack|too much recursion/i.test(msg)) msg = 'That config is nested too deeply. Paste just the MCP servers.';
   const m = /^That is not valid JSON: (.*)$/.exec(msg);
   if (!m) return esc(msg);
   const where = /\(line (\d+),? column (\d+)\)/.exec(m[1]);
