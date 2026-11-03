@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lockdown, rulesFromTools, vetEntry } from '../src/assets/lockdown.js';
 import { loadData } from '../src/data.mjs';
-import { EVIL, outEntry } from './helpers/oracle.mjs';
+import { EVIL, outEntry, forOracle } from './helpers/oracle.mjs';
 
 const tools = loadData().tools;
 const rules = rulesFromTools(tools);
@@ -78,7 +78,7 @@ test('fuzz: never "applied" unless the output is an allowlisted shape', () => {
     const out = outEntry(r, x);
     const rule = rules.find(rr => rr.slug === x.tool.slug);
     assert.equal(vetEntry(out, rule), null, `vet failed for ${JSON.stringify(entry)} → ${JSON.stringify(out)}`);
-    assert.doesNotMatch(JSON.stringify(out), EVIL, `write switch left in ${JSON.stringify(entry)} → ${JSON.stringify(out)}`);
+    assert.doesNotMatch(JSON.stringify(forOracle(out)), EVIL, `write switch left in ${JSON.stringify(entry)} → ${JSON.stringify(out)}`);
   }
   if (process.env.FUZZ_VERBOSE) console.log(`${locked}/${n} locked, ${swapped} look-alikes refused`);
   assert.ok(swapped > 300, `sanity: only ${swapped} look-alikes`);

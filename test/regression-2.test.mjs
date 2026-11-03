@@ -59,19 +59,19 @@ test('N1: plain package runners are not mistaken for wrappers', () => {
 });
 
 test('N2: Flux159 ALLOWED_TOOLS is stripped from env, -e K=V, --env= and -e K', () => {
-  let { s, res } = one({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^3.6.0'], env: { ALLOWED_TOOLS: 'kubectl_get,kubectl_delete,exec_in_pod' } });
+  let { s, res } = one({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^4.1.10'], env: { ALLOWED_TOOLS: 'kubectl_get,kubectl_delete,exec_in_pod' } });
   assert.equal(res.status, 'locked');
-  assert.deepEqual(s.env, { ALLOW_ONLY_READONLY_TOOLS: 'true' });
-  assert.ok(res.ctx.warnings.some(w => /ALLOWED_TOOLS/.test(w)));
+  assert.deepEqual(s.env, { ALLOWED_TOOLS: '', ALLOW_ONLY_READONLY_TOOLS: 'true' });
   for (const form of [['-e', 'ALLOWED_TOOLS=kubectl_delete'], ['--env=ALLOWED_TOOLS=kubectl_delete'], ['-e', 'ALLOWED_TOOLS'], ['-eALLOWED_TOOLS=x']]) {
-    ({ s, res } = one({ command: 'docker', args: ['run', '-i', '--rm', ...form, 'flux159/mcp-server-kubernetes:3.6.0'] }));
+    ({ s, res } = one({ command: 'docker', args: ['run', '-i', '--rm', ...form, 'flux159/mcp-server-kubernetes:4.1.10'] }));
     assert.equal(res.status, 'locked', form.join(' '));
-    assert.ok(!s.args.some(a => /ALLOWED_TOOLS/.test(a)), s.args.join(' '));
+    assert.ok(!s.args.some(a => /ALLOWED_TOOLS=./.test(a)), s.args.join(' '));
+    assert.equal(s.env.ALLOWED_TOOLS, '');
     assert.ok(s.args.includes('ALLOW_ONLY_READONLY_TOOLS'));
   }
   // An env file could set it back: unknown
-  assertGuarded({ command: 'docker', args: ['run', '-i', '--rm', '--env-file', '.env', 'flux159/mcp-server-kubernetes:3.6.0'] }, 'env-file');
-  assertGuarded({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^3.6.0'], envFile: '${workspaceFolder}/.env' }, 'env-file');
+  assertGuarded({ command: 'docker', args: ['run', '-i', '--rm', '--env-file', '.env', 'flux159/mcp-server-kubernetes:4.1.10'] }, 'env-file');
+  assertGuarded({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^4.1.10'], envFile: '${workspaceFolder}/.env' }, 'env-file');
 });
 
 test('N3: container CLIs, global options and `container run`', () => {

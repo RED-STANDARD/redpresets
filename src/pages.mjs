@@ -53,7 +53,8 @@ export function home(d) {
   const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const cveT = cve && tools.find(t => t.slug === cve.related_tools?.[0]);
   const cveTool = cveT ? cveT.name : (cve?.title.match(/in (\S+)/)?.[1] || 'one server');
-  const cveFixed = cveT?.lockdown?.min_version?.reason?.includes(cve?.slug.match(/cve-\d{4}-\d+/i)?.[0].toUpperCase()) ? cveT.lockdown.min_version.version : '';
+  const cveMv = cveT?.lockdown?.min_version;
+  const cveFixed = cveMv?.reason?.includes(cve?.slug.match(/cve-\d{4}-\d+/i)?.[0].toUpperCase()) ? cveMv.cve_fixed_in || cveMv.version : '';
   const body = `
 <section class="hero">
   <div class="wrap hero-grid">
@@ -175,7 +176,7 @@ export function toolPage(d, t, preset) {
     const pinned = mv && (t.base_config.args || []).map(a => a.startsWith(mv.package + '@') ? a.slice(mv.package.length + 1) : null).find(Boolean);
     const cveId = mv && mv.reason.match(/CVE-\d{4}-\d+/)?.[0];
     const pin = pinned
-      ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? `${esc(cveId)} is fixed in ${esc(mv.version)}` : `the read-only switch needs ${esc(mv.version)} or later`}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
+      ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? (mv.cve_fixed_in && mv.cve_fixed_in !== mv.version ? `${esc(cveId)} is fixed in ${esc(mv.cve_fixed_in)}, and later read-only fixes need ${esc(mv.version)} or later` : `${esc(cveId)} is fixed in ${esc(mv.version)}`) : `the read-only switch needs ${esc(mv.version)} or later`}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
     const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code${m[2].length <= 28 ? ' class="flag"' : ''}>${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
     const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(codeTokens(w))}</li>`)}</ul>` : '';
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));

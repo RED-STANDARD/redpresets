@@ -35,7 +35,7 @@ test('1: a name only counts on the registry it was verified on', () => {
   guarded({ command: 'npx', args: ['-y', 'mcp-grafana'] });
   guarded({ command: 'pipx', args: ['run', 'kubernetes-mcp-server-evil'] });
   // the verified forms still lock
-  locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@3.6.0'] });
+  locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@4.1.10'] });
   locked({ command: 'uvx', args: ['mcp-grafana'] });
   locked({ command: 'uvx', args: ['kubernetes-mcp-server@0.0.60'] });
   locked({ command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.60'] });
@@ -116,7 +116,7 @@ test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server'
   // unpinned and @latest: we can't tell which version runs
   unsafe({ command: 'npx', args: ['argocd-mcp', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
   unsafe({ command: 'npx', args: ['argocd-mcp@latest', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
-  unsafe({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@latest'] }, ['-y', 'mcp-server-kubernetes@>=3.6.0']);
+  unsafe({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@latest'] }, ['-y', 'mcp-server-kubernetes@>=4.1.10']);
   // uvx kubectl-mcp-server runs a command the package doesn't have: identity first
   guarded({ command: 'uvx', args: ['kubectl-mcp-server@latest'] });
   // at or above the floor locks
@@ -124,7 +124,7 @@ test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server'
   locked({ command: 'npx', args: ['argocd-mcp@>=0.5.0', 'stdio'] });
   locked({ command: 'npx', args: ['-y', '@last9/mcp-server@0.20.0'] });
   locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server~=1.19', 'kubectl-mcp', 'serve'] });
-  locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^4'] });
+  locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^4.1.10'] });
 });
 
 test('3: every preset pins at or above its floor, and the diff marks the pin', async () => {
@@ -152,7 +152,7 @@ test('4b: docker run options and variables that send traffic elsewhere are not l
     guarded({ command: 'docker', args: [...base, '-e', `${k}=x`, img] });
     guarded({ command: 'github-mcp-server', args: ['stdio'], env: { [k]: 'x' } });
   }
-  for (const [cmd, args, k] of [['npx', ['-y', 'mcp-server-kubernetes@^4'], 'K8S_SERVER'], ['npx', ['-y', 'mcp-server-kubernetes@^4'], 'K8S_SKIP_TLS_VERIFY'],
+  for (const [cmd, args, k] of [['npx', ['-y', 'mcp-server-kubernetes@^4.1.10'], 'K8S_SERVER'], ['npx', ['-y', 'mcp-server-kubernetes@^4.1.10'], 'K8S_SKIP_TLS_VERIFY'],
     ['uvx', ['awslabs.aws-api-mcp-server@latest'], 'AWS_ENDPOINT_URL'], ['uvx', ['awslabs.aws-api-mcp-server@latest'], 'AWS_ENDPOINT_URL_STS'],
     ['terraform-mcp-server', ['stdio'], 'TFE_SKIP_TLS_VERIFY']]) {
     guarded({ command: cmd, args, env: { [k]: 'x' } });

@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { lockdown, rulesFromTools, vetEntry, parseConfig, toCodexToml } from '../src/assets/lockdown.js';
 import { lineDiff } from '../src/assets/highlight.js';
 import { loadData } from '../src/data.mjs';
-import { EVIL, outEntry } from './helpers/oracle.mjs';
+import { EVIL, outEntry, forOracle } from './helpers/oracle.mjs';
 
 const rules = rulesFromTools(loadData().tools);
 const cases = JSON.parse(fs.readFileSync(new URL('./fixtures/regression-cases-3.json', import.meta.url), 'utf8'));
@@ -29,16 +29,16 @@ for (const c of cases) {
       const entry = outEntry(r, x);
       assert.ok(entry, `${x.name}: found in output`);
       assert.equal(vetEntry(entry, rule), null, `${x.name}: locked output passes the vet`);
-      assert.doesNotMatch(JSON.stringify(entry), EVIL, `${x.name}: no write switch left`);
+      assert.doesNotMatch(JSON.stringify(forOracle(entry)), EVIL, `${x.name}: no write switch left`);
     }
   });
 }
 
 test('A: docker combined short flags are split and the dangerous env removed', () => {
-  const r = lockdown(JSON.stringify({ mcpServers: { k: { command: 'docker', args: ['run', '--rm', '-ie', 'ALLOWED_TOOLS=kubectl_delete', 'flux159/mcp-server-kubernetes:3.6.0'] } } }), rules);
+  const r = lockdown(JSON.stringify({ mcpServers: { k: { command: 'docker', args: ['run', '--rm', '-ie', 'ALLOWED_TOOLS=kubectl_delete', 'flux159/mcp-server-kubernetes:4.1.10'] } } }), rules);
   assert.equal(r.results[0].status, 'locked');
   assert.deepEqual(r.output.mcpServers.k.args.slice(0, 4), ['run', '--rm', '-i', '-e']);
-  assert.doesNotMatch(JSON.stringify(r.output), /ALLOWED_TOOLS=/);
+  assert.doesNotMatch(JSON.stringify(r.output), /ALLOWED_TOOLS=[^"]/);
 });
 
 test('C: every server map is processed (mcpServers, servers, projects)', () => {

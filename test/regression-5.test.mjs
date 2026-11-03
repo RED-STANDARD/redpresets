@@ -102,3 +102,18 @@ test('1: the tool page base config is pinned at the floor', () => {
   assert.deepEqual(t.base_config.args, ['-y', 'kubernetes-mcp-server@>=0.0.44']);
   assert.equal(status(t.base_config), 'locked');
 });
+
+test('review 5 item 3: mcp-server-kubernetes needs 4.1.10 and empties ALLOWED_TOOLS', () => {
+  for (const v of ['3.6.0', '4.0.0', '4.1.9', '^4', '^4.1.0', '>=3.6.0']) assert.equal(status({ command: 'npx', args: ['-y', `mcp-server-kubernetes@${v}`] }), 'unsafe-version', v);
+  assert.equal(status({ command: 'docker', args: ['run', '-i', '--rm', 'flux159/mcp-server-kubernetes:4.1.9'] }), 'unsafe-version');
+  for (const v of ['4.1.10', '^4.1.10', '>=4.1.10', '4.2.1']) {
+    const { s } = locked({ command: 'npx', args: ['-y', `mcp-server-kubernetes@${v}`], env: { ALLOWED_TOOLS: 'kubectl_delete' } });
+    assert.equal(s.env.ALLOWED_TOOLS, '');
+    assert.equal(s.env.ALLOW_ONLY_READONLY_TOOLS, 'true');
+  }
+  const { s } = locked({ command: 'docker', args: ['run', '-i', '--rm', '-e', 'ALLOWED_TOOLS=kubectl_delete', 'flux159/mcp-server-kubernetes:4.1.10'] });
+  assert.ok(s.args.includes('ALLOWED_TOOLS=') && !s.args.some(a => /^ALLOWED_TOOLS=./.test(a)));
+  // the unpinned form is rewritten to the new floor
+  const u = one({ command: 'npx', args: ['-y', 'mcp-server-kubernetes'] });
+  assert.deepEqual(u.s.args, ['-y', 'mcp-server-kubernetes@>=4.1.10']);
+});

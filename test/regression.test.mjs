@@ -82,18 +82,18 @@ test('M1: grafana --enable-write-tools with a space-separated value', () => {
 });
 
 test('M2: mcp-server-kubernetes below 3.6.0, docker tags and prereleases are unsafe-version', () => {
-  for (const pin of ['mcp-server-kubernetes@3.5.2', 'mcp-server-kubernetes@3.6.0-beta.1', 'mcp-server-kubernetes', 'mcp-server-kubernetes@^3.5.0']) {
+  for (const pin of ['mcp-server-kubernetes@3.5.2', 'mcp-server-kubernetes@3.6.0-beta.1', 'mcp-server-kubernetes', 'mcp-server-kubernetes@^3.5.0', 'mcp-server-kubernetes@3.6.0', 'mcp-server-kubernetes@4.1.9', 'mcp-server-kubernetes@^4']) {
     const r = run({ k8s: { command: 'npx', args: ['-y', pin] } });
     const res = r.results[0];
     assert.equal(res.status, 'unsafe-version', pin);
-    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@>=3.6.0'], 'pin rewritten');
+    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@>=4.1.10'], 'pin rewritten');
     assert.deepEqual(r.claudeSettings.permissions.deny, ['mcp__k8s']);
     assert.match(r.codexToml, /"prompt"/);
   }
   const d = run({ k8s: { command: 'docker', args: ['run', '-i', '--rm', 'flux159/mcp-server-kubernetes:3.5.2'] } });
   assert.equal(d.results[0].status, 'unsafe-version');
   assert.match(d.results[0].ctx.warnings[0], /image tag/);
-  for (const ok of ['mcp-server-kubernetes@3.6.0', 'mcp-server-kubernetes@^3.6.0', 'mcp-server-kubernetes@^4', 'mcp-server-kubernetes@>=3.6.0', 'mcp-server-kubernetes@3.10.1']) {
+  for (const ok of ['mcp-server-kubernetes@4.1.10', 'mcp-server-kubernetes@^4.1.10', 'mcp-server-kubernetes@>=4.1.10', 'mcp-server-kubernetes@4.2.1']) {
     assert.equal(one({ command: 'npx', args: ['-y', ok] }).result.status, 'locked', ok);
   }
   // untagged docker image: force a fresh pull so an old local copy isn't used

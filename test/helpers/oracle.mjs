@@ -9,3 +9,21 @@ export function outEntry(r, x) {
   return null;
 }
 
+
+// An allow-list or write switch we set to empty is the safe setting, not a leftover:
+// drop empty env values (and the docker -e that passes them) before matching EVIL.
+export function forOracle(entry) {
+  if (!entry || typeof entry !== 'object') return entry;
+  const env = { ...(entry.env || {}) };
+  const empty = new Set(Object.keys(env).filter(k => env[k] === ''));
+  for (const k of empty) delete env[k];
+  const args = [];
+  const a = Array.isArray(entry.args) ? entry.args : [];
+  for (let i = 0; i < a.length; i++) {
+    const s = String(a[i]);
+    if ((s === '-e' || s === '--env') && (empty.has(a[i + 1]) || /^[A-Za-z_][\w]*=$/.test(String(a[i + 1] ?? '')))) { i++; continue; }
+    if (/^(-e|--env=)[A-Za-z_]\w*=$/.test(s)) continue;
+    args.push(a[i]);
+  }
+  return { ...entry, env, args };
+}

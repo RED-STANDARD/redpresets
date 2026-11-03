@@ -119,7 +119,7 @@ test('docker: inline -e KEY=value is corrected, not shadowed', () => {
 test('min_version: v-prefixed and newer pins', () => {
   const w = e => one(e).res.ctx.warnings.join('\n');
   assert.match(w({ command: 'npx', args: ['mcp-server-kubernetes@v3.5.9'] }), /Pinned to 3\.5\.9/);
-  assert.doesNotMatch(w({ command: 'npx', args: ['mcp-server-kubernetes@3.10.0'] }), /Pinned to|Make sure/);
+  assert.doesNotMatch(w({ command: 'npx', args: ['mcp-server-kubernetes@4.10.0'] }), /Pinned to|Make sure/);
 });
 
 test('Codex: env interpolation forms', () => {

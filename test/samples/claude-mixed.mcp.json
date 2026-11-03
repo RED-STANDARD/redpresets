@@ -10,7 +10,7 @@
       "url": "https://api.githubcopilot.com/mcp/",
       "headers": { "Authorization": "Bearer ${GITHUB_PAT}" }
     },
-    "k8s": { "command": "npx", "args": ["-y", "mcp-server-kubernetes@^4"] },
+    "k8s": { "command": "npx", "args": ["-y", "mcp-server-kubernetes@^4.1.10"] },
     "kubernetes": { "command": "npx", "args": ["-y", "kubernetes-mcp-server@0.0.60", "--read-only"] },
     "terraform": {
       "command": "docker",
