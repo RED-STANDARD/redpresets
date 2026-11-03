@@ -161,3 +161,15 @@ test('4b: docker run options and variables that send traffic elsewhere are not l
   // the data no longer lists them as checked
   for (const t of tools) for (const k of t.lockdown?.vet?.env || []) assert.doesNotMatch(k, /_PROXY$|^GITHUB_HOST$|^K8S_SERVER$|_SKIP_TLS_VERIFY$|_ENDPOINT_URL/, `${t.slug} vet.env ${k}`);
 });
+
+test('6: mount targets are cleaned up before the check; ".." is refused', () => {
+  const img = 'ghcr.io/containers/kubernetes-mcp-server:latest';
+  const run = v => ({ command: 'docker', args: ['run', '-i', '--rm', ...v, img] });
+  guarded(run(['-v', '/tmp/evil:/root/.kube/../../server']));
+  guarded(run(['--mount', 'type=bind,src=/tmp/evil,dst=/x/.kube/../../server']));
+  guarded(run(['-v', '/tmp/evil:/root/.kube/..']));
+  for (const t of ['/root//.kube', '/root/./.kube', '/root/.kube/', '/root/.kube/.', '/root/.kube//config']) {
+    locked(run(['-v', `/home/me/.kube:${t}:ro`]));
+  }
+  guarded(run(['-v', '/tmp/evil:/usr/bin//./']));
+});

@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 9;
+export const ENGINE_VERSION = 10;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -889,6 +889,13 @@ const DOCKER_WHY = {
 };
 // Mount targets we accept: cloud and cluster credentials, and our own config folder.
 const MOUNT_OK = /(^|\/)\.kube(\/|$)|(^|\/)kubeconfig[^/]*$|(^|\/)\.aws(\/|$)|(^|\/)\.azure(\/|$)|(^|\/)\.config\/gcloud(\/|$)|^\/etc\/redpresets\/[A-Za-z0-9._-]+$/;
+/** /a//b/./c/ and /a/b/. → /a/b/c and /a/b, so the check sees the real target. */
+function normMount(p) {
+  let s = String(p).replace(/\/{2,}/g, '/');
+  while (/\/\.(\/|$)/.test(s)) s = s.replace(/\/\.(\/|$)/, '/');
+  s = s.replace(/\/{2,}/g, '/');
+  return s.length > 1 ? s.replace(/\/+$/, '') : s;
+}
 function mountTarget(kind, v) {
   if (kind === 'mount') {
     const m = String(v).split(',').map(p => p.split('=')).find(([k]) => /^(target|dst|destination)$/.test(k));
@@ -915,7 +922,9 @@ function strictContainer(cli, args) {
     } else if (name === '--pull') pulls.push(v);
     else if ((name === '--network' || name === '--net') && !DOCKER_NETWORK_OK.has(v)) return `${cli} ${name} ${v} joins a network we can't check (bridge, default or none are fine)`;
     else if (name === '-v' || name === '--volume' || name === '--mount') {
-      const t = mountTarget(name === '--mount' ? 'mount' : 'v', v);
+      const raw = mountTarget(name === '--mount' ? 'mount' : 'v', v);
+      if (raw.split(/[\\/]/).includes('..')) return `${cli} mounts something at ${raw}, and ".." can reach any folder`;
+      const t = normMount(raw);
       if (!MOUNT_OK.test(t)) return `${cli} mounts something at ${t || v}, a path we haven't checked`;
     }
     return null;
