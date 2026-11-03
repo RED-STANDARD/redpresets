@@ -42,6 +42,11 @@
         "^mcp\\.([a-z0-9-]+\\.)?newrelic\\.com(/|$)"
       ]
     },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://docs.newrelic.com/docs/agentic-ai/mcp/overview/",
+      "forms": []
+    },
     "actions": []
   },
   "base_config": null,

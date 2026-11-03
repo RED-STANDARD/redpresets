@@ -38,15 +38,29 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "mcp-server-kubernetes"
-      ],
-      "bins": [
-        "mcp-server-kubernetes"
-      ],
-      "images": [
-        "flux159/mcp-server-kubernetes"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/Flux159/mcp-server-kubernetes",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "mcp-server-kubernetes",
+          "bins": [
+            "mcp-server-kubernetes"
+          ],
+          "evidence": "npm repository Flux159/mcp-server-kubernetes (the PyPI name is someone else's)"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/flux159/mcp-server-kubernetes",
+          "evidence": "Docker Hub flux159, published by the repo"
+        },
+        {
+          "type": "exe",
+          "name": "mcp-server-kubernetes",
+          "evidence": "bin of the npm package (npm install -g)"
+        }
       ]
     },
     "actions": [

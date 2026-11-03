@@ -37,15 +37,21 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "vault-mcp-server"
-      ],
-      "bins": [
-        "vault-mcp-server"
-      ],
-      "images": [
-        "hashicorp/vault-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/hashicorp/vault-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "docker.io/hashicorp/vault-mcp-server",
+          "evidence": "README: docker run hashicorp/vault-mcp-server"
+        },
+        {
+          "type": "exe",
+          "name": "vault-mcp-server",
+          "evidence": "README: release binary (the npm name is unpublished)"
+        }
       ]
     },
     "actions": []

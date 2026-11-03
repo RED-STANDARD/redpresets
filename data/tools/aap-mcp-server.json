@@ -37,18 +37,11 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "aap-mcp-server",
-        "aap-mcp"
-      ],
-      "bins": [
-        "aap-mcp-server",
-        "aap-mcp"
-      ],
-      "images": [
-        "ansible/aap-mcp-server"
-      ]
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/ansible/aap-mcp-server",
+      "forms": []
     },
     "actions": [
       {

@@ -44,12 +44,22 @@
           "mcp",
           "gateway"
         ]
-      ],
-      "bins": [
-        "docker-mcp"
-      ],
-      "images": [
-        "docker/mcp-gateway"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/docker/mcp-gateway",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "docker.io/docker/mcp-gateway",
+          "evidence": "Docker Hub docker/ namespace (Docker Inc)"
+        },
+        {
+          "type": "exe",
+          "name": "docker-mcp",
+          "evidence": "README: this repo builds the docker-mcp CLI plugin"
+        }
       ]
     },
     "actions": []

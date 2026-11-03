@@ -38,15 +38,21 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "flux-operator-mcp"
-      ],
-      "bins": [
-        "flux-operator-mcp"
-      ],
-      "images": [
-        "controlplaneio-fluxcd/flux-operator-mcp"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/controlplaneio-fluxcd/flux-operator",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/controlplaneio-fluxcd/flux-operator-mcp",
+          "evidence": "GHCR controlplaneio-fluxcd, published by the flux-operator repo"
+        },
+        {
+          "type": "exe",
+          "name": "flux-operator-mcp",
+          "evidence": "release binary from controlplaneio-fluxcd/flux-operator (not on npm or PyPI)"
+        }
       ]
     },
     "actions": [

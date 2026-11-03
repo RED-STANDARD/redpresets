@@ -43,6 +43,11 @@
         "^[^/]+/(.*/)?mcp-server/(mcp|sse|stateless)/?$"
       ]
     },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/jenkinsci/mcp-server-plugin",
+      "forms": []
+    },
     "actions": []
   },
   "base_config": {

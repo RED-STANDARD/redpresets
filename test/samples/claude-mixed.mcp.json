@@ -19,7 +19,7 @@
     },
     "aws": { "command": "uvx", "args": ["awslabs.aws-api-mcp-server@latest"], "env": { "AWS_PROFILE": "prod-admin" } },
     "eks": { "command": "uvx", "args": ["awslabs.eks-mcp-server@latest", "--allow-write", "--allow-sensitive-data-access"] },
-    "aks": { "command": "/usr/local/bin/mcp-kubernetes", "args": ["--access-level", "admin"] },
+    "aks": { "command": "mcp-kubernetes", "args": ["--access-level", "admin"] },
     "cloudflare-workers": { "command": "npx", "args": ["mcp-remote", "https://bindings.mcp.cloudflare.com/mcp"] },
     "circleci": { "command": "npx", "args": ["-y", "@circleci/mcp-server-circleci"] },
     "prometheus": { "command": "docker", "args": ["run", "-i", "--rm", "-e", "PROMETHEUS_URL", "ghcr.io/pab1it0/prometheus-mcp-server:latest"] },

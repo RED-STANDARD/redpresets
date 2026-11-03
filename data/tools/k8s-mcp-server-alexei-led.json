@@ -40,15 +40,16 @@
   },
   "lockdown": {
     "priority": 10,
-    "ids": {
-      "packages": [
-        "k8s-mcp-server"
-      ],
-      "bins": [
-        "k8s-mcp-server"
-      ],
-      "images": [
-        "alexei-led/k8s-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/alexei-led/k8s-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/alexei-led/k8s-mcp-server",
+          "evidence": "README: ghcr.io/alexei-led/k8s-mcp-server (the npm and PyPI names are other people's projects)"
+        }
       ]
     },
     "actions": []

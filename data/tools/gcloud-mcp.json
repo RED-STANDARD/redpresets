@@ -37,12 +37,19 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "@google-cloud/gcloud-mcp"
-      ],
-      "bins": [
-        "gcloud-mcp"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/googleapis/gcloud-mcp",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@google-cloud/gcloud-mcp",
+          "bins": [
+            "gcloud-mcp"
+          ],
+          "evidence": "npm @google-cloud scope, repository googleapis/gcloud-mcp; bin gcloud-mcp"
+        }
       ]
     },
     "actions": []

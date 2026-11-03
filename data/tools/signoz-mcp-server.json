@@ -36,17 +36,24 @@
   "lockdown": {
     "priority": 30,
     "ids": {
-      "packages": [
-        "signoz-mcp-server"
-      ],
-      "bins": [
-        "signoz-mcp-server"
-      ],
-      "images": [
-        "signoz/signoz-mcp-server"
-      ],
       "urls": [
         "^([^/]+\\.)?signoz\\.cloud/mcp(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/SigNoz/signoz-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "docker.io/signoz/signoz-mcp-server",
+          "evidence": "Docker Hub signoz namespace; README: docker run"
+        },
+        {
+          "type": "exe",
+          "name": "signoz-mcp-server",
+          "evidence": "README: go install, command /absolute/path/to/signoz-mcp-server"
+        }
       ]
     },
     "actions": []

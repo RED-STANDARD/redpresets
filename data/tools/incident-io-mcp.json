@@ -42,6 +42,11 @@
         "^mcp\\.incident\\.io(/|$)"
       ]
     },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://docs.incident.io/",
+      "forms": []
+    },
     "actions": []
   },
   "base_config": null,

@@ -35,14 +35,24 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "opentelemetry-mcp",
-        "opentelemetry-mcp-server"
-      ],
-      "bins": [
-        "opentelemetry-mcp",
-        "opentelemetry-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/traceloop/opentelemetry-mcp-server",
+      "forms": [
+        {
+          "type": "pypi",
+          "name": "opentelemetry-mcp",
+          "bins": [
+            "opentelemetry-mcp"
+          ],
+          "evidence": "PyPI by traceloop; README: uvx opentelemetry-mcp / pipx run opentelemetry-mcp; console script opentelemetry-mcp"
+        },
+        {
+          "type": "exe",
+          "name": "opentelemetry-mcp",
+          "evidence": "console script from the PyPI package"
+        }
       ]
     },
     "actions": []

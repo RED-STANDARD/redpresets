@@ -37,12 +37,21 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "bins": [
-        "mcp-kubernetes"
-      ],
-      "images": [
-        "azure/mcp-kubernetes"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/Azure/mcp-kubernetes",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/azure/mcp-kubernetes",
+          "evidence": "GHCR azure, published by Azure/mcp-kubernetes"
+        },
+        {
+          "type": "exe",
+          "name": "mcp-kubernetes",
+          "evidence": "README: command mcp-kubernetes"
+        }
       ]
     },
     "actions": [

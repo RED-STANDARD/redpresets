@@ -38,17 +38,43 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "kubectl-mcp-server"
-      ],
-      "bins": [
-        "kubectl-mcp-server",
-        "kubectl-mcp"
-      ],
-      "images": [
-        "rohitghumare64/kubectl-mcp-server",
-        "rohitg00/kubectl-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/rohitg00/kubectl-mcp-server",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "kubectl-mcp-server",
+          "bins": [
+            "kubectl-mcp-server"
+          ],
+          "evidence": "npm repository rohitg00/kubectl-mcp-server; the npm wrapper installs the same version from PyPI"
+        },
+        {
+          "type": "pypi",
+          "name": "kubectl-mcp-server",
+          "bins": [
+            "kubectl-mcp",
+            "kubectl-mcp-serve"
+          ],
+          "evidence": "PyPI author Rohit Ghumare; wheel console scripts kubectl-mcp and kubectl-mcp-serve (README: uvx --from kubectl-mcp-server kubectl-mcp)"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/rohitghumare64/kubectl-mcp-server",
+          "evidence": "README: docker run rohitghumare64/kubectl-mcp-server"
+        },
+        {
+          "type": "oci",
+          "name": "ghcr.io/rohitg00/kubectl-mcp-server",
+          "evidence": "GHCR rohitg00, published by the repo"
+        },
+        {
+          "type": "exe",
+          "name": "kubectl-mcp",
+          "evidence": "console script from the PyPI package"
+        }
       ]
     },
     "actions": [

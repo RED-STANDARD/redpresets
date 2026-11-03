@@ -38,17 +38,22 @@
   "lockdown": {
     "priority": 30,
     "ids": {
-      "packages": [
-        "@digitalocean/mcp"
-      ],
-      "bins": [
-        "mcp-digitalocean"
-      ],
-      "images": [
-        "digitalocean-labs/mcp-digitalocean"
-      ],
       "urls": [
         "^([a-z0-9-]+\\.)*digitalocean\\.com/mcp(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/digitalocean-labs/mcp-digitalocean",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@digitalocean/mcp",
+          "bins": [
+            "mcp"
+          ],
+          "evidence": "npm @digitalocean scope, repository digitalocean-labs/mcp-digitalocean; README runs npx @digitalocean/mcp"
+        }
       ]
     },
     "actions": []

@@ -38,16 +38,42 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "kubernetes-mcp-server"
-      ],
-      "bins": [
-        "kubernetes-mcp-server"
-      ],
-      "images": [
-        "containers/kubernetes_mcp_server",
-        "containers/kubernetes-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/containers/kubernetes-mcp-server",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "kubernetes-mcp-server",
+          "bins": [
+            "kubernetes-mcp-server"
+          ],
+          "evidence": "npm repository containers/kubernetes-mcp-server; README: npx kubernetes-mcp-server@latest"
+        },
+        {
+          "type": "pypi",
+          "name": "kubernetes-mcp-server",
+          "bins": [
+            "kubernetes-mcp-server"
+          ],
+          "evidence": "PyPI author Marc Nuri (maintainer); README: uvx kubernetes-mcp-server@latest"
+        },
+        {
+          "type": "oci",
+          "name": "quay.io/containers/kubernetes_mcp_server",
+          "evidence": "release-image.yml QUAY_IMAGE_NAME"
+        },
+        {
+          "type": "oci",
+          "name": "ghcr.io/containers/kubernetes-mcp-server",
+          "evidence": "release-image.yml GHCR_IMAGE_NAME"
+        },
+        {
+          "type": "exe",
+          "name": "kubernetes-mcp-server",
+          "evidence": "release binary from containers/kubernetes-mcp-server"
+        }
       ]
     },
     "actions": [

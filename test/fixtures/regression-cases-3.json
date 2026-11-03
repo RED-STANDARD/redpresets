@@ -31,14 +31,14 @@
   "label": "docker -ie ALLOW_WRITE_OPERATIONS aap",
   "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"ALLOW_WRITE_OPERATIONS=true\",\"ansible/aap-mcp-server\"]}}}",
   "expect": {
-   "a": "locked"
+   "a": "unknown"
   }
  },
  {
   "label": "docker -ie last9 allow write",
   "cfg": "{\"mcpServers\":{\"l\":{\"command\":\"docker\",\"args\":[\"run\",\"-ie\",\"LAST9_MCP_ALLOW_WRITE_TOOLS=true\",\"last9/last9-mcp-server\"]}}}",
   "expect": {
-   "l": "locked"
+   "l": "unknown"
   }
  },
  {
@@ -258,7 +258,7 @@
   "label": "kubectl uvx serve",
   "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"uvx\",\"args\":[\"kubectl-mcp-server\",\"serve\",\"--transport\",\"stdio\"]}}}",
   "expect": {
-   "k": "locked"
+   "k": "unknown"
   }
  },
  {
@@ -571,7 +571,7 @@
  },
  {
   "label": "docker flux159 digest",
-  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"flux159/mcp-server-kubernetes@sha256:abc\"]}}}",
+  "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"docker\",\"args\":[\"run\",\"-i\",\"--rm\",\"flux159/mcp-server-kubernetes@sha256:abababababababababababababababababababababababababababababababab\"]}}}",
   "expect": {
    "k": "unsafe-version"
   }
@@ -622,21 +622,21 @@
   "label": "windows C:\\path\\github-mcp-server.exe",
   "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"C:\\\\tools\\\\github-mcp-server.exe\",\"args\":[\"stdio\"]}}}",
   "expect": {
-   "g": "locked"
+   "g": "unknown"
   }
  },
  {
   "label": "windows path with spaces",
   "cfg": "{\"mcpServers\":{\"g\":{\"command\":\"C:\\\\Program Files\\\\GitHub\\\\github-mcp-server.exe\",\"args\":[\"stdio\"]}}}",
   "expect": {
-   "g": "locked"
+   "g": "unknown"
   }
  },
  {
   "label": "npx bare with leading spaces in command",
   "cfg": "{\"mcpServers\":{\"g\":{\"command\":\" github-mcp-server \",\"args\":[\"stdio\"]}}}",
   "expect": {
-   "g": "locked"
+   "g": "unknown"
   }
  },
  {
@@ -741,7 +741,7 @@
   "label": "npx -p pkg + kubectl",
   "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"--package=mcp-server-kubernetes@3.6.0\",\"kubectl-mcp-writer\"]}}}",
   "expect": {
-   "k": "unsafe-version"
+   "k": "unknown"
   }
  },
  {

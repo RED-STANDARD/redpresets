@@ -37,17 +37,24 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "awslabs.aws-api-mcp-server"
-      ],
-      "bins": [
-        "awslabs.aws-api-mcp-server",
-        "aws-api-mcp-server"
-      ],
-      "images": [
-        "awslabs/aws-api-mcp-server",
-        "awslabs-mcp/awslabs/aws-api-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/awslabs/mcp",
+      "forms": [
+        {
+          "type": "pypi",
+          "name": "awslabs.aws-api-mcp-server",
+          "bins": [
+            "awslabs.aws-api-mcp-server"
+          ],
+          "evidence": "PyPI author AWS, project URLs awslabs/mcp; wheel console script awslabs.aws-api-mcp-server"
+        },
+        {
+          "type": "oci",
+          "name": "public.ecr.aws/awslabs-mcp/awslabs/aws-api-mcp-server",
+          "evidence": "AWS public ECR gallery awslabs-mcp"
+        }
       ]
     },
     "actions": [

@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 6;
+export const ENGINE_VERSION = 7;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -220,7 +220,7 @@ const CONTAINER_GLOBAL_BOOL = new Set('-D --debug --tls --tlsverify --remote -r 
 /** Parse a package spec: `@scope/name@1.2`, `name==1.2`, `name[extra]>=1`. */
 function pkgSpec(tok) {
   const m = String(tok).match(/^((?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*)(\[[^\]]*\])?(?:(@|===|==|>=|<=|~=|!=|>|<)(.*))?$/i);
-  return m ? { name: m[1].toLowerCase(), op: m[3] || '', spec: m[4] || '' } : null;
+  return m ? { name: m[1].toLowerCase(), raw: m[1], op: m[3] || '', spec: m[4] || '' } : null;
 }
 const normPkg = n => String(n).toLowerCase().replace(/^(@[^/]+\/)?(.*)$/, (_, s, r) => (s || '') + r.replace(/[._]+/g, '-'));
 
@@ -383,7 +383,56 @@ export function parseServerUrl(raw) {
 }
 // Docs placeholders like https://mcp.<region>.example.com still name the vendor's host.
 function hostPath(u) { return parseServerUrl(u).hostPath || parseServerUrl(String(u ?? '').replace(/<[a-z0-9_-]+>/gi, 'placeholder')).hostPath || ''; }
-const imageRepo = img => String(img).toLowerCase().replace(/@sha256:.*$/, '').replace(/:[^/:]*$/, '').replace(/^(docker\.io|index\.docker\.io|registry-1\.docker\.io)\//, '').replace(/^library\//, '');
+/** Normalise an image reference the way Docker does: no registry means docker.io, a
+ *  single name means docker.io/library/…. Returns {ref: 'host/path', host, qualified, tag,
+ *  digest} or null for anything that is not a plain reference (spaces, uppercase repo). */
+export function imageRef(img) {
+  const s = String(img ?? '');
+  const m = s.match(/^([^@\s]+?)(?::([A-Za-z0-9_][A-Za-z0-9_.-]{0,127}))?(?:@(sha256:[0-9a-f]{64}))?$/);
+  if (!m) return null;
+  const parts = m[1].split('/');
+  let host = 'docker.io', qualified = false;
+  if (parts.length > 1 && (/[.:]/.test(parts[0]) || parts[0] === 'localhost')) { host = parts.shift().toLowerCase(); qualified = true; }
+  if (host === 'index.docker.io' || host === 'registry-1.docker.io') host = 'docker.io';
+  if (!parts.length || parts.some(p => !/^[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*$/.test(p))) return null;
+  if (host === 'docker.io' && parts.length === 1) parts.unshift('library');
+  return { ref: host + '/' + parts.join('/'), host, qualified, tag: m[2] || '', digest: m[3] || '' };
+}
+
+// ---------- registry identity ----------
+// Rules list (ecosystem, name) pairs verified against the upstream repo (identity in
+// data/tools/*.json). npx & co. install from npm, uvx and pipx from PyPI: a name only
+// counts on the registry it was verified on.
+const PYPI_RUNNERS = new Set(['uvx', 'uv tool run', 'pipx run']);
+const ecoOf = runner => PYPI_RUNNERS.has(runner) ? 'pypi' : 'npm';
+const pep503 = n => String(n).toLowerCase().replace(/[-_.]+/g, '-');
+/** The identity entry for a package launch, or null. `exe` is the command the runner
+ *  executes when it was chosen with --from/-p/--spec (exact, case-sensitive). */
+function pkgIdentity(ids, runner, name, exe) {
+  const eco = ecoOf(runner);
+  const e = (ids[eco] || []).find(x => eco === 'npm' ? x.name === name : pep503(x.name) === pep503(name));
+  if (!e) return null;
+  const bins = e.bins || [];
+  if (exe !== undefined) return bins.includes(exe) ? e : null;
+  // Without --from: uvx and pipx run the command named after the package; npx runs the
+  // package's only bin, or the one named after it.
+  if (eco === 'pypi') return bins.includes(name) ? e : null;
+  const short = name.split('/').pop();
+  return bins.length === 1 || bins.includes(short) ? e : null;
+}
+/** Exact image match on the normalised registry/namespace/repo. Podman and nerdctl may
+ *  resolve a short name through their own registry list, so they need the full name. */
+function imageIdentity(ids, image, cli) {
+  const r = imageRef(image);
+  if (!r) return false;
+  if (cli && cli !== 'docker' && !r.qualified) return false;
+  return (ids.oci || []).includes(r.ref);
+}
+/** A direct command: exactly a documented name (optionally .exe) or documented absolute path. */
+function exeIdentity(ids, command) {
+  return (ids.exe || []).some(x => command === x || (!x.includes('/') && command === x + '.exe'));
+}
+const exeBase = x => String(x).split('/').pop().toLowerCase();
 
 const reCache = new Map();
 const re = p => { let r = reCache.get(p); if (!r) { r = new RegExp(p, 'i'); reCache.set(p, r); } return r; };
@@ -392,17 +441,20 @@ const re = p => { let r = reCache.get(p); if (!r) { r = new RegExp(p, 'i'); reCa
  *  basename, an image repo, a URL host+path, or a fixed argv prefix. */
 function claims(r, l, entry) {
   const ids = r.ids || {};
-  const pk = new Set((ids.packages || []).map(normPkg));
-  const bins = new Set((ids.bins || []).map(s => s.toLowerCase()));
   if (ids.argv && isObj(entry) && typeof entry.command === 'string') {
     const t = [basename(entry.command), ...argsOf(entry)];
     if (ids.argv.some(seq => seq.every((w, i) => t[i] === w))) return true;
   }
   switch (l.kind) {
     case 'http': case 'proxy': { const hp = hostPath(l.url); return !!hp && (ids.urls || []).some(p => re(p).test(hp)); }
-    case 'container': { const repo = imageRepo(argsOf(entry)[l.image]); return (ids.images || []).some(i => repo === i || repo.endsWith('/' + i)); }
-    case 'runner': return l.pkgs.some(p => pk.has(normPkg(p.name))) || (l.pkgs.some(p => p.fromOpt) && bins.has(l.exeName));
-    case 'direct': return bins.has(l.exeName);
+    case 'container': return imageIdentity(ids, argsOf(entry)[l.image]);
+    case 'runner': {
+      const exe = argsOf(entry)[l.exe];
+      return l.pkgs.some(p => pkgIdentity(ids, l.runner, p.raw, p.fromOpt ? exe : undefined));
+    }
+    // Claimed on the case-insensitive basename so the message can name the server; the
+    // strict gate then requires the exact documented command.
+    case 'direct': return (ids.exe || []).some(x => exeBase(x) === l.exeName);
     default: return false;
   }
 }
@@ -806,11 +858,11 @@ function strictRunner(key, args) {
     const pkg = strictSpec(pkgs[0], o.eco);
     if (!pkg) return { why: `${key} installs ${pkgs[0]}, which is not a plain registry package` };
     if (!BARE_EXE.test(exeTok)) return { why: `${key} runs ${exeTok}, which is not a plain command name` };
-    return { pkg, exe: exeTok.toLowerCase(), start: i + 1, offline, viaOpt: true };
+    return { pkg, exe: exeTok, start: i + 1, offline, viaOpt: true, runner: key };
   }
   const pkg = strictSpec(exeTok, o.eco);
   if (!pkg) return { why: `${key} runs ${exeTok}, which is not a plain registry package` };
-  return { pkg, exe: pkg.name.toLowerCase().split('/').pop(), start: i + 1, offline, viaOpt: false };
+  return { pkg, exe: pkg.name.split('/').pop(), start: i + 1, offline, viaOpt: false, runner: key };
 }
 
 const S_DOCKER_BOOL = new Set('-i --interactive -t --tty --rm --init -d --detach -q --quiet --read-only --no-healthcheck --sig-proxy'.split(' '));
@@ -900,11 +952,9 @@ function strictContainer(cli, args) {
 /** Is this the rule's executable? `how` is a short description for the message. */
 function exeMatches(rule, l) {
   const ids = rule.ids || {};
-  const bins = new Set((ids.bins || []).map(s => s.toLowerCase()));
-  const pk = new Set((ids.packages || []).map(normPkg));
-  if (l.kind === 'runner') return pk.has(normPkg(l.pkg.name)) && (!l.viaOpt || bins.has(l.exe));
-  if (l.kind === 'docker') { const repo = imageRepo(l.image); return (ids.images || []).some(i => repo === i || repo.endsWith('/' + i)); }
-  if (l.kind === 'direct') return bins.has(l.exe);
+  if (l.kind === 'runner') return !!pkgIdentity(ids, l.runner, l.pkg.name, l.viaOpt ? l.exe : undefined);
+  if (l.kind === 'docker') return imageIdentity(ids, l.image, l.cli);
+  if (l.kind === 'direct') return exeIdentity(ids, l.exe);
   return false;
 }
 
@@ -1039,7 +1089,7 @@ export function vetEntry(entry, rule) {
     const off = cmd === 'lima' ? 1 : 0;
     const c = strictContainer(off ? 'lima nerdctl' : cmd, args.slice(off));
     if (c.why) return c.why;
-    s = { kind: 'docker', image: c.image, start: c.start + off, envs: c.envs, pulls: c.pulls };
+    s = { kind: 'docker', cli: off ? 'nerdctl' : cmd, image: c.image, start: c.start + off, envs: c.envs, pulls: c.pulls };
   } else if (runnerKey(cmd, args) && S_RUNNERS[runnerKey(cmd, args)]) {
     const r = strictRunner(runnerKey(cmd, args), args);
     if (r.why) return r.why;
@@ -1047,8 +1097,7 @@ export function vetEntry(entry, rule) {
   } else if (runnerKey(cmd, args)) {
     return `${runnerKey(cmd, args)} is a runner we haven't checked`;
   } else {
-    if (/\s/.test(entry.command.trim()) && !/^[A-Za-z]:\\/.test(entry.command.trim())) return 'the command has spaces';
-    s = { kind: 'direct', exe: cmd, start: 0 };
+    s = { kind: 'direct', exe: entry.command, start: 0 };
   }
   if (typeof entry.cwd === 'string' && s.kind === 'runner') return '"cwd" can make the runner pick up a local copy of the package';
   // mcp-remote: a local bridge to the rule's hosted server
@@ -1072,7 +1121,11 @@ export function vetEntry(entry, rule) {
     for (const k of Object.keys(env)) { const bad = vetEnvName(k, rule, req); if (bad) return bad; }
     return vetHeaders(headers, rule, req);
   }
-  if (!exeMatches(rule, s)) return `the program that actually runs (${s.kind === 'docker' ? s.image : s.kind === 'runner' ? (s.viaOpt ? `${s.exe} from ${s.pkg.name}` : s.pkg.name) : s.exe}) is not ${rule.name}`;
+  if (!exeMatches(rule, s)) {
+    if (s.kind === 'direct') return `the command "${s.exe}" is not exactly ${(rule.ids?.exe || []).map(x => `"${x}"`).join(' or ')}, so we can't be sure which program runs`;
+    if (s.kind === 'docker' && s.cli !== 'docker' && imageRef(s.image) && !imageRef(s.image).qualified) return `${s.cli} can look up a short image name on any registry in its list, so give the full name (${(rule.ids?.oci || [])[0] || 'registry/namespace/repo'})`;
+    return `the program that actually runs (${s.kind === 'docker' ? s.image : s.viaOpt ? `${s.exe} from ${s.pkg.name}` : s.pkg.name}) is not ${rule.name} as published by its project`;
+  }
   // subcommand
   const subs = (rule.subcommands || []).map(x => x.split(' ')).sort((a, b) => b.length - a.length);
   const srv = args.slice(s.start);
@@ -1490,6 +1543,18 @@ export function lockdown(text, rules, opts = {}) {
   };
 }
 
+/** Rule ids from a tool's verified identity: {npm:[{name,bins}], pypi:[…], oci:[ref], exe:[cmd], urls, argv}. */
+export function idsOf(ld) {
+  const forms = ld.identity?.forms || [];
+  const of = type => forms.filter(f => f.type === type);
+  const ids = { ...(ld.ids || {}) };
+  ids.npm = of('npm').map(f => ({ name: f.name, bins: f.bins || [] }));
+  ids.pypi = of('pypi').map(f => ({ name: f.name, bins: f.bins || [] }));
+  ids.oci = of('oci').map(f => f.name);
+  ids.exe = of('exe').map(f => f.name);
+  return ids;
+}
+
 /** Build the rule list from directory tool records. */
 export function rulesFromTools(tools) {
   return tools.filter(t => t.lockdown).map(t => ({
@@ -1497,7 +1562,7 @@ export function rulesFromTools(tools) {
     default_class: t.labels.default_class, flags: t.labels.flags,
     readonly_mode: t.readonly.mode, readonly_summary: t.readonly.summary.replace(/`/g, ''),
     credential: t.credential_layer.replace(/`/g, ''),
-    priority: t.lockdown.priority, ids: t.lockdown.ids, actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
+    priority: t.lockdown.priority, ids: idsOf(t.lockdown), actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
     subcommands: t.lockdown.subcommands || [], value_flags: t.lockdown.value_flags || [],
     flag_style: t.lockdown.flag_style || 'posix', refuse_args: t.lockdown.refuse_args || [],
     vet: t.lockdown.vet || {}

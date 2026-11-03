@@ -140,10 +140,13 @@ test('N8: runner flags go after the executable (uvx --from, npx -p)', () => {
   assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp'], 'no serve: env switch only');
   ({ s } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] }));
   assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve', '--read-only']);
-  ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] }));
-  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve', '--read-only']);
-  ({ s } = one({ command: 'npx', args: ['--package=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
-  assert.deepEqual(s.args, ['--package=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
+  ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve'] }));
+  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve', '--read-only']);
+  ({ s } = one({ command: 'uvx', args: ['--from=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
+  assert.deepEqual(s.args, ['--from=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
+  // the npm package has no kubectl-mcp command, and mcp-grafana is not an npm package of the project
+  assertGuarded({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] });
+  assertGuarded({ command: 'npx', args: ['--package=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] });
   // an unknown runner option: we can't tell where the package is
   assertGuarded({ command: 'npx', args: ['--some-new-flag', 'x', 'kubectl-mcp-server'] }, 'runner');
 });

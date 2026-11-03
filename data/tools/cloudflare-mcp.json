@@ -38,14 +38,22 @@
   "lockdown": {
     "priority": 30,
     "ids": {
-      "packages": [
-        "@cloudflare/mcp-server-cloudflare"
-      ],
-      "bins": [
-        "mcp-server-cloudflare"
-      ],
       "urls": [
         "^([a-z0-9-]+\\.)*mcp\\.cloudflare\\.com(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/cloudflare/mcp-server-cloudflare",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@cloudflare/mcp-server-cloudflare",
+          "bins": [
+            "mcp-server-cloudflare"
+          ],
+          "evidence": "npm @cloudflare scope (Cloudflare-owned); bin mcp-server-cloudflare"
+        }
       ]
     },
     "actions": []

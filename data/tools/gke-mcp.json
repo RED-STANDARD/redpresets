@@ -38,12 +38,16 @@
   },
   "lockdown": {
     "priority": 40,
-    "ids": {
-      "packages": [
-        "gke-mcp"
-      ],
-      "bins": [
-        "gke-mcp"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/GoogleCloudPlatform/gke-mcp",
+      "forms": [
+        {
+          "type": "exe",
+          "name": "gke-mcp",
+          "evidence": "README: go install github.com/GoogleCloudPlatform/gke-mcp, command gke-mcp (not on npm or PyPI)"
+        }
       ]
     },
     "actions": []

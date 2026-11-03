@@ -41,10 +41,12 @@
           "trivy",
           "mcp"
         ]
-      ],
-      "bins": [
-        "trivy-mcp"
       ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/aquasecurity/trivy-mcp",
+      "forms": []
     },
     "actions": []
   },

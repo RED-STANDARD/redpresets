@@ -35,13 +35,26 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "bins": [
-        "mcp-victoriametrics"
-      ],
-      "images": [
-        "victoriametrics/mcp-victoriametrics",
-        "victoriametrics-community/mcp-victoriametrics"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/VictoriaMetrics/mcp-victoriametrics",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/victoriametrics/mcp-victoriametrics",
+          "evidence": "README: ghcr.io/victoriametrics/mcp-victoriametrics"
+        },
+        {
+          "type": "oci",
+          "name": "ghcr.io/victoriametrics-community/mcp-victoriametrics",
+          "evidence": "GHCR of the project's earlier home, VictoriaMetrics-Community"
+        },
+        {
+          "type": "exe",
+          "name": "mcp-victoriametrics",
+          "evidence": "release binary (the npm name is someone else's)"
+        }
       ]
     },
     "actions": []

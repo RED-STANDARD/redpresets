@@ -35,16 +35,34 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "mcp-grafana"
-      ],
-      "bins": [
-        "mcp-grafana"
-      ],
-      "images": [
-        "grafana/mcp-grafana",
-        "mcp/grafana"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/grafana/mcp-grafana",
+      "forms": [
+        {
+          "type": "pypi",
+          "name": "mcp-grafana",
+          "bins": [
+            "mcp-grafana"
+          ],
+          "evidence": "PyPI home page grafana/mcp-grafana; README recommends uvx mcp-grafana"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/grafana/mcp-grafana",
+          "evidence": "README: docker run grafana/mcp-grafana"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/mcp/grafana",
+          "evidence": "Docker's official MCP catalog image for grafana/mcp-grafana"
+        },
+        {
+          "type": "exe",
+          "name": "mcp-grafana",
+          "evidence": "README: go install or release binary, command mcp-grafana"
+        }
       ]
     },
     "actions": [

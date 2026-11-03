@@ -36,17 +36,24 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "awslabs.cloudtrail-mcp-server"
-      ],
-      "bins": [
-        "awslabs.cloudtrail-mcp-server",
-        "cloudtrail-mcp-server"
-      ],
-      "images": [
-        "awslabs/cloudtrail-mcp-server",
-        "awslabs-mcp/awslabs/cloudtrail-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/awslabs/mcp",
+      "forms": [
+        {
+          "type": "pypi",
+          "name": "awslabs.cloudtrail-mcp-server",
+          "bins": [
+            "awslabs.cloudtrail-mcp-server"
+          ],
+          "evidence": "PyPI author AWS, project URLs awslabs/mcp; wheel console script awslabs.cloudtrail-mcp-server"
+        },
+        {
+          "type": "oci",
+          "name": "public.ecr.aws/awslabs-mcp/awslabs/cloudtrail-mcp-server",
+          "evidence": "AWS public ECR gallery awslabs-mcp"
+        }
       ]
     },
     "actions": []

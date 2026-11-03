@@ -40,16 +40,24 @@
   },
   "lockdown": {
     "priority": 10,
-    "ids": {
-      "packages": [
-        "@circleci/mcp-server-circleci",
-        "mcp-server-circleci"
-      ],
-      "bins": [
-        "mcp-server-circleci"
-      ],
-      "images": [
-        "circleci/mcp-server-circleci"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/CircleCI-Public/mcp-server-circleci",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@circleci/mcp-server-circleci",
+          "bins": [
+            "mcp-server-circleci"
+          ],
+          "evidence": "npm @circleci scope, repository CircleCI-Public/mcp-server-circleci"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/circleci/mcp-server-circleci",
+          "evidence": "README: docker run circleci/mcp-server-circleci"
+        }
       ]
     },
     "actions": []

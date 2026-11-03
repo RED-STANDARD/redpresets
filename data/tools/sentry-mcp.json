@@ -38,11 +38,22 @@
   "lockdown": {
     "priority": 30,
     "ids": {
-      "packages": [
-        "@sentry/mcp-server"
-      ],
       "urls": [
         "^mcp\\.sentry\\.dev(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/getsentry/toolkit",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@sentry/mcp-server",
+          "bins": [
+            "sentry-mcp"
+          ],
+          "evidence": "npm @sentry scope, repository getsentry/sentry-mcp; bin sentry-mcp"
+        }
       ]
     },
     "actions": []

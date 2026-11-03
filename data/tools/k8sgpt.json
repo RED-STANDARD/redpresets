@@ -39,12 +39,21 @@
   },
   "lockdown": {
     "priority": 40,
-    "ids": {
-      "bins": [
-        "k8sgpt"
-      ],
-      "images": [
-        "k8sgpt-ai/k8sgpt"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/k8sgpt-ai/k8sgpt",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/k8sgpt-ai/k8sgpt",
+          "evidence": "GHCR k8sgpt-ai, published by the repo"
+        },
+        {
+          "type": "exe",
+          "name": "k8sgpt",
+          "evidence": "README: brew install k8sgpt, command k8sgpt"
+        }
       ]
     },
     "actions": [],

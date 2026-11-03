@@ -39,11 +39,22 @@
   "lockdown": {
     "priority": 40,
     "ids": {
-      "packages": [
-        "@pulumi/mcp-server"
-      ],
       "urls": [
         "^mcp\\.ai\\.pulumi\\.com(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://www.pulumi.com/docs/ai/guides/set-up-mcp-server/",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@pulumi/mcp-server",
+          "bins": [
+            "pulumi-mcp-server"
+          ],
+          "evidence": "npm @pulumi scope (Pulumi-owned); bin pulumi-mcp-server"
+        }
       ]
     },
     "actions": []

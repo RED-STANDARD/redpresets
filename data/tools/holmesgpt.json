@@ -39,13 +39,24 @@
   },
   "lockdown": {
     "priority": 40,
-    "ids": {
-      "packages": [
-        "holmesgpt"
-      ],
-      "bins": [
-        "holmes",
-        "holmesgpt"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/HolmesGPT/holmesgpt",
+      "forms": [
+        {
+          "type": "pypi",
+          "name": "holmesgpt",
+          "bins": [
+            "holmes"
+          ],
+          "evidence": "PyPI author Natan Yellin (robusta.dev), the HolmesGPT maintainers; console script holmes"
+        },
+        {
+          "type": "exe",
+          "name": "holmes",
+          "evidence": "the CLI installed by pip or brew"
+        }
       ]
     },
     "actions": []

@@ -35,15 +35,16 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "prometheus-mcp-server"
-      ],
-      "bins": [
-        "prometheus-mcp-server"
-      ],
-      "images": [
-        "pab1it0/prometheus-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/pab1it0/prometheus-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/pab1it0/prometheus-mcp-server",
+          "evidence": "README: docker run ghcr.io/pab1it0/prometheus-mcp-server (the npm and PyPI names are not documented upstream)"
+        }
       ]
     },
     "actions": []

@@ -40,16 +40,29 @@
   },
   "lockdown": {
     "priority": 10,
-    "ids": {
-      "packages": [
-        "@elastic/mcp-server-elasticsearch"
-      ],
-      "bins": [
-        "mcp-server-elasticsearch"
-      ],
-      "images": [
-        "mcp/elasticsearch",
-        "elastic/mcp-server-elasticsearch"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/elastic/mcp-server-elasticsearch",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@elastic/mcp-server-elasticsearch",
+          "bins": [
+            "mcp-server-elasticsearch"
+          ],
+          "evidence": "npm @elastic scope, repository elastic/mcp-server-elasticsearch"
+        },
+        {
+          "type": "oci",
+          "name": "docker.elastic.co/mcp/elasticsearch",
+          "evidence": "README: docker.elastic.co/mcp/elasticsearch"
+        },
+        {
+          "type": "oci",
+          "name": "docker.io/mcp/elasticsearch",
+          "evidence": "Docker's official MCP catalog image for elastic/mcp-server-elasticsearch"
+        }
       ]
     },
     "actions": []

@@ -37,12 +37,19 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "@opentofu/opentofu-mcp-server"
-      ],
-      "bins": [
-        "opentofu-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/opentofu/opentofu-mcp-server",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@opentofu/opentofu-mcp-server",
+          "bins": [
+            "opentofu-mcp-server"
+          ],
+          "evidence": "npm @opentofu scope, repository opentofu/opentofu-mcp-server"
+        }
       ]
     },
     "actions": []

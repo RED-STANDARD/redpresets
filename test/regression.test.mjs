@@ -50,7 +50,7 @@ test('B2: flags go before the first positional argument', () => {
 });
 
 test('B2: docker value flags (full table) and unknown docker options fail closed', () => {
-  const img = ['run', '-i', '--rm', '--security-opt', 'no-new-privileges', '--hostname', 'h', '--cap-drop', 'ALL', '--memory', '512m', '--user', '1000', '--add-host', 'a:1.2.3.4', '--log-driver', 'none', 'grafana/mcp-grafana', '-t', 'stdio'];
+  const img = ['run', '-i', '--rm', '--security-opt', 'no-new-privileges', '--hostname', 'h', '--cap-drop', 'ALL', '--memory', '512m', '--user', '1000', '--log-driver', 'none', 'grafana/mcp-grafana', '-t', 'stdio'];
   assert.equal(dockerImageIndex(img), img.indexOf('grafana/mcp-grafana'));
   const { entry, result } = one({ command: 'docker', args: img });
   assert.equal(entry.args[img.indexOf('grafana/mcp-grafana') + 1], '--disable-write');
@@ -61,8 +61,9 @@ test('B2: docker value flags (full table) and unknown docker options fail closed
   assert.equal(u.result.status, 'unknown');
   assert.equal(u.result.reason, 'docker');
   assert.equal(run({ g: { command: 'docker', args: ['run', '--some-new-flag', 'value', 'grafana/mcp-grafana'] } }).claudeSettings.permissions.deny[0], 'mcp__g');
-  // podman too
-  assert.equal(one({ command: 'podman', args: ['run', '-i', '--rm', 'grafana/mcp-grafana'] }).result.status, 'locked');
+  // podman too, with the full image name (it may resolve short names on other registries)
+  assert.equal(one({ command: 'podman', args: ['run', '-i', '--rm', 'docker.io/grafana/mcp-grafana'] }).result.status, 'locked');
+  assert.equal(one({ command: 'podman', args: ['run', '-i', '--rm', 'grafana/mcp-grafana'] }).result.status, 'unknown');
 });
 
 test('B3: last9 allow-write flags and env are removed', () => {
@@ -182,7 +183,7 @@ test('minor 2: docker --env=K=V and -eK=V are fixed in place', () => {
 });
 
 test('minor 4: empty env left by remove_env is dropped', () => {
-  const { entry } = one({ command: 'npx', args: ['-y', 'aap-mcp-server'], env: { ALLOW_WRITE_OPERATIONS: 'true' } });
+  const { entry } = one({ command: 'terraform-mcp-server', env: { ENABLE_TF_OPERATIONS: 'true' } });
   assert.equal(entry.env, undefined);
 });
 

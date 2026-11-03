@@ -42,6 +42,11 @@
         "^mcp\\.betterstack\\.com(/|$)"
       ]
     },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://betterstack.com/docs/getting-started/integrations/mcp/",
+      "forms": []
+    },
     "actions": []
   },
   "base_config": {

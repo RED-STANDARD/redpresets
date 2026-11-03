@@ -37,15 +37,21 @@
   },
   "lockdown": {
     "priority": 20,
-    "ids": {
-      "packages": [
-        "terraform-mcp-server"
-      ],
-      "bins": [
-        "terraform-mcp-server"
-      ],
-      "images": [
-        "hashicorp/terraform-mcp-server"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/hashicorp/terraform-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "docker.io/hashicorp/terraform-mcp-server",
+          "evidence": "README: docker run hashicorp/terraform-mcp-server (the npm name is someone else's)"
+        },
+        {
+          "type": "exe",
+          "name": "terraform-mcp-server",
+          "evidence": "README: go install or release binary"
+        }
       ]
     },
     "actions": [

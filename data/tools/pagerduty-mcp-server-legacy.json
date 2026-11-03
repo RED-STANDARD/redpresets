@@ -38,13 +38,11 @@
   },
   "lockdown": {
     "priority": 10,
-    "ids": {
-      "packages": [
-        "pagerduty-mcp-server"
-      ],
-      "bins": [
-        "pagerduty-mcp-server"
-      ]
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/PagerDuty/pagerduty-mcp-server",
+      "forms": []
     },
     "actions": []
   },

@@ -38,15 +38,25 @@
   "lockdown": {
     "priority": 20,
     "ids": {
-      "bins": [
-        "github-mcp-server"
-      ],
-      "images": [
-        "github/github-mcp-server"
-      ],
       "urls": [
         "^api\\.githubcopilot\\.com/mcp(/|$)",
         "^copilot-api\\.[a-z0-9-]+\\.ghe\\.com/mcp(/|$)"
+      ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/github/github-mcp-server",
+      "forms": [
+        {
+          "type": "oci",
+          "name": "ghcr.io/github/github-mcp-server",
+          "evidence": "README: docker run ghcr.io/github/github-mcp-server (docker.io/github/github-mcp-server is not published)"
+        },
+        {
+          "type": "exe",
+          "name": "github-mcp-server",
+          "evidence": "release binary from github/github-mcp-server (the npm and PyPI names are other people's projects)"
+        }
       ]
     },
     "actions": [

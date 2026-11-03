@@ -39,20 +39,14 @@
   "lockdown": {
     "priority": 30,
     "ids": {
-      "packages": [
-        "datadog-mcp",
-        "datadog-mcp-server"
-      ],
-      "bins": [
-        "datadog-mcp",
-        "datadog-mcp-server"
-      ],
-      "images": [
-        "datadog-labs/mcp-server"
-      ],
       "urls": [
         "^mcp\\.([a-z0-9-]+\\.)?datadoghq\\.(com|eu)(/|$)"
       ]
+    },
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/datadog-labs/mcp-server",
+      "forms": []
     },
     "actions": []
   },

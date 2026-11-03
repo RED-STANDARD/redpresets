@@ -13,6 +13,9 @@ const slugs = new Set(tools.map(t => t.slug));
 const cats = new Set(categories.map(c => c.slug));
 const CLASSES = ['read', 'write', 'destructive', 'unknown'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A real calendar date in YYYY-MM-DD (2026-11-31 is not). */
+const realDate = s => DATE.test(String(s)) && new Date(s + 'T00:00:00Z').toISOString().slice(0, 10) === s;
+const FORM_TYPES = ['npm', 'pypi', 'oci', 'exe'];
 
 for (const t of tools) {
   const w = m => err(`tool ${t.slug}: ${m}`);
@@ -35,6 +38,28 @@ for (const t of tools) {
   if (t.last_checked > site.data_checked) w(`last_checked ${t.last_checked} is newer than site data_checked ${site.data_checked}`);
   for (const a of t.alternatives || []) if (!slugs.has(a) || a === t.slug) w(`alternative ${a} is not another tool`);
   if (t.affiliate && t.affiliate.url) w('affiliate link set — needs owner approval and disclosure review');
+  // registry identity: every package, image and command the engine trusts names its evidence
+  const ld = t.lockdown;
+  if (ld) {
+    const id = ld.identity;
+    if (!id) w('lockdown.identity missing');
+    else {
+      if (!realDate(id.verified)) w(`identity.verified ${id.verified} is not a real date`);
+      if (!/^https:\/\//.test(id.source_repo || '')) w('identity.source_repo must be an https URL');
+      const seen = new Set();
+      for (const f of id.forms || []) {
+        if (!FORM_TYPES.includes(f.type)) w(`identity form type ${f.type}`);
+        if (!f.name || f.name !== f.name.trim() || /[^\x21-\x7e]/.test(f.name)) w(`identity form name ${JSON.stringify(f.name)}`);
+        if (!f.evidence?.trim()) w(`identity ${f.type}:${f.name} has no evidence`);
+        if (f.type === 'oci' && !/^[a-z0-9.-]+\.[a-z]+\/[a-z0-9._/-]+$/.test(f.name)) w(`identity image ${f.name} must be registry/namespace/repo, lowercase`);
+        if (f.type === 'exe' && f.name.includes('/') && !f.name.startsWith('/')) w(`identity exe ${f.name}: a bare name or an absolute path`);
+        if ((f.type === 'npm' || f.type === 'pypi') && f.bins && !f.bins.length) w(`identity ${f.type}:${f.name} has an empty bins list`);
+        const k = f.type + ':' + f.name;
+        if (seen.has(k)) w(`identity ${k} listed twice`); seen.add(k);
+      }
+    }
+    for (const k of ['packages', 'bins', 'images']) if (ld.ids && k in ld.ids) w(`lockdown.ids.${k} is gone: list it in lockdown.identity.forms with evidence`);
+  }
 }
 if (tools.length && tools.map(t => t.last_checked).sort().at(-1) !== site.data_checked) err(`site data_checked ${site.data_checked} should equal the newest tool last_checked`);
 for (const i of incidents) {

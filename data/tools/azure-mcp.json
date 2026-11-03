@@ -37,15 +37,29 @@
   },
   "lockdown": {
     "priority": 30,
-    "ids": {
-      "packages": [
-        "@azure/mcp"
-      ],
-      "bins": [
-        "azmcp"
-      ],
-      "images": [
-        "azure-sdk/azure-mcp"
+    "ids": {},
+    "identity": {
+      "verified": "2026-11-03",
+      "source_repo": "https://github.com/microsoft/mcp",
+      "forms": [
+        {
+          "type": "npm",
+          "name": "@azure/mcp",
+          "bins": [
+            "azmcp"
+          ],
+          "evidence": "npm @azure scope, repository microsoft/mcp; bin azmcp"
+        },
+        {
+          "type": "oci",
+          "name": "mcr.microsoft.com/azure-sdk/azure-mcp",
+          "evidence": "Microsoft Container Registry, named in the microsoft/mcp README"
+        },
+        {
+          "type": "exe",
+          "name": "azmcp",
+          "evidence": "the binary the npm package and the release archives install"
+        }
       ]
     },
     "actions": [
