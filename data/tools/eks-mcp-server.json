@@ -67,6 +67,14 @@
         ]
       }
     ],
+    "min_version_with_switch": {
+      "version": "0.1.1",
+      "first_release": true,
+      "source": "https://pypi.org/project/awslabs.eks-mcp-server/0.1.1/",
+      "older": "none",
+      "why": "Writes need --allow-write in every release; read-only is the default.",
+      "verified": "2026-11-03"
+    },
     "vet": {}
   },
   "base_config": {
@@ -98,6 +106,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }

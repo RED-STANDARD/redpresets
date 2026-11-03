@@ -84,6 +84,13 @@
         "arg": "--disable-write"
       }
     ],
+    "min_version_with_switch": {
+      "version": "0.7.9",
+      "source": "https://github.com/grafana/mcp-grafana/releases/tag/v0.7.9",
+      "older": "exit",
+      "why": "Go's flag package exits on an unknown flag, so a release without --disable-write refuses to start.",
+      "verified": "2026-11-03"
+    },
     "value_flags": [
       "--enable-write-tools",
       "-t",
@@ -153,7 +160,7 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-11-02",
+  "last_checked": "2026-11-03",
   "affiliate": null,
   "alternatives": [
     "prometheus-mcp-server",

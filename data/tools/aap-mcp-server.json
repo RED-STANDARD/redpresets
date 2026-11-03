@@ -51,6 +51,12 @@
         ]
       }
     ],
+    "min_version_with_switch": {
+      "version": null,
+      "unverifiable": "The project has no published releases or packages, so there is no first version to point to. The rule has no install forms and never locks a launch.",
+      "source": "https://github.com/ansible/aap-mcp-server",
+      "verified": "2026-11-03"
+    },
     "vet": {}
   },
   "base_config": null,
@@ -77,6 +83,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }

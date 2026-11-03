@@ -84,6 +84,12 @@
       "version": "0.20.0",
       "reason": "LAST9_MCP_READ_ONLY first appears in 0.20.0. Older releases ignore it."
     },
+    "min_version_with_switch": {
+      "version": "0.20.0",
+      "source": "https://github.com/last9/last9-mcp-server/releases/tag/v0.20.0",
+      "older": "ignored",
+      "verified": "2026-11-03"
+    },
     "vet": {}
   },
   "base_config": {

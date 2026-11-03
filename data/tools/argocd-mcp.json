@@ -73,6 +73,12 @@
       "version": "0.3.0",
       "reason": "Releases before 0.3.0 have no MCP_READ_ONLY switch, so delete_application and sync_application stay on. (0.4.0 was published without its code, so pick 0.5.0 or later.)"
     },
+    "min_version_with_switch": {
+      "version": "0.3.0",
+      "source": "https://github.com/argoproj-labs/mcp-for-argocd/releases/tag/v0.3.0",
+      "older": "ignored",
+      "verified": "2026-11-03"
+    },
     "subcommands": [
       "stdio",
       "http",
@@ -118,6 +124,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }

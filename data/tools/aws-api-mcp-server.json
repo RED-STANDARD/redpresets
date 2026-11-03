@@ -65,6 +65,13 @@
         }
       }
     ],
+    "min_version_with_switch": {
+      "version": "0.1.0",
+      "first_release": true,
+      "source": "https://pypi.org/project/awslabs.aws-api-mcp-server/0.1.0/",
+      "older": "none",
+      "verified": "2026-11-03"
+    },
     "vet": {
       "env": [
         "AWS_API_MCP_WORKING_DIR",
@@ -105,6 +112,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }

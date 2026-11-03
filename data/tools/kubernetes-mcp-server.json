@@ -123,6 +123,12 @@
       "package": "kubernetes-mcp-server",
       "version": "0.0.44",
       "reason": "read_only in the --config TOML file first works in 0.0.44 (2025-07-02). 0.0.43 and earlier read --config but ignore read_only, so the server would allow writes."
+    },
+    "min_version_with_switch": {
+      "version": "0.0.44",
+      "source": "https://github.com/containers/kubernetes-mcp-server/compare/v0.0.43...v0.0.44",
+      "older": "ignored",
+      "verified": "2026-11-03"
     }
   },
   "base_config": {

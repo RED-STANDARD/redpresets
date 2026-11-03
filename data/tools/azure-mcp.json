@@ -68,6 +68,13 @@
         "arg": "--read-only"
       }
     ],
+    "min_version_with_switch": {
+      "version": "0.2.3",
+      "source": "https://www.npmjs.com/package/@azure/mcp/v/0.2.3",
+      "older": "exit",
+      "why": "System.CommandLine rejects an unknown option, so a release without --read-only refuses to start.",
+      "verified": "2026-11-03"
+    },
     "subcommands": [
       "server start"
     ],
@@ -121,6 +128,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }

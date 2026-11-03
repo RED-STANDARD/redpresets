@@ -85,6 +85,14 @@
         "arg": "--read-only"
       }
     ],
+    "min_version_with_switch": {
+      "version": "0.1.0",
+      "first_release": true,
+      "source": "https://github.com/github/github-mcp-server/releases/tag/v0.1.0",
+      "older": "none",
+      "verified": "2026-11-03",
+      "note": "--read-only is in v0.1.0, the first release; GITHUB_READ_ONLY and the X-MCP-Readonly header came in v0.5.0, and the preset always adds the flag as well."
+    },
     "subcommands": [
       "stdio"
     ],
@@ -149,6 +157,6 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null
 }
