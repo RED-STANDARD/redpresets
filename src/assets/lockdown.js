@@ -188,7 +188,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 14;
+export const ENGINE_VERSION = 15;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -1278,6 +1278,7 @@ function versionPin(entry, transport, pkg, image, launch) {
   return { index: p.i, kind: 'pkg', eco: ecoOf(launch.runner), name: p.raw, op: p.op, spec: p.spec, prefix: arg.slice(0, arg.length - p.tok.length), fromOpt: !!p.fromOpt };
 }
 
+const DOCKER_VER_TAG = /^v?\d+\.\d+(\.\d+)?$/;
 /** Decide whether a version spec is safe. Returns {ok, why}. */
 function versionVerdict(pin, min) {
   if (!pin) return { ok: false, why: 'We can\'t tell which version this command is.' };
@@ -1285,6 +1286,8 @@ function versionVerdict(pin, min) {
   if (pin.kind === 'docker') {
     if (pin.digest) return { ok: false, why: 'Pinned by digest, so we cannot tell the version.' };
     if (!s || s === 'latest') return { ok: 'pull', why: '' };
+    // Image tags are free text: 20250101, 4 or a commit hash are not release versions.
+    if (!DOCKER_VER_TAG.test(s)) return { ok: false, why: `Image tag "${s}" is not a release version (like 1.2.3), so we can't tell which release it is.` };
   } else {
     if (!s) return { ok: false, why: 'No version pinned, so npx or uvx can run an old copy from node_modules or a cache.' };
     if (s === 'latest') return { ok: false, why: '@latest is whatever the registry calls latest today, and npx or uvx can still run an old cached copy.' };

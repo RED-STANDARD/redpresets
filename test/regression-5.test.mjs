@@ -45,3 +45,11 @@ test('2: uv options that change the package source or folder are refused', () =>
   for (const a of [['--index-url', 'x'], ['--pip-args=--index-url=x'], ['--spec', '/tmp/pkg']])
     notLocked({ command: 'pipx', args: ['run', ...a, 'awslabs.aws-api-mcp-server'] });
 });
+
+test('6: a docker tag is a version only when it has a dot', () => {
+  for (const tag of ['2255127', '20250101', '9999999', '2', 'v2', '5e99140', 'main', '1.19.0-1', '2.0.0-rc1', '1.19.0.dev1', '2.0.0_old'])
+    for (const img of [`rohitghumare64/kubectl-mcp-server:${tag}`, `flux159/mcp-server-kubernetes:${tag}`])
+      notLocked({ command: 'docker', args: ['run', '-i', '--rm', img] });
+  locked({ command: 'docker', args: ['run', '-i', '--rm', 'rohitghumare64/kubectl-mcp-server:1.24.0'] });
+  locked({ command: 'docker', args: ['run', '-i', '--rm', 'rohitghumare64/kubectl-mcp-server:v1.24'] });
+});
