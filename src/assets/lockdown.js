@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 10;
+export const ENGINE_VERSION = 11;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -1147,6 +1147,7 @@ export function vetEntry(entry, rule) {
   const subs = (rule.subcommands || []).map(x => x.split(' ')).sort((a, b) => b.length - a.length);
   const srv = args.slice(s.start);
   const words = subs.find(w => w.every((x, j) => srv[j] === x));
+  if (rule.subcommand_required && !words) return `${rule.name} only starts its server with \`${rule.subcommands.join('` or `')}\`, and this config doesn't have it`;
   const transport = s.kind === 'docker' ? 'docker' : 'stdio';
   const req = requirements(rule, transport, !!words);
   const argBad = vetArgs(srv, rule, req, words ? words.length : 0);
@@ -1582,7 +1583,7 @@ export function rulesFromTools(tools) {
     readonly_mode: t.readonly.mode, readonly_summary: t.readonly.summary.replace(/`/g, ''),
     credential: t.credential_layer.replace(/`/g, ''),
     priority: t.lockdown.priority, ids: idsOf(t.lockdown), actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
-    subcommands: t.lockdown.subcommands || [], value_flags: t.lockdown.value_flags || [],
+    subcommands: t.lockdown.subcommands || [], subcommand_required: !!t.lockdown.subcommand_required, value_flags: t.lockdown.value_flags || [],
     flag_style: t.lockdown.flag_style || 'posix', refuse_args: t.lockdown.refuse_args || [],
     vet: t.lockdown.vet || {}
   }));

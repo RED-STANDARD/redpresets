@@ -173,3 +173,12 @@ test('6: mount targets are cleaned up before the check; ".." is refused', () => 
   }
   guarded(run(['-v', '/tmp/evil:/usr/bin//./']));
 });
+
+test('11: servers that need a subcommand are not locked without it', () => {
+  guarded({ command: 'npx', args: ['-y', '@azure/mcp@latest', '--read-only'] });
+  guarded({ command: 'npx', args: ['-y', '@azure/mcp@latest'] });
+  guarded({ command: 'flux-operator-mcp', args: [] });
+  guarded({ command: 'flux-operator-mcp', args: ['--read-only'] });
+  locked({ command: 'npx', args: ['-y', '@azure/mcp@latest', 'server', 'start'] });
+  locked({ command: 'flux-operator-mcp', args: ['serve'] });
+});

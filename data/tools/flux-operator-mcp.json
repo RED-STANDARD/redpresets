@@ -64,6 +64,7 @@
     "subcommands": [
       "serve"
     ],
+    "subcommand_required": true,
     "vet": {
       "value_flags": [
         "--transport",

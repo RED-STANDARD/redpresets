@@ -71,6 +71,7 @@
     "subcommands": [
       "server start"
     ],
+    "subcommand_required": true,
     "vet": {
       "value_flags": [
         "--namespace",
