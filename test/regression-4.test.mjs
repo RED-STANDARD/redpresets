@@ -182,3 +182,27 @@ test('11: servers that need a subcommand are not locked without it', () => {
   locked({ command: 'npx', args: ['-y', '@azure/mcp@latest', 'server', 'start'] });
   locked({ command: 'flux-operator-mcp', args: ['serve'] });
 });
+
+test('9: pasting our own kubernetes-mcp-server output back in says already', () => {
+  const img = 'quay.io/containers/kubernetes_mcp_server:latest';
+  const inner = '/etc/redpresets/kubernetes-mcp-readonly.toml';
+  for (const e of [{ command: 'npx', args: ['-y', 'kubernetes-mcp-server@latest'] }, { command: 'docker', args: ['run', '-i', '--rm', img] }])
+    for (const fmt of ['mcpServers', 'servers']) {
+      const r = lockdown(JSON.stringify({ [fmt]: { k: e } }), rules);
+      assert.equal(r.results[0].status, 'locked');
+      const again = lockdown(r.outputText, rules);
+      assert.equal(again.results[0].status, 'already', fmt + ' ' + e.command);
+      assert.equal(again.outputText, r.outputText);
+    }
+  // Half of our output (the mount without the flag): reuse the mount, don't add a second one.
+  const half = lockdown(JSON.stringify({ mcpServers: { k: { command: 'docker', args: ['run', '-i', '--rm', '-v', '/srv/kubernetes-mcp-readonly.toml:' + inner + ':ro', img] } } }), rules);
+  assert.equal(half.results[0].status, 'locked');
+  const args = JSON.parse(half.outputText).mcpServers.k.args;
+  assert.equal(args.filter(a => a.endsWith(':' + inner + ':ro')).length, 1);
+  // Someone else's file at that path: say why instead of making docker fail.
+  const dup = lockdown(JSON.stringify({ mcpServers: { k: { command: 'docker', args: ['run', '-i', '--rm', '-v', '/srv/mine.toml:' + inner, img] } } }), rules);
+  assert.equal(dup.results[0].status, 'unknown');
+  assert.match(dup.results[0].ctx.unknownReason, /already mounted/);
+  // A --config we didn't write stays unknown.
+  assert.equal(lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', 'kubernetes-mcp-server@latest', '--config', '/srv/mine.toml'] } } }), rules).results[0].status, 'unknown');
+});

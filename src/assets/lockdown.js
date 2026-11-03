@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 11;
+export const ENGINE_VERSION = 12;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -774,7 +774,22 @@ function applyAction(entry, action, ctx, rule) {
     }
     case 'toml_config': {
       const r0 = region();
-      if (args.some((a, j) => j >= r0 && is(a, action.flag))) {
+      const inner = CONTAINER_CONFIG_DIR + action.file;
+      // Our own mount of the file, if the config already has one: -v <host>/<file>:/etc/redpresets/<file>:ro
+      const mounts = t === 'docker' ? args.slice(0, ctx.image).map((a, j) => /^(-v|--volume)$/.test(args[j - 1] || '') ? a : /^--volume=/.test(a) ? a.slice(9) : null) : [];
+      const ourMount = mounts.find(v => v && v.split(':')[1] === inner);
+      let at = -1;
+      for (let j = r0; j < args.length; j++) if (is(args[j], action.flag)) { at = j; break; }
+      if (at >= 0) {
+        const raw = args[at].includes('=') ? args[at].slice(args[at].indexOf('=') + 1) : args[at + 1] || '';
+        const ours = t === 'docker'
+          ? raw === inner && ourMount && /:ro$/.test(ourMount) && ourMount.split(':')[0].endsWith('/' + action.file)
+          : raw.endsWith('/' + action.file);
+        if (ours) {
+          // Our own output pasted back: the flag and file are ours. We still can't see the file.
+          ctx.warnings.push(`Make sure ${t === 'docker' ? ourMount.split(':')[0] : raw} still contains:\n${action.snippet}`);
+          break;
+        }
         // We can't see the user's TOML, so we can't say it is read-only.
         ctx.unknownReason = `Already uses its own ${action.flag} file, which we can't see. Make sure it contains:\n${action.snippet}`;
         break;
@@ -783,7 +798,15 @@ function applyAction(entry, action, ctx, rule) {
       const p = dir + action.file;
       if (t === 'docker') {
         // The file lives on the host: mount it read-only and point the server at the container path.
-        const inner = CONTAINER_CONFIG_DIR + action.file;
+        if (ourMount && /:ro$/.test(ourMount) && ourMount.split(':')[0].endsWith('/' + action.file)) {
+          // The mount is already there (half of our own output): just point the server at it.
+          args.splice(region(), 0, action.flag, inner); ctx.changes.push(`Added ${action.flag} ${inner}`);
+          break;
+        }
+        if (ourMount) {
+          ctx.unknownReason = `Something is already mounted at ${inner}. Docker won't start with two mounts there, so remove that one first`;
+          break;
+        }
         args.splice(ctx.image, 0, '-v', `${p}:${inner}:ro`); ctx.image += 2;
         ctx.changes.push(`Mounted ${p} into the container at ${inner} (read-only)`);
         args.splice(region(), 0, action.flag, inner); ctx.changes.push(`Added ${action.flag} ${inner}`);
