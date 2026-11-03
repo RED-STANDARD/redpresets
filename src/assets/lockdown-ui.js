@@ -108,10 +108,18 @@ function friendly(msg) {
   if (!m) return esc(msg);
   const where = /\(line (\d+),? column (\d+)\)/.exec(m[1]);
   const cut = /end of (JSON )?input|Unterminated/i.test(m[1]);
-  return `That's not valid JSON yet${where ? `: look near <strong>line ${where[1]}, column ${where[2]}</strong>` : ''}. ${cut ? 'It looks cut off. Missing a <code>}</code> or a closing quote?' : 'Check for a missing comma, quote or bracket there.'} <span class="muted">(${esc(m[1].replace(/\s*\(line \d+,? column \d+\)/, '').replace(/ in JSON at position \d+/, ''))})</span>`;
+  const raw = m[1].replace(/\s*\(line \d+,? column \d+\)/, '').replace(/ in JSON at position \d+/, '');
+  return `That's not valid JSON yet${where ? `: look near <strong>line ${where[1]}, column ${where[2]}</strong>` : ''}. ${cut ? 'It looks cut off. Missing a <code>}</code> or a closing quote?' : 'Check for a missing comma, quote or bracket there.'} <details class="small muted why"><summary>Details</summary>${esc(raw)}</details>`;
 }
+const EMPTY = 'Paste an mcp.json first, or load a sample.';
 function showError(msg) {
   resetOut();
+  if (msg === EMPTY) {
+    // Nothing pasted is not an error: no red, no alert.
+    $('out').innerHTML = `<div id="err" class="card soft nothing" role="status" tabindex="-1"><p><strong>Nothing to check yet.</strong> Paste your mcp.json, or <button type="button" class="linkish" data-open-samples>try a sample</button>.</p></div>`;
+    $('cfg').focus();
+    return;
+  }
   $('out').innerHTML = `<div id="err" class="error" role="alert" tabindex="-1">${icon('warn')}<div><p><strong>We couldn't read that.</strong> ${friendly(msg)}</p><p class="small"><button type="button" class="linkish" data-open-samples>Try a sample</button> to see the format.</p></div></div>`;
   $('cfg').setAttribute('aria-invalid', 'true');
   $('cfg').setAttribute('aria-describedby', 'cfg-help err');
@@ -124,13 +132,22 @@ async function run(focusResults = false) {
   try {
     if (!rules) throw new Error(rulesError);
     const text = $('cfg').value;
-    if (!text.trim()) throw new Error('Paste an mcp.json first, or load a sample.');
+    if (!text.trim()) throw new Error(EMPTY);
     render(lockdown(text, rules));
-    if (focusResults) $('results-h')?.focus();
+    if (focusResults) {
+      $('results-h')?.focus({ preventScroll: true });
+      // Results start just below the sticky header (scroll-margin-top), not under it.
+      if ($('out').getBoundingClientRect().top < 70 || $('out').getBoundingClientRect().top > innerHeight * 0.6) $('out').scrollIntoView({ block: 'start' });
+    }
   } catch (e) { showError(e.message); }
 }
 
 $('run').addEventListener('click', () => run(true));
+// Esc closes the sample menu and puts focus back on its button.
+document.addEventListener('keydown', e => {
+  const m = $('samples');
+  if (e.key === 'Escape' && m?.open) { m.open = false; m.querySelector('summary').focus(); }
+});
 $('cfg').addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') run(); });
 $('clear')?.addEventListener('click', () => { $('cfg').value = ''; resetOut(); $('lock-grid')?.classList.remove('ran'); $('cfg').focus(); });
 // Results that no longer match the box are marked stale, and can't be copied or downloaded.

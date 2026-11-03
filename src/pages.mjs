@@ -174,7 +174,7 @@ export function toolPage(d, t, preset) {
     const cveId = mv && mv.reason.match(/CVE-\d{4}-\d+/)?.[0];
     const pin = pinned
       ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? `${esc(cveId)} is fixed in ${esc(mv.version)}` : `the read-only switch needs ${esc(mv.version)} or later`}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
-    const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code class="flag">${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
+    const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code${m[2].length <= 28 ? ' class="flag"' : ''}>${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
     const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(codeTokens(w))}</li>`)}</ul>` : '';
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));
     const absNote = preset.needsAbsolutePath ? `<p class="small muted">Replace <code>/absolute/path/to/</code> with the folder where you saved the file. Codex and Claude Code don't expand <code>\${workspaceFolder}</code>.</p>` : '';
@@ -508,7 +508,7 @@ export function lockdownPage(d) {
     <div>
       <label for="cfg" class="label">Your config</label>
       <p class="small muted helper" id="cfg-help">Works with Claude Code, Cursor and VS Code files. Comments are fine.</p>
-      <textarea id="cfg" spellcheck="false" autocomplete="off" rows="18" aria-describedby="cfg-help" placeholder='{ "mcpServers": { ... } }'></textarea>
+      <textarea id="cfg" spellcheck="false" autocomplete="off" rows="12" aria-describedby="cfg-help" placeholder='{ "mcpServers": { ... } }'></textarea>
       <div class="btn-row one-row">
         <button class="btn" id="run" type="button">Lock it down</button>
         <details class="menu" id="samples"><summary class="btn ghost">Try a sample</summary>
@@ -523,7 +523,7 @@ export function lockdownPage(d) {
       <p id="ld-status" class="sr" role="status" aria-live="polite"></p>
     </div>
     <div id="out">
-      <div class="card soft empty"><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">"Locked" means we recognized every part of how the server starts and switched on its documented read-only setting. Anything we don't recognize stays as you wrote it and goes on the deny list. The switches come from vendor docs; none are sandbox-tested yet.</p></div>
+      <div class="card soft empty"><div class="ghost" aria-hidden="true"><div class="sum"><span class="sum-item s-locked"><strong>8</strong> locked</span><span class="sum-item s-no-readonly"><strong>1</strong> with no read-only mode</span></div><div class="code diff"><pre><code><span class="ln">"grafana": {</span><span class="ln del">  "args": ["-y", "mcp-grafana"]</span><span class="ln add">  "args": ["-y", "mcp-grafana", <mark class="new">"--disable-write"</mark>]</span></code></pre></div></div><p class="muted">Results show up here: a summary, then a locked-down <code>mcp.json</code> with every change highlighted, the same servers for Codex <code>config.toml</code>, and a deny list for Claude Code.</p><p class="small muted">We only lock what we can see. A server started through a shell, a script, a launcher like <code>sudo</code> or <code>ssh</code>, <code>docker compose</code>, an env file or a proxy stays exactly as you wrote it and goes on the deny list.</p><p class="small muted">"Locked" means we recognized every part of how the server starts and switched on its documented read-only setting. Anything we don't recognize stays as you wrote it and goes on the deny list. The switches come from vendor docs; none are sandbox-tested yet.</p></div>
     </div>
   </div>
 </div>`;

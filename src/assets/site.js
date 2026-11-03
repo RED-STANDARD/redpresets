@@ -31,6 +31,7 @@ function initTabs(root = document) {
   for (const tabs of $$('[data-tabs]', root)) {
     if (tabs.dataset.ready) continue; tabs.dataset.ready = '1';
     const list = $$('[role=tab]', tabs);
+    let moved = false;
     // Without JS all panels show; with JS only the selected one does.
     for (const t of list) document.getElementById(t.getAttribute('aria-controls')).hidden = t.getAttribute('aria-selected') !== 'true';
     const select = t => {
@@ -43,13 +44,15 @@ function initTabs(root = document) {
       const bar = t.parentElement, r = t.getBoundingClientRect(), b = bar.getBoundingClientRect();
       if (r.right > b.right - 28) bar.scrollLeft += r.right - b.right + 32;
       else if (r.left < b.left) bar.scrollLeft -= b.left - r.left + 4;
+      // On a phone the panel can start below the fold: bring the tab row and panel up.
+      if (moved) { const p = document.getElementById(t.getAttribute('aria-controls')).getBoundingClientRect(); if (p.top > innerHeight - 140) tabs.scrollIntoView({ block: 'start' }); }
     };
     list.forEach((t, i) => {
-      t.addEventListener('click', () => select(t));
+      t.addEventListener('click', () => { moved = true; select(t); moved = false; });
       t.addEventListener('keydown', e => {
         const n = e.key === 'ArrowRight' ? list[(i + 1) % list.length] : e.key === 'ArrowLeft' ? list[(i - 1 + list.length) % list.length]
           : e.key === 'Home' ? list[0] : e.key === 'End' ? list[list.length - 1] : null;
-        if (n) { select(n); n.focus(); e.preventDefault(); }
+        if (n) { moved = true; select(n); moved = false; n.focus(); e.preventDefault(); }
       });
     });
   }
