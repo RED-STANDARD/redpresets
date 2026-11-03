@@ -84,3 +84,42 @@ test('fuzz: never "applied" unless the output is an allowlisted shape', () => {
   assert.ok(swapped > 300, `sanity: only ${swapped} look-alikes`);
   assert.ok(locked > 100 && locked < n, `sanity: ${locked}/${n} locked`);
 });
+
+// review 5 shapes: interpreter/index redirects for uvx/pipx, digit-only docker tags, and
+// pins below each tool's floor (k8s 4.1.x, kubectl npm 1.x, kubernetes-mcp-server <0.0.44).
+const REDIRECT = [['--python', '/tmp/evil/python'], ['--python=./venv/bin/python'], ['-p', '../py'], ['--index-url', 'https://evil.example/simple'],
+  ['--extra-index-url', 'https://evil.example/simple'], ['--default-index', 'https://evil.example'], ['--find-links', '.'], ['--no-index'],
+  ['--with-requirements', 'r.txt'], ['-r', 'r.txt'], ['--directory', '/tmp'], ['--project', '/tmp'], ['--env-file', '.env']];
+// Rules with no floor (every older release refuses the flag we add) accept any tag.
+const floored = new Set(tools.filter(t => t.base_config && t.lockdown?.min_version).map(t => t.base_config));
+const DOCKER = ['flux159/mcp-server-kubernetes:4.1.10', 'quay.io/containers/kubernetes_mcp_server:v0.0.60', 'rohitghumare64/kubectl-mcp-server:1.24.0']
+  .map(img => ({ command: 'docker', args: ['run', '-i', '--rm', img] }));
+for (const d of DOCKER) floored.add(d);
+const LOW = { 'mcp-server-kubernetes': ['4.1.9', '4.0.0', '3.6.0'], 'kubectl-mcp-server': ['1.24.0', '1.19.0'], 'kubernetes-mcp-server': ['0.0.43', '0.0.40'] };
+test('fuzz (review 5): redirects, digit-only tags and low pins are never "applied"', () => {
+  let tried = 0; const seen = {};
+  for (let i = 0; i < 1500; i++) {
+    const base = pick([...bases, ...DOCKER]), e = structuredClone(base);
+    const cmd = (e.command || '').split('/').pop();
+    let why = null;
+    const m = rnd(3);
+    if (m === 0 && /^(uvx|pipx)$/.test(cmd) && Array.isArray(e.args)) {
+      const at = cmd === 'pipx' ? Math.max(1, e.args.indexOf('run') + 1) : 0;
+      e.args.splice(at, 0, ...pick(REDIRECT)); why = 'redirect';
+    } else if (m === 1 && cmd === 'docker' && floored.has(base) && Array.isArray(e.args)) {
+      const j = e.args.findIndex(a => /^[a-z0-9.-]+\.[a-z]{2,}\/|^[a-z0-9-]+\/[a-z0-9-]+/.test(a) && !a.startsWith('-'));
+      if (j >= 0) { e.args[j] = e.args[j].replace(/[:@].*$/, '') + ':' + pick(['20260101', '1234567', '0', '42']); why = 'digit tag'; }
+    } else if (m === 2 && Array.isArray(e.args)) {
+      const j = e.args.findIndex(a => Object.keys(LOW).some(p => a.replace(/^@[^/]+\//, '').startsWith(p + '@') || a.replace(/^@[^/]+\//, '') === p));
+      if (j >= 0) {
+        const p = Object.keys(LOW).find(k => e.args[j].includes(k));
+        if (cmd === 'npx' || p !== 'kubectl-mcp-server') { e.args[j] = e.args[j].replace(/@[^/@]*$|$/, '@' + pick(LOW[p])).replace(/^(@[^/]+\/[^@]+)@.*@/, '$1@'); why = 'low pin'; }
+      }
+    }
+    if (!why) continue;
+    tried++; seen[why] = (seen[why] || 0) + 1;
+    const x = lockdown(JSON.stringify({ mcpServers: { s: e } }), rules).results[0];
+    assert.ok(x.status !== 'locked' && x.status !== 'already', `${why} was ${x.status}: ${JSON.stringify(e)}`);
+  }
+  for (const w of ['redirect', 'digit tag', 'low pin']) assert.ok(seen[w] > 20, `sanity: ${JSON.stringify(seen)}`);
+});
