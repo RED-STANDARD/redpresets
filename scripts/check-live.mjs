@@ -3,7 +3,8 @@
 //   node scripts/check-live.mjs https://redpresets-xyz.pages.dev --preview   (expects noindex)
 //   node scripts/check-live.mjs https://redpresets.dev --www                 (also checks the www redirect)
 // Catches what the edge can change after deploy: missing headers, injected scripts (analytics beacon,
-// email obfuscation, Bot Fight Mode JS), cookies, rewritten mailto links, an expired security.txt.
+// email obfuscation, Bot Fight Mode JS, any non-/assets/ or unclosed script, on*= handlers), cookies, a CSP that
+// drifted (on / and /lockdown/), rewritten mailto links, an expired security.txt.
 import { HEADER_CSP, parseCsp } from '../src/csp.mjs';
 
 const [base0, ...flags] = process.argv.slice(2);
@@ -20,12 +21,18 @@ const get = async (p, opts = {}) => {
     return new Response('', { status: 599 });
   }
 };
-// Every <script> tag, whatever the quoting, and whether it has a src or not.
-const scriptTags = html => [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)].map(m => {
-  const src = m[1].match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  const type = m[1].match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
-  return { src: src ? src[1] ?? src[2] ?? src[3] : null, type: type ? (type[1] ?? type[2] ?? type[3]).toLowerCase() : '', inline: m[2].trim() };
-});
+// Every <script> tag, whatever the quoting, whether it has a src or not, and whether or not it is closed.
+const attr = (a, n) => { const m = a.match(new RegExp(`\\b${n}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')); return m ? m[1] ?? m[2] ?? m[3] : null; };
+const scriptTags = html => {
+  const closed = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
+  const opened = [...html.matchAll(/<script\b([^>]*)>/gi)];
+  const tags = closed.map(m => ({ src: attr(m[1], 'src'), type: (attr(m[1], 'type') || '').toLowerCase(), inline: m[2].trim(), closed: true }));
+  // An opening tag with no </script> after it still runs in a browser; keep it so the checks below see it.
+  for (const m of opened.slice(closed.length)) tags.push({ src: attr(m[1], 'src'), type: (attr(m[1], 'type') || '').toLowerCase(), inline: html.slice(m.index + m[0].length).trim(), closed: false });
+  return tags;
+};
+// Inline event handlers (onerror=, onload=…) in any tag. The build writes none.
+const handlers = html => [...html.matchAll(/<[a-z][a-z0-9-]*\b(?:[^<>"']|"[^"]*"|'[^']*')*?\s(on[a-z]+)\s*=/gi)].map(m => m[1].toLowerCase());
 const sameCsp = (a, b) => { const x = parseCsp(a), y = parseCsp(b); return JSON.stringify(Object.keys(x).sort().map(k => [k, x[k]])) === JSON.stringify(Object.keys(y).sort().map(k => [k, y[k]])); };
 
 const home = await get('/');
@@ -48,8 +55,16 @@ const scripts = tags.map(t => t.src).filter(Boolean).sort();
 ok(JSON.stringify(scripts) === JSON.stringify(['/assets/lockdown-ui.js', '/assets/site.js']), `/lockdown/ scripts are only site.js and lockdown-ui.js (got ${scripts.join(', ') || 'none'})`);
 // Inline scripts: only the JSON-LD data blocks the build writes.
 for (const [name, page] of [['/', homeHtml], ['/lockdown/', html], ['/tools/mcp-grafana/', toolHtml]]) {
-  const bad = scriptTags(page).filter(t => !t.src && t.type !== 'application/ld+json');
+  const all = scriptTags(page);
+  const bad = all.filter(t => !t.src && t.type !== 'application/ld+json');
   ok(!bad.length, `${name} has no inline scripts${bad.length ? ` (found ${bad.length}: ${bad[0].inline.slice(0, 60)}…)` : ''}`);
+  // Same-origin only: every src is one of our own /assets/ files.
+  const foreign = all.filter(t => t.src && !/^\/assets\/[\w.-]+\.js$/.test(t.src)).map(t => t.src);
+  ok(!foreign.length, `${name} only loads scripts from /assets/${foreign.length ? ` (got ${foreign.join(', ')})` : ''}`);
+  const open = all.filter(t => !t.closed).length;
+  ok(!open, `${name} has no unclosed <script> tags${open ? ` (found ${open})` : ''}`);
+  const on = handlers(page);
+  ok(!on.length, `${name} has no inline event handlers${on.length ? ` (found ${[...new Set(on)].join(', ')})` : ''}`);
   ok(!/cdn-cgi|cloudflareinsights|beacon\.min\.js/i.test(page), `${name} has no injected edge scripts or beacons`);
 }
 ok(!/email-protection|__cf_email__/.test(homeHtml + html + toolHtml), 'mailto links are not rewritten (email obfuscation off)');
@@ -58,6 +73,8 @@ for (const [name, r] of [['/', home], ['/lockdown/', lock], ['/tools/mcp-grafana
   const c = r.headers.getSetCookie?.() || (r.headers.get('set-cookie') ? [r.headers.get('set-cookie')] : []);
   ok(!c.length, `${name} sets no cookies${c.length ? ` (got ${c.map(x => x.split('=')[0]).join(', ')})` : ''}`);
 }
+const lockCsp = lock.headers.get('content-security-policy') || '';
+ok(sameCsp(lockCsp, HEADER_CSP), `/lockdown/ CSP header equals src/csp.mjs${sameCsp(lockCsp, HEADER_CSP) ? '' : ` (got "${lockCsp}")`}`);
 ok(/no-transform/.test(lock.headers.get('cache-control') || ''), `/lockdown/ Cache-Control has no-transform (got ${lock.headers.get('cache-control') || 'none'})`);
 const sec = await get('/.well-known/security.txt');
 const exp = (await sec.text()).match(/^Expires:\s*(\S+)/m)?.[1];
