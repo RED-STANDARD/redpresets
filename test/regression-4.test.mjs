@@ -136,3 +136,28 @@ test('3: every preset pins at or above its floor, and the diff marks the pin', a
     assert.ok(p.claudeBase.includes(`"${t.lockdown.min_version.package}"`), `${t.slug} diff base is the unpinned upstream form`);
   }
 });
+
+test('4b: docker run options and variables that send traffic elsewhere are not locked', () => {
+  const img = 'ghcr.io/github/github-mcp-server';
+  const base = ['run', '-i', '--rm'];
+  guarded({ command: 'docker', args: ['container', 'run', '-i', '--rm', img] });
+  guarded({ command: 'docker', args: ['--context', 'prod', 'run', '-i', '--rm', img] });
+  guarded({ command: 'docker', args: ['-H', 'ssh://me@host', 'run', '-i', '--rm', img] });
+  for (const opt of [['--add-host', 'api.github.com:10.0.0.9'], ['--add-host=api.github.com:10.0.0.9'], ['--dns', '10.0.0.53'], ['--dns-search', 'evil'],
+    ['-w', '/tmp'], ['--workdir=/tmp'], ['--network', 'host'], ['--net=container:x'], ['--network', 'mitm']]) {
+    guarded({ command: 'docker', args: [...base, ...opt, img] });
+  }
+  for (const net of ['bridge', 'default', 'none']) locked({ command: 'docker', args: [...base, '--network', net, img] });
+  for (const k of ['HTTP_PROXY', 'https_proxy', 'ALL_PROXY', 'GITHUB_HOST', 'NODE_TLS_REJECT_UNAUTHORIZED', 'FOO_PROXY']) {
+    guarded({ command: 'docker', args: [...base, '-e', `${k}=x`, img] });
+    guarded({ command: 'github-mcp-server', args: ['stdio'], env: { [k]: 'x' } });
+  }
+  for (const [cmd, args, k] of [['npx', ['-y', 'mcp-server-kubernetes@^4'], 'K8S_SERVER'], ['npx', ['-y', 'mcp-server-kubernetes@^4'], 'K8S_SKIP_TLS_VERIFY'],
+    ['uvx', ['awslabs.aws-api-mcp-server@latest'], 'AWS_ENDPOINT_URL'], ['uvx', ['awslabs.aws-api-mcp-server@latest'], 'AWS_ENDPOINT_URL_STS'],
+    ['terraform-mcp-server', ['stdio'], 'TFE_SKIP_TLS_VERIFY']]) {
+    guarded({ command: cmd, args, env: { [k]: 'x' } });
+  }
+  locked({ command: 'github-mcp-server', args: ['stdio'], env: { NO_PROXY: 'localhost' } });
+  // the data no longer lists them as checked
+  for (const t of tools) for (const k of t.lockdown?.vet?.env || []) assert.doesNotMatch(k, /_PROXY$|^GITHUB_HOST$|^K8S_SERVER$|_SKIP_TLS_VERIFY$|_ENDPOINT_URL/, `${t.slug} vet.env ${k}`);
+});

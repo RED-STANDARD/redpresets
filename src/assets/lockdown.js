@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 8;
+export const ENGINE_VERSION = 9;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -816,7 +816,11 @@ const KEY_WHY = {
 // Variables that change how a runner, interpreter or container CLI loads code or settings.
 const DANGER_ENV = /^(NODE_|NPM_CONFIG_|NPX_|UV_|PIP_|PIPX_|PYTHON|VIRTUAL_ENV|CONDA|LD_|DYLD_|DOCKER_|PODMAN_|CONTAINERS?_|BUILDKIT|BUN_|DENO_|PNPM_|YARN_|COREPACK_|GEM_|RUBY|PERL|DOTNET_|COMPLUS_|CORECLR_|XDG_|(JAVA_TOOL_OPTIONS|_JAVA_OPTIONS|JDK_JAVA_OPTIONS|GODEBUG|GOFLAGS|GOPATH|GOROOT|GOTOOLCHAIN|BASH_ENV|ENV|PATH|PATHEXT|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|SHELL|COMSPEC|TMPDIR|TEMP|TMP|SYSTEMROOT|PROMPT_COMMAND|IFS|PS4)$)/i;
 const GLOBAL_ENV = new Set(('KUBECONFIG AWS_PROFILE AWS_REGION AWS_DEFAULT_REGION AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN ' +
-  'HTTP_PROXY HTTPS_PROXY NO_PROXY http_proxy https_proxy no_proxy LOG_LEVEL TZ LANG LC_ALL NO_COLOR FORCE_COLOR TERM DEBUG FASTMCP_LOG_LEVEL').split(' '));
+  'NO_PROXY no_proxy LOG_LEVEL TZ LANG LC_ALL NO_COLOR FORCE_COLOR TERM DEBUG FASTMCP_LOG_LEVEL').split(' '));
+// Variables that send the server's API calls somewhere else, or turn off the TLS check on
+// them. A proxy or a look-alike endpoint can answer "read-only" while it changes things.
+// NO_PROXY only sends traffic direct, so it stays allowed.
+const REDIRECT_ENV = /^(GITHUB_HOST|K8S_SERVER|NODE_TLS_REJECT_UNAUTHORIZED)$|^(?!NO_PROXY$).*_PROXY$|_ENDPOINT_URL(_[A-Z0-9_]+)?$|_SKIP_TLS_VERIFY$/i;
 // NAME_TOKEN, NAME_URL, …: credentials and addresses. The part before the suffix must not
 // contain a word that could be a switch.
 const CRED_SUFFIX = /^([A-Z][A-Z0-9_]*?)_(TOKEN|API_TOKEN|ACCESS_TOKEN|AUTH_TOKEN|PAT|KEY|API_KEY|SECRET|CLIENT_SECRET|CLIENT_ID|PASSWORD|USERNAME|USER|EMAIL|URL|BASE_URL|API_URL|URI|HOST|ENDPOINT|SERVER|ID|ORG|ORG_ID|ORGANIZATION|PROJECT|PROJECT_ID|ACCOUNT|ACCOUNT_ID|TENANT|TENANT_ID|SUBSCRIPTION_ID|REGION|PROFILE|NAMESPACE|CONTEXT|CLUSTER|SITE|DOMAIN|PORT|TIMEOUT)$/;
@@ -866,12 +870,17 @@ function strictRunner(key, args) {
 }
 
 const S_DOCKER_BOOL = new Set('-i --interactive -t --tty --rm --init -d --detach -q --quiet --read-only --no-healthcheck --sig-proxy'.split(' '));
-const S_DOCKER_VAL = new Set(('-e --env --name --network --net -p --publish -u --user -w --workdir --platform --add-host --dns --dns-search --cap-drop --cap-add ' +
+const S_DOCKER_VAL = new Set(('-e --env --name --network --net -p --publish -u --user --platform --cap-drop --cap-add ' +
   '--security-opt -m --memory --memory-swap --cpus --pids-limit --ulimit --shm-size --tmpfs -h --hostname -l --label --log-driver --log-opt --restart ' +
   '--stop-timeout --stop-signal --pull -v --volume --mount -a --attach').split(' '));
-const S_DOCKER_GLOBAL_VAL = new Set(['--context', '-c', '--log-level', '-l', '--connection', '-H', '--host', '--url']);
-const S_DOCKER_GLOBAL_BOOL = new Set(['-D', '--debug']);
+const DOCKER_NETWORK_OK = new Set(['bridge', 'default', 'none']);
 const DOCKER_WHY = {
+  '--add-host': 'points a host name at an address we can\'t check',
+  '--dns': 'uses a name server we can\'t check',
+  '--dns-search': 'changes how host names resolve',
+  '--dns-option': 'changes how host names resolve',
+  '-w': 'starts the server in another folder, where it may pick up other code or settings',
+  '--workdir': 'starts the server in another folder, where it may pick up other code or settings',
   '--env-host': 'passes your whole environment into the container, including any variable that turns writes back on',
   '--env-file': 'loads variables from a file we can\'t see',
   '--entrypoint': 'replaces the server\'s own start command',
@@ -891,16 +900,12 @@ function mountTarget(kind, v) {
 
 /** Strict container parse → {image, start, envs:[{key,value}], pulls:[]} or {why}. */
 function strictContainer(cli, args) {
-  let i = 0;
-  for (; i < args.length && args[i].startsWith('-'); i++) {
-    const a = args[i], name = a.split('=')[0];
-    if (S_DOCKER_GLOBAL_VAL.has(name)) { if (!a.includes('=')) i++; continue; }
-    if (S_DOCKER_GLOBAL_BOOL.has(a)) continue;
-    return { why: `${cli} ${a} is a global option we haven't checked` };
-  }
-  if (args[i] === 'run') i++;
-  else if (args[i] === 'container' && args[i + 1] === 'run') i += 2;
-  else return { why: `${cli} ${args[i] ?? ''} is not a plain "${cli} run"` };
+  // Global options (--context, -H, --config, …) pick another engine or settings file, and
+  // `container run` is where those wrappers live; we only lock a plain `<cli> run`.
+  if (args[0]?.startsWith('-')) return { why: `${cli} ${args[0]} is a global option, and it can point ${cli} at another engine or settings` };
+  if (args[0] === 'container') return { why: `${cli} container run: use plain "${cli} run" so we can read the rest` };
+  if (args[0] !== 'run') return { why: `${cli} ${args[0] ?? ''} is not a plain "${cli} run"` };
+  let i = 1;
   const envs = [], pulls = [];
   const take = (name, v) => {
     if (name === '-e' || name === '--env') {
@@ -908,6 +913,7 @@ function strictContainer(cli, args) {
       if (!ENV_NAME.test(key)) return `${cli} -e ${v} is not a plain variable name`;
       envs.push({ key, value: eq < 0 ? undefined : v.slice(eq + 1) });
     } else if (name === '--pull') pulls.push(v);
+    else if ((name === '--network' || name === '--net') && !DOCKER_NETWORK_OK.has(v)) return `${cli} ${name} ${v} joins a network we can't check (bridge, default or none are fine)`;
     else if (name === '-v' || name === '--volume' || name === '--mount') {
       const t = mountTarget(name === '--mount' ? 'mount' : 'v', v);
       if (!MOUNT_OK.test(t)) return `${cli} mounts something at ${t || v}, a path we haven't checked`;
@@ -934,6 +940,7 @@ function strictContainer(cli, args) {
     const letters = a.slice(1);
     for (let k = 0; k < letters.length; k++) {
       const f = '-' + letters[k];
+      if (DOCKER_WHY[f]) return { why: `${cli} ${f} ${DOCKER_WHY[f]}` };
       if (S_DOCKER_BOOL.has(f)) continue;
       if (S_DOCKER_VAL.has(f)) {
         const rest = letters.slice(k + 1).replace(/^=/, '');
@@ -988,6 +995,7 @@ function requirements(rule, transport, sub) {
 function vetEnvName(k, rule, req) {
   const U = k.toUpperCase();
   if (DANGER_ENV.test(k)) return `${k} changes how the server's runtime loads code or settings`;
+  if (REDIRECT_ENV.test(k)) return `${k} can send the server's calls through another host or skip the TLS check`;
   if (req.removeEnv.has(U)) return `${k} can turn writes back on`;
   const set = req.setEnv.get(U);
   if (set) return set.key === k ? null : `${k} is a different spelling of ${set.key}, and some systems treat them as the same variable`;
@@ -1137,6 +1145,7 @@ export function vetEntry(entry, rule) {
   // environment
   if (s.kind === 'docker') {
     for (const k of Object.keys(env)) if (DANGER_ENV.test(k)) return `${k} changes how ${cmd} itself runs`;
+    for (const k of Object.keys(env)) if (REDIRECT_ENV.test(k)) return `${k} can send ${cmd}'s pulls through another host or skip the TLS check`;
     const eff = new Map();
     for (const e of s.envs) {
       const bad = vetEnvName(e.key, rule, req); if (bad) return bad;

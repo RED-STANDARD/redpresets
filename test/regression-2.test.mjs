@@ -76,7 +76,7 @@ test('N2: Flux159 ALLOWED_TOOLS is stripped from env, -e K=V, --env= and -e K', 
 
 test('N3: container CLIs, global options and `container run`', () => {
   const img = 'public.ecr.aws/awslabs-mcp/awslabs/aws-api-mcp-server:latest';
-  for (const pre of [['docker', ['container', 'run']], ['nerdctl', ['run']], ['docker', ['--context', 'prod', 'run']], ['podman', ['container', 'run']], ['finch', ['run']], ['lima', ['nerdctl', 'run']], ['docker', ['-H', 'ssh://me@host', '--log-level=warn', 'run']]]) {
+  for (const pre of [['docker', ['run']], ['nerdctl', ['run']], ['podman', ['run']], ['finch', ['run']], ['lima', ['nerdctl', 'run']]]) {
     const entry = { command: pre[0], args: [...pre[1], '-i', '--rm', img] };
     const { s, res } = one(entry);
     assert.equal(transportOf(entry), 'docker');
@@ -85,8 +85,13 @@ test('N3: container CLIs, global options and `container run`', () => {
     assert.ok(k > 0 && s.args[k - 1] === '-e' && k < s.args.indexOf(img), s.args.join(' '));
   }
   // github: the image's default `stdio` CMD is not replaced
-  const { s } = one({ command: 'docker', args: ['--context', 'x', 'run', '-i', '--rm', 'ghcr.io/github/github-mcp-server'] });
+  const { s } = one({ command: 'docker', args: ['run', '-i', '--rm', 'ghcr.io/github/github-mcp-server'] });
   assert.equal(s.args.at(-1), 'ghcr.io/github/github-mcp-server');
+  // global options and `container run` can point the CLI at another engine: not locked (review 4)
+  for (const pre of [['container', 'run'], ['--context', 'prod', 'run'], ['-H', 'ssh://me@host', '--log-level=warn', 'run'], ['--config', '/tmp/x', 'run']]) {
+    assertGuarded({ command: 'docker', args: [...pre, '-i', '--rm', img] });
+  }
+  assertGuarded({ command: 'podman', args: ['container', 'run', '-i', '--rm', img] });
   for (const args of [['compose', 'run', 'github'], ['exec', '-i', 'mcp', 'github-mcp-server', 'stdio'], ['start', '-ai', 'gh'], ['--weird-global', 'run', 'mcp/grafana']]) {
     assertGuarded({ command: 'docker', args }, 'docker');
   }

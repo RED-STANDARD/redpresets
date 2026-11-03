@@ -104,7 +104,6 @@
         "--dynamic-toolsets"
       ],
       "env": [
-        "GITHUB_HOST",
         "GITHUB_TOOLSETS",
         "GITHUB_TOOLS",
         "GITHUB_DYNAMIC_TOOLSETS"
