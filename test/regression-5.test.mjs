@@ -117,3 +117,13 @@ test('review 5 item 3: mcp-server-kubernetes needs 4.1.10 and empties ALLOWED_TO
   const u = one({ command: 'npx', args: ['-y', 'mcp-server-kubernetes'] });
   assert.deepEqual(u.s.args, ['-y', 'mcp-server-kubernetes@>=4.1.10']);
 });
+
+test('review 5 item 4: kubectl-mcp-server needs npm 2.0.0 but PyPI 1.19.0', () => {
+  for (const v of ['1.19.0', '1.24.0', '^1.19.0', '>=1.19.0']) assert.equal(status({ command: 'npx', args: ['-y', `kubectl-mcp-server@${v}`] }), 'unsafe-version', v);
+  const u = one({ command: 'npx', args: ['-y', 'kubectl-mcp-server@1.24.0'] });
+  assert.deepEqual(u.s.args.slice(0, 2), ['-y', 'kubectl-mcp-server@>=2.0.0']);
+  for (const v of ['2.0.0', '^2.0.0', '>=2.0.0']) locked({ command: 'npx', args: ['-y', `kubectl-mcp-server@${v}`] });
+  locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.19.0', 'kubectl-mcp', 'serve'] });
+  locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.24.0', 'kubectl-mcp', 'serve'] });
+  assert.equal(status({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.18.0', 'kubectl-mcp', 'serve'] }), 'unsafe-version');
+});

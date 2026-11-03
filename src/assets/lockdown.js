@@ -425,6 +425,9 @@ export function imageRef(img) {
 // counts on the registry it was verified on.
 const PYPI_RUNNERS = new Set(['uvx', 'uv tool run', 'pipx run']);
 const ecoOf = runner => PYPI_RUNNERS.has(runner) ? 'pypi' : 'npm';
+// min_version.versions can raise the floor for one ecosystem (npm, pypi, oci): a wrapper
+// package can need a newer release than the server it starts.
+const floorOf = (mv, eco) => (eco && mv.versions?.[eco]) || mv.version;
 const pep503 = n => String(n).toLowerCase().replace(/[-_.]+/g, '-');
 /** The identity entry for a package launch, or null. `exe` is the command the runner
  *  executes when it was chosen with --from/-p/--spec (exact, case-sensitive). */
@@ -1248,8 +1251,9 @@ export function vetEntry(entry, rule) {
   }
   if (!req.bool.size && !req.value.size && !req.setEnv.size && !req.removeEnv.size && !req.absent.size) return `we don't know a read-only switch for ${rule.name} run this way`;
   // version floor (CVE fixes)
-  const mv = rule.min_version;
-  if (mv) {
+  const mv0 = rule.min_version;
+  if (mv0) {
+    const mv = { ...mv0, version: floorOf(mv0, s.kind === 'docker' ? 'oci' : s.kind === 'runner' ? ecoOf(s.runner) : '') };
     if (s.kind === 'docker') {
       const ref = imageRef(s.image);
       if (!ref || ref.digest) return 'the image is pinned by digest, so we can\'t tell the version';
@@ -1407,8 +1411,9 @@ export function lockServer(name, original, rules, opts = {}) {
   if (isObj(entry.env) && !Object.keys(entry.env).length && isObj(original.env) && Object.keys(original.env).length) delete entry.env;
   let unsafe = null;
   if (rule.min_version && applied && transport !== 'http' && transport !== 'proxy') {
-    const mv = rule.min_version;
-    const pin = versionPin(entry, transport, mv.package, ctx.image, launch);
+    const mv0 = rule.min_version;
+    const pin = versionPin(entry, transport, mv0.package, ctx.image, launch);
+    const mv = { ...mv0, version: floorOf(mv0, pin?.kind === 'docker' ? 'oci' : pin?.eco) };
     const verdict = versionVerdict(pin, mv.version);
     if (verdict.ok === 'pull') {
       // Only --pull=always guarantees a fresh image: replace never/missing and duplicates.

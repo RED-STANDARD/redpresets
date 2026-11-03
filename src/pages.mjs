@@ -175,8 +175,10 @@ export function toolPage(d, t, preset) {
     const mv = t.lockdown?.min_version;
     const pinned = mv && (t.base_config.args || []).map(a => a.startsWith(mv.package + '@') ? a.slice(mv.package.length + 1) : null).find(Boolean);
     const cveId = mv && mv.reason.match(/CVE-\d{4}-\d+/)?.[0];
+    const eco = { npx: 'npm', npm: 'npm', pnpm: 'npm', bunx: 'npm', uvx: 'pypi', pipx: 'pypi', docker: 'oci' }[t.base_config.command];
+    const floor = mv && ((eco && mv.versions?.[eco]) || mv.version);
     const pin = pinned
-      ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? (mv.cve_fixed_in && mv.cve_fixed_in !== mv.version ? `${esc(cveId)} is fixed in ${esc(mv.cve_fixed_in)}, and later read-only fixes need ${esc(mv.version)} or later` : `${esc(cveId)} is fixed in ${esc(mv.version)}`) : `the read-only switch needs ${esc(mv.version)} or later`}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
+      ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? (mv.cve_fixed_in && mv.cve_fixed_in !== mv.version ? `${esc(cveId)} is fixed in ${esc(mv.cve_fixed_in)}, and later read-only fixes need ${esc(floor)} or later` : `${esc(cveId)} is fixed in ${esc(mv.version)}`) : (floor !== mv.version ? `the ${esc(eco)} package needs ${esc(floor)} or later to start a release with the switch` : `the read-only switch needs ${esc(floor)} or later`)}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
     const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code${m[2].length <= 28 ? ' class="flag"' : ''}>${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
     const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(codeTokens(w))}</li>`)}</ul>` : '';
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));
