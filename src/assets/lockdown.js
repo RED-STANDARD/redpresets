@@ -168,7 +168,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 7;
+export const ENGINE_VERSION = 8;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
@@ -829,10 +829,10 @@ const S_UVX = { bool: new Set('-q --quiet -v --verbose -n --no-cache --refresh -
 const S_PIPX = { bool: new Set('--no-cache -q --quiet -v --verbose'.split(' ')), offline: new Set(), valued: new Set(['--python']), pkg: new Set(['--spec']), eco: 'pypi' };
 const S_RUNNERS = { npx: [0, S_NPX], bunx: [0, S_NPX], pnpx: [0, S_NPX], 'npm exec': [1, S_NPX], 'npm x': [1, S_NPX], 'pnpm dlx': [1, S_NPX], 'bun x': [1, S_NPX], uvx: [0, S_UVX], 'uv tool run': [2, S_UVX], 'pipx run': [1, S_PIPX] };
 const NPM_SPEC = /^((?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*)(?:@([A-Za-z0-9.^~<>=*+_-]+))?$/i;
-const PYPI_SPEC = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:(==|@)([A-Za-z0-9.*+!_-]+))?$/;
+const PYPI_SPEC = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:(==|@|>=|~=)([A-Za-z0-9.*+!_-]+))?$/;
 const strictSpec = (tok, eco) => {
   const m = String(tok).match(eco === 'npm' ? NPM_SPEC : PYPI_SPEC);
-  return m ? { name: m[1], spec: (eco === 'npm' ? m[2] : m[3]) || '' } : null;
+  return m ? { name: m[1], eco, op: eco === 'npm' ? (m[2] ? '@' : '') : m[2] || '', spec: (eco === 'npm' ? m[2] : m[3]) || '' } : null;
 };
 const BARE_EXE = /^[a-z0-9][a-z0-9._-]*$/i;
 
@@ -1153,15 +1153,14 @@ export function vetEntry(entry, rule) {
   const mv = rule.min_version;
   if (mv) {
     if (s.kind === 'docker') {
-      const m = String(s.image).match(/^[^@]*?(?::([^/:@]+))?(@sha256:.+)?$/);
-      if (m[2]) return 'the image is pinned by digest, so we can\'t tell the version';
-      const tag = m[1] || '';
+      const ref = imageRef(s.image);
+      if (!ref || ref.digest) return 'the image is pinned by digest, so we can\'t tell the version';
+      const tag = ref.tag;
       if (!tag || tag === 'latest') { if (s.pulls.length !== 1 || s.pulls[0] !== 'always') return `an untagged image needs --pull=always, or it can be an old local copy older than ${mv.version}`; }
       else if (versionVerdict({ kind: 'docker', spec: tag }, mv.version).ok !== true) return `image tag ${tag} may be older than ${mv.version}`;
     } else if (s.kind === 'runner') {
       if (normPkg(s.pkg.name) !== normPkg(mv.package)) return `we can't tell which version of ${mv.package} runs`;
-      if (s.pkg.spec === 'latest' && s.offline) return `@latest with an offline option can run an old cached copy older than ${mv.version}`;
-      if (versionVerdict({ kind: 'pkg', spec: s.pkg.spec }, mv.version).ok !== true) return `${s.pkg.name}@${s.pkg.spec || '(no version)'} may be older than ${mv.version}`;
+      if (versionVerdict({ kind: 'pkg', ...s.pkg }, mv.version).ok !== true) return `${s.pkg.name}${s.pkg.op || '@'}${s.pkg.spec || '(no version)'} may be older than ${mv.version}`;
     } else return `we can't tell which version of ${mv.package} is installed`;
   }
   return null;
@@ -1189,33 +1188,34 @@ function shapeProblem(entry) {
   return null;
 }
 
-const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Find the installed version spec for a package: npm/pypi `pkg@x`, `pkg==x`, docker `…/pkg:tag`. */
-function versionPin(entry, transport, pkg, image) {
+/** Find the version spec that runs: the image tag for docker, or the package token the
+ *  runner installs (`pkg@x`, `pkg==x`, `--from=pkg>=x`). Null for a direct command. */
+function versionPin(entry, transport, pkg, image, launch) {
   const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
   if (transport === 'docker') {
-    const img = args[image] || '';
-    const m = img.match(new RegExp(`(^|/)${escRe(pkg)}(?::([^@\\s]+))?(@sha256:\\S+)?$`, 'i'));
-    if (!m) return null;
-    return { index: image, kind: 'docker', spec: m[2] || '', digest: !!m[3] };
+    const ref = imageRef(args[image] || '');
+    if (!ref) return null;
+    return { index: image, kind: 'docker', spec: ref.tag, digest: !!ref.digest };
   }
-  for (let i = 0; i < args.length; i++) {
-    const m = args[i].match(new RegExp(`^((?:@[^/\\s]+/)?${escRe(pkg)})(?:(@|==)(.+))?$`, 'i'));
-    if (m) return { index: i, kind: 'pkg', name: m[1], op: m[2] || '', spec: m[3] || '' };
-  }
-  return null;
+  if (launch?.kind !== 'runner') return null;
+  const p = launch.pkgs.find(x => normPkg(x.name) === normPkg(pkg));
+  if (!p) return null;
+  const arg = args[p.i];
+  return { index: p.i, kind: 'pkg', eco: ecoOf(launch.runner), name: p.raw, op: p.op, spec: p.spec, prefix: arg.slice(0, arg.length - p.tok.length), fromOpt: !!p.fromOpt };
 }
 
 /** Decide whether a version spec is safe. Returns {ok, why}. */
 function versionVerdict(pin, min) {
-  if (!pin) return { ok: false, why: 'We could not find which version you run.' };
-  const s = pin.spec;
+  if (!pin) return { ok: false, why: 'We can\'t tell which version this command is.' };
+  let s = pin.spec;
   if (pin.kind === 'docker') {
     if (pin.digest) return { ok: false, why: 'Pinned by digest, so we cannot tell the version.' };
     if (!s || s === 'latest') return { ok: 'pull', why: '' };
   } else {
-    if (!s) return { ok: false, why: 'No version pinned. npx/uvx can run an old copy from node_modules or a cache.' };
-    if (s === 'latest') return { ok: true, why: '' };
+    if (!s) return { ok: false, why: 'No version pinned, so npx or uvx can run an old copy from node_modules or a cache.' };
+    if (s === 'latest') return { ok: false, why: '@latest is whatever the registry calls latest today, and npx or uvx can still run an old cached copy.' };
+    if (pin.op === '>=' || pin.op === '~=') s = '>=' + s;
+    else if (pin.op && pin.op !== '@' && pin.op !== '==') return { ok: false, why: `"${pin.op}${s}" is not a version we can compare.` };
   }
   const range = s.match(/^(\^|~|>=)\s*(.+)$/);
   const v = parseVer(range ? range[2] : s);
@@ -1298,11 +1298,8 @@ export function lockServer(name, original, rules, opts = {}) {
   let unsafe = null;
   if (rule.min_version && applied && transport !== 'http' && transport !== 'proxy') {
     const mv = rule.min_version;
-    const pin = versionPin(entry, transport, mv.package, ctx.image);
-    let verdict = versionVerdict(pin, mv.version);
-    // @latest with --offline / --prefer-offline / --no-install runs whatever is cached.
-    const offline = transport !== 'docker' && (entry.args || []).slice(0, launch.start).some(a => /^--(offline|prefer-offline|no-install)$/.test(a));
-    if (verdict.ok === true && pin?.kind === 'pkg' && pin.spec === 'latest' && offline) verdict = { ok: false, why: '@latest with an offline option runs whatever copy is cached, which can be old.' };
+    const pin = versionPin(entry, transport, mv.package, ctx.image, launch);
+    const verdict = versionVerdict(pin, mv.version);
     if (verdict.ok === 'pull') {
       // Only --pull=always guarantees a fresh image: replace never/missing and duplicates.
       const a = entry.args;
@@ -1320,13 +1317,17 @@ export function lockServer(name, original, rules, opts = {}) {
       ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
     } else if (!verdict.ok) {
       unsafe = `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
-      if (pin && pin.kind === 'pkg') {
+      if (pin && pin.kind === 'pkg' && (pin.eco === 'npm' || pin.fromOpt)) {
         const before = entry.args[pin.index];
-        entry.args[pin.index] = `${pin.name}@^${mv.version}`;
+        entry.args[pin.index] = `${pin.prefix}${pin.name}${pin.eco === 'npm' ? '@>=' : '>='}${mv.version}`;
         ctx.changes.push(`Changed ${before} → ${entry.args[pin.index]}`);
         unsafe += ` We rewrote the pin to ${entry.args[pin.index]}; restart the client so it installs it, then remove the deny rule.`;
+      } else if (pin && pin.kind === 'pkg') {
+        unsafe += ` Install it with a version floor, for example: uvx --from "${pin.name}>=${mv.version}" <command>.`;
       } else if (pin && pin.kind === 'docker') {
         unsafe += ` Change the image tag to ${mv.version} or later.`;
+      } else {
+        unsafe += ` Check it with the program's --version, or run it through ${(rule.ids?.npm || [])[0] ? 'npx' : 'uvx'} with a pinned version.`;
       }
     }
   }

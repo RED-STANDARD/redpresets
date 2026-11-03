@@ -98,6 +98,11 @@
         }
       }
     ],
+    "min_version": {
+      "package": "kubectl-mcp-server",
+      "version": "1.19.0",
+      "reason": "Releases before 1.19.0 have no MCP_SAFETY_MODE switch, so delete_resource stays on."
+    },
     "value_flags": [
       "--safety-mode",
       "--transport",
@@ -113,7 +118,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "kubectl-mcp-server"
+      "kubectl-mcp-server@>=1.19.0"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",

@@ -45,8 +45,8 @@ test('B2: flags go before the first positional argument', () => {
   const a = one({ command: 'npx', args: ['-y', '@azure/mcp@latest', 'server', 'start', '--namespace', 'storage'] }).entry;
   assert.deepEqual(a.args, ['-y', '@azure/mcp@latest', 'server', 'start', '--read-only', '--namespace', 'storage']);
   // npx's own flags before the package are not touched or mistaken for the server's
-  const f = one({ command: 'npx', args: ['--yes', 'kubectl-mcp-server', 'serve'] }).entry;
-  assert.deepEqual(f.args, ['--yes', 'kubectl-mcp-server', 'serve', '--read-only']);
+  const f = one({ command: 'npx', args: ['--yes', 'kubectl-mcp-server@2.0.0', 'serve'] }).entry;
+  assert.deepEqual(f.args, ['--yes', 'kubectl-mcp-server@2.0.0', 'serve', '--read-only']);
 });
 
 test('B2: docker value flags (full table) and unknown docker options fail closed', () => {
@@ -67,12 +67,13 @@ test('B2: docker value flags (full table) and unknown docker options fail closed
 });
 
 test('B3: last9 allow-write flags and env are removed', () => {
-  const { entry, result } = one({ command: 'npx', args: ['-y', '@last9/mcp-server@latest', '--allow-write-tools', 'create_alert'],
+  const { entry, result } = one({ command: 'npx', args: ['-y', '@last9/mcp-server@0.22.0', '--allow-write-tools', 'create_alert'],
     env: { LAST9_MCP_ALLOW_WRITE_TOOLS: 'x', LAST9_ALLOW_WRITE_TOOLS: 'y', LAST9_READ_ONLY: 'false', LAST9_API_TOKEN: 't' } });
-  assert.deepEqual(entry.args, ['-y', '@last9/mcp-server@latest']);
+  assert.deepEqual(entry.args, ['-y', '@last9/mcp-server@0.22.0']);
   assert.deepEqual(entry.env, { LAST9_API_TOKEN: 't', LAST9_MCP_READ_ONLY: 'true' });
   assert.equal(result.status, 'locked');
-  assert.deepEqual(one({ command: 'npx', args: ['-y', '@last9/mcp-server', '--allow-write-tools=create_alert'] }).entry.args, ['-y', '@last9/mcp-server']);
+  // Unpinned: the write flag goes and the version floor is pinned.
+  assert.deepEqual(one({ command: 'npx', args: ['-y', '@last9/mcp-server', '--allow-write-tools=create_alert'] }).entry.args, ['-y', '@last9/mcp-server@>=0.20.0']);
 });
 
 test('M1: grafana --enable-write-tools with a space-separated value', () => {
@@ -85,14 +86,14 @@ test('M2: mcp-server-kubernetes below 3.6.0, docker tags and prereleases are uns
     const r = run({ k8s: { command: 'npx', args: ['-y', pin] } });
     const res = r.results[0];
     assert.equal(res.status, 'unsafe-version', pin);
-    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@^3.6.0'], 'pin rewritten');
+    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@>=3.6.0'], 'pin rewritten');
     assert.deepEqual(r.claudeSettings.permissions.deny, ['mcp__k8s']);
     assert.match(r.codexToml, /"prompt"/);
   }
   const d = run({ k8s: { command: 'docker', args: ['run', '-i', '--rm', 'flux159/mcp-server-kubernetes:3.5.2'] } });
   assert.equal(d.results[0].status, 'unsafe-version');
   assert.match(d.results[0].ctx.warnings[0], /image tag/);
-  for (const ok of ['mcp-server-kubernetes@3.6.0', 'mcp-server-kubernetes@^3.6.0', 'mcp-server-kubernetes@latest', 'mcp-server-kubernetes@3.10.1']) {
+  for (const ok of ['mcp-server-kubernetes@3.6.0', 'mcp-server-kubernetes@^3.6.0', 'mcp-server-kubernetes@^4', 'mcp-server-kubernetes@>=3.6.0', 'mcp-server-kubernetes@3.10.1']) {
     assert.equal(one({ command: 'npx', args: ['-y', ok] }).result.status, 'locked', ok);
   }
   // untagged docker image: force a fresh pull so an old local copy isn't used
@@ -102,10 +103,10 @@ test('M2: mcp-server-kubernetes below 3.6.0, docker tags and prereleases are uns
 });
 
 test('M3: kubectl-mcp-server conflicting destructive flags are stripped; --read-only added', () => {
-  for (const args of [['-y', 'kubectl-mcp-server', '--confirm-destructive'], ['-y', 'kubectl-mcp-server', '--disable-destructive=false']]) {
+  for (const args of [['-y', 'kubectl-mcp-server@2.0.0', '--confirm-destructive'], ['-y', 'kubectl-mcp-server@2.0.0', '--disable-destructive=false']]) {
     const { entry } = one({ command: 'npx', args });
     // --read-only only exists on `serve`; without it the env switch does the work.
-    assert.deepEqual(entry.args, ['-y', 'kubectl-mcp-server']);
+    assert.deepEqual(entry.args, ['-y', 'kubectl-mcp-server@2.0.0']);
     assert.equal(entry.env.MCP_SAFETY_MODE, 'read-only');
   }
 });

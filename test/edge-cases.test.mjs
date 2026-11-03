@@ -157,7 +157,7 @@ test('Claude config: URL server without "type" gets a warning', () => {
 
 test('huge config stays fast and correct', () => {
   const servers = {};
-  for (let i = 0; i < 5000; i++) servers['s' + i] = i % 2 ? { command: 'npx', args: ['argocd-mcp@latest', 'stdio'] } : { command: 'my-tool-' + i };
+  for (let i = 0; i < 5000; i++) servers['s' + i] = i % 2 ? { command: 'npx', args: ['argocd-mcp@0.9.0', 'stdio'] } : { command: 'my-tool-' + i };
   const t0 = performance.now();
   const r = run(servers);
   const ms = performance.now() - t0;

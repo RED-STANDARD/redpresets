@@ -26,8 +26,17 @@ function forCursor(entry) {
   return toCursorVars(entry.url ? rest : { type: 'stdio', ...rest });
 }
 
+/** The config as the project documents it: our version floor pin removed, so the diff
+ *  marks the pinned line as a change. */
+function upstreamOf(t) {
+  const pkg = t.lockdown?.min_version?.package;
+  if (!pkg || !Array.isArray(t.base_config.args)) return t.base_config;
+  return { ...t.base_config, args: t.base_config.args.map(a => a.startsWith(pkg + '@') ? pkg : a) };
+}
+
 export function buildPreset(t, rules, opts = {}) {
   if (!t.base_config || t.status === 'deprecated' || t.status === 'archived') return null;
+  const upstream = upstreamOf(t);
   const key = serverKey(t);
   const { entry, result } = lockServer(key, t.base_config, rules);
   const cursorEntry = lockServer(key, t.base_config, rules, { client: 'cursor' }).entry;
@@ -44,12 +53,12 @@ export function buildPreset(t, rules, opts = {}) {
     files: result.ctx.files,
     applied,
     claude: formatJson({ mcpServers: { [key]: forClaude(entry) } }),
-    claudeBase: formatJson({ mcpServers: { [key]: forClaude(t.base_config) } }),
+    claudeBase: formatJson({ mcpServers: { [key]: forClaude(upstream) } }),
     claudeSettings: claudeSettings && formatJson(claudeSettings),
     codex: codexOf(entry),
-    codexBase: codexOf(t.base_config),
+    codexBase: codexOf(upstream),
     cursor: formatJson({ mcpServers: { [key]: forCursor(cursorEntry) } }),
-    cursorBase: formatJson({ mcpServers: { [key]: forCursor(t.base_config) } }),
+    cursorBase: formatJson({ mcpServers: { [key]: forCursor(upstream) } }),
     needsAbsolutePath: JSON.stringify(entry).includes(TOML_DIR_PLACEHOLDER)
   };
 }

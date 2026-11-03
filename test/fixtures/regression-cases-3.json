@@ -265,7 +265,7 @@
   "label": "kubectl-mcp serve",
   "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"kubectl-mcp\",\"args\":[\"serve\"]}}}",
   "expect": {
-   "k": "locked"
+   "k": "unsafe-version"
   }
  },
  {
@@ -459,7 +459,7 @@
  },
  {
   "label": "argocd --read-only false?",
-  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"argocd-mcp@latest\",\"stdio\"],\"env\":{\"MCP_READ_ONLY\":\"TRUE \"}}}}",
+  "cfg": "{\"mcpServers\":{\"a\":{\"command\":\"npx\",\"args\":[\"argocd-mcp@0.9.0\",\"stdio\"],\"env\":{\"MCP_READ_ONLY\":\"TRUE \"}}}}",
   "expect": {
    "a": "locked"
   }
@@ -475,7 +475,7 @@
   "label": "npm exec --package",
   "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npm\",\"args\":[\"exec\",\"--package=mcp-server-kubernetes@3.6.0\",\"--\",\"mcp-server-kubernetes\"]}}}",
   "expect": {
-   "k": "unsafe-version"
+   "k": "locked"
   }
  },
  {
@@ -783,7 +783,7 @@
   "label": "flux npx @latest",
   "cfg": "{\"mcpServers\":{\"k\":{\"command\":\"npx\",\"args\":[\"-y\",\"mcp-server-kubernetes@latest\"]}}}",
   "expect": {
-   "k": "locked"
+   "k": "unsafe-version"
   }
  },
  {

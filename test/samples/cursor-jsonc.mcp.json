@@ -9,7 +9,7 @@
     },
     "argocd": {
       "command": "npx",
-      "args": ["argocd-mcp@latest", "stdio"],
+      "args": ["argocd-mcp@0.9.0", "stdio"],
       "env": { "ARGOCD_BASE_URL": "https://argocd.example.com", "ARGOCD_API_TOKEN": "x" },
     },
     "grafana": { "command": "mcp-grafana", "args": ["--disable-write"] },

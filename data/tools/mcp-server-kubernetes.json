@@ -101,7 +101,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "mcp-server-kubernetes@^3.6.0"
+      "mcp-server-kubernetes@^4"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",

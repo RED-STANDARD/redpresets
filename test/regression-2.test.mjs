@@ -52,9 +52,9 @@ test('N1: wrappers anywhere in the command are unknown + deny + prompt', () => {
 });
 
 test('N1: plain package runners are not mistaken for wrappers', () => {
-  assert.equal(one({ command: 'npm', args: ['exec', '--yes', 'kubectl-mcp-server'] }).res.status, 'locked');
-  assert.equal(one({ command: 'pnpm', args: ['dlx', 'kubectl-mcp-server'] }).res.status, 'locked');
-  assert.equal(one({ command: 'bun', args: ['x', 'kubectl-mcp-server'] }).res.status, 'locked');
+  assert.equal(one({ command: 'npm', args: ['exec', '--yes', 'kubectl-mcp-server@2.0.0'] }).res.status, 'locked');
+  assert.equal(one({ command: 'pnpm', args: ['dlx', 'kubectl-mcp-server@2.0.0'] }).res.status, 'locked');
+  assert.equal(one({ command: 'bun', args: ['x', 'kubectl-mcp-server@2.0.0'] }).res.status, 'locked');
   assert.equal(one({ command: 'uv', args: ['tool', 'run', 'awslabs.aws-api-mcp-server@latest'] }).res.status, 'locked');
 });
 
@@ -135,13 +135,13 @@ test('N7: kubernetes-mcp-server in docker mounts the config and uses the in-cont
 });
 
 test('N8: runner flags go after the executable (uvx --from, npx -p)', () => {
-  let { s, res } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp'] });
+  let { s, res } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp'] });
   assert.equal(res.status, 'locked');
-  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp'], 'no serve: env switch only');
-  ({ s } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] }));
-  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve', '--read-only']);
+  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp'], 'no serve: env switch only');
+  ({ s } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve'] }));
+  assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve', '--read-only']);
   ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve'] }));
-  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve', '--read-only']);
+  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server@>=1.19.0', 'kubectl-mcp-server', 'serve', '--read-only'], 'unpinned -p gets the version floor');
   ({ s } = one({ command: 'uvx', args: ['--from=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
   assert.deepEqual(s.args, ['--from=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
   // the npm package has no kubectl-mcp command, and mcp-grafana is not an npm package of the project

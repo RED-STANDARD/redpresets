@@ -2,6 +2,6 @@
   "servers": {
     "github": { "type": "http", "url": "https://api.githubcopilot.com/mcp/", "headers": { "X-MCP-Readonly": "true" } },
     "flux": { "command": "flux-operator-mcp", "args": ["serve"] },
-    "last9": { "command": "npx", "args": ["-y", "@last9/mcp-server@latest"], "env": { "LAST9_API_TOKEN": "t" } }
+    "last9": { "command": "npx", "args": ["-y", "@last9/mcp-server@0.22.0"], "env": { "LAST9_API_TOKEN": "t" } }
   }
 }

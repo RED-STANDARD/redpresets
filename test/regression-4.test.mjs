@@ -52,13 +52,13 @@ test('2: names nobody verified are unknown', () => {
   // uvx runs the command named after the package; kubectl-mcp-server's commands are
   // kubectl-mcp and kubectl-mcp-serve, so this would not start the server we checked
   guarded({ command: 'uvx', args: ['kubectl-mcp-server', 'serve'] });
-  locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] });
+  locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve'] });
 });
 
 test('identity: npm names are exact, PyPI names compare the PEP 503 way', () => {
   guarded({ command: 'npx', args: ['-y', 'MCP-Server-Kubernetes@3.6.0'] });
-  locked({ command: 'uvx', args: ['--from', 'Kubectl_MCP.Server', 'kubectl-mcp', 'serve'] });
-  guarded({ command: 'uvx', args: ['--from', 'kubectl-mcp-server', 'Kubectl-MCP', 'serve'] });
+  locked({ command: 'uvx', args: ['--from', 'Kubectl_MCP.Server>=1.19.0', 'kubectl-mcp', 'serve'] });
+  guarded({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==2.0.0', 'Kubectl-MCP', 'serve'] });
 });
 
 test('4: images match registry/namespace/repo exactly', () => {
@@ -98,5 +98,41 @@ test('every rule has a verified identity, and only that identity drives matching
   for (const slug of urlOnly) {
     const rule = rules.find(r => r.slug === slug);
     assert.deepEqual([rule.ids.npm, rule.ids.pypi, rule.ids.oci, rule.ids.exe], [[], [], [], []], slug);
+  }
+});
+
+test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server', () => {
+  const unsafe = (entry, fixed) => {
+    const { s, res } = one(entry);
+    assert.equal(res.status, 'unsafe-version', `${JSON.stringify(entry)} → ${res.status}`);
+    if (fixed) assert.deepEqual(s.args, fixed);
+    return res;
+  };
+  // below the floor: rewritten to the floor, still denied until re-checked
+  unsafe({ command: 'npx', args: ['argocd-mcp@0.2.0', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['-y', '@last9/mcp-server@0.19.4'] }, ['-y', '@last9/mcp-server@>=0.20.0']);
+  unsafe({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.16.0', 'kubectl-mcp', 'serve'] },
+    ['--from', 'kubectl-mcp-server>=1.19.0', 'kubectl-mcp', 'serve', '--read-only']);
+  // unpinned and @latest: we can't tell which version runs
+  unsafe({ command: 'npx', args: ['argocd-mcp', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['argocd-mcp@latest', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@latest'] }, ['-y', 'mcp-server-kubernetes@>=3.6.0']);
+  // uvx kubectl-mcp-server runs a command the package doesn't have: identity first
+  guarded({ command: 'uvx', args: ['kubectl-mcp-server@latest'] });
+  // at or above the floor locks
+  locked({ command: 'npx', args: ['argocd-mcp@0.9.0', 'stdio'] });
+  locked({ command: 'npx', args: ['argocd-mcp@>=0.5.0', 'stdio'] });
+  locked({ command: 'npx', args: ['-y', '@last9/mcp-server@0.20.0'] });
+  locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server~=1.19', 'kubectl-mcp', 'serve'] });
+  locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@^4'] });
+});
+
+test('3: every preset pins at or above its floor, and the diff marks the pin', async () => {
+  const { buildPreset } = await import('../src/presets.mjs');
+  for (const t of tools.filter(x => x.lockdown?.min_version && x.base_config)) {
+    const p = buildPreset(t, rules);
+    assert.ok(p.locked, `${t.slug} preset → ${p.status}`);
+    assert.notEqual(p.claude.includes(`"${t.lockdown.min_version.package}"`), true, `${t.slug} preset is pinned`);
+    assert.ok(p.claudeBase.includes(`"${t.lockdown.min_version.package}"`), `${t.slug} diff base is the unpinned upstream form`);
   }
 });

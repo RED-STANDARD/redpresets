@@ -83,13 +83,18 @@
         "with_value": true
       }
     ],
+    "min_version": {
+      "package": "@last9/mcp-server",
+      "version": "0.20.0",
+      "reason": "LAST9_MCP_READ_ONLY first appears in 0.20.0. Older releases ignore it."
+    },
     "vet": {}
   },
   "base_config": {
     "command": "npx",
     "args": [
       "-y",
-      "@last9/mcp-server@latest"
+      "@last9/mcp-server@>=0.20.0"
     ]
   },
   "credential_layer": "Use a read-only Last9 token.",

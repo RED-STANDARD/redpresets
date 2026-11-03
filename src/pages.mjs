@@ -53,11 +53,12 @@ export function home(d) {
   const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const cveT = cve && tools.find(t => t.slug === cve.related_tools?.[0]);
   const cveTool = cveT ? cveT.name : (cve?.title.match(/in (\S+)/)?.[1] || 'one server');
+  const cveFixed = cveT?.lockdown?.min_version?.reason?.includes(cve?.slug.match(/cve-\d{4}-\d+/i)?.[0].toUpperCase()) ? cveT.lockdown.min_version.version : '';
   const body = `
 <section class="hero">
   <div class="wrap hero-grid">
   <div>
-    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}"><span class="new">New</span><span>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())} bypasses read-only in ${esc(cveTool)}</span><span class="more" aria-hidden="true">→</span></a>` : ''}
+    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}"><span class="new">New</span><span>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}: read-only bypass in ${esc(cveTool)}${cveFixed ? `, fixed in ${esc(cveFixed)}` : ''}</span><span class="more" aria-hidden="true">→</span></a>` : ''}
     <p class="eyebrow">${icon('lock')} ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
     <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
     <p class="lead">Read-only setups for Claude Code, Codex and Cursor. Every server is labeled read, write or destructive, with the exact flag that turns on its read-only mode, where one exists.</p>
@@ -169,14 +170,16 @@ export function toolPage(d, t, preset) {
   } else {
     // A fixed-version pin already in the install command is the real CVE fix, so it leads the list.
     const mv = t.lockdown?.min_version;
-    const pin = mv && JSON.stringify(t.base_config).includes(`${mv.package}@^${mv.version}`)
-      ? `<li>Pins <code>@^${esc(mv.version)}</code>${/CVE-\d{4}-\d+/.test(mv.reason) ? ` (fixes ${esc(mv.reason.match(/CVE-\d{4}-\d+/)[0])})` : ''}</li>` : '';
+    const pinned = mv && (t.base_config.args || []).map(a => a.startsWith(mv.package + '@') ? a.slice(mv.package.length + 1) : null).find(Boolean);
+    const cveId = mv && mv.reason.match(/CVE-\d{4}-\d+/)?.[0];
+    const pin = pinned
+      ? `<li>Pins <code>@${esc(pinned)}</code>: ${cveId ? `${esc(cveId)} is fixed in ${esc(mv.version)}` : `the read-only switch needs ${esc(mv.version)} or later`}${/^\^\d+$/.test(pinned) && cveId ? `, and ${esc(pinned.slice(1))}.x is the current line` : ''}.</li>` : '';
     const changes = preset.changes.length || pin ? `<div class="keyflag"><span class="kicker">What the preset changes</span><ul>${pin}${preset.changes.map(c => { const m = /^(Added header|Added|Set|Removed|Replaced) (.+)$/.exec(c); return `<li>${m ? `${esc(m[1])} <code class="flag">${esc(m[2])}</code>` : `<code>${esc(c)}</code>`}</li>`; }).join('')}</ul></div>` : '';
     const warns = preset.warnings.length ? `<ul class="warn-list">${join(preset.warnings, w => `<li>${md(codeTokens(w))}</li>`)}</ul>` : '';
     const extra = join(preset.files, f => codeBlock(f.content, { file: f.path, lang: 'toml' }));
     const absNote = preset.needsAbsolutePath ? `<p class="small muted">Replace <code>/absolute/path/to/</code> with the folder where you saved the file. Codex and Claude Code don't expand <code>\${workspaceFolder}</code>.</p>` : '';
     const head = preset.applied
-      ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">Read-only flag from the vendor's docs. Not sandbox-tested yet.</span></div>`
+      ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">Read-only ${preset.files.length ? 'setting' : 'switch'} from the ${t.vendor.official ? "vendor's" : "project's"} docs. Not sandbox-tested yet.</span></div>`
       : preset.locked
         ? `<div class="preset-status">${classBadge('read', { small: true })}<span class="small muted">The docs say it only reads, so there's no flag to add. Not sandbox-tested yet.</span></div>`
         : `<div class="callout warn"><strong>No read-only switch.</strong> This config is the vendor default plus an approval prompt on every tool. It is <em>not</em> read-only. The credential is what protects you.</div>`;
@@ -357,7 +360,7 @@ export function methodPage(d) {
   <dl class="defs">${join(Object.entries(FLAG), ([k, v]) => `<div><dt><span class="chip">${esc(v.label)}</span></dt><dd>${esc(v.desc)}</dd></div>`)}</dl>
   <h2>Verification status</h2>
   <dl class="defs">
-    <div><dt>${unverified()}</dt><dd>We read the vendor's docs or source and wrote the preset from them. We have not run it. <strong>Every preset on the site is in this state today.</strong></dd></div>
+    <div><dt>${unverified()}</dt><dd>We read the project's docs or source and wrote the preset from them. We have not run it. <strong>Every preset on the site is in this state today.</strong></dd></div>
     <div><dt><span class="badge fact sm">${icon('check')}Sandbox-tested</span></dt><dd>Planned. We run the preset against a throwaway cluster/account, call each write tool directly (not just check the tool list), and publish the log with the server version and date.</dd></div>
   </dl>
   <p>Why call tools directly? Because in <a href="/incidents/#cve-2026-46519-k8s-readonly-bypass">CVE-2026-46519</a> a read-only mode hid write tools from the list but still let clients call them.</p>
