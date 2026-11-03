@@ -64,16 +64,12 @@
       {
         "type": "set_env",
         "env": {
-          "LAST9_MCP_READ_ONLY": "true"
-        }
-      },
-      {
-        "type": "remove_env",
-        "keys": [
-          "LAST9_READ_ONLY",
-          "LAST9_MCP_ALLOW_WRITE_TOOLS",
-          "LAST9_ALLOW_WRITE_TOOLS"
-        ]
+          "LAST9_READ_ONLY": "true",
+          "LAST9_MCP_READ_ONLY": "true",
+          "LAST9_ALLOW_WRITE_TOOLS": "",
+          "LAST9_MCP_ALLOW_WRITE_TOOLS": ""
+        },
+        "note": "The server loads a .env file from the folder it starts in, and the unprefixed names (LAST9_READ_ONLY, LAST9_ALLOW_WRITE_TOOLS) win over the LAST9_MCP_ ones. A .env file never replaces a variable that is already set, even to empty, so we set all four. If your client drops empty env values, check that no .env in the server's working folder sets LAST9_READ_ONLY=false or LAST9_ALLOW_WRITE_TOOLS."
       },
       {
         "type": "remove_args",
@@ -106,12 +102,24 @@
     "archived": false,
     "fetched": "2026-10-27"
   },
-  "gotchas": [],
+  "gotchas": [
+    "The server reads a `.env` file from its working folder. `LAST9_READ_ONLY=false` or `LAST9_ALLOW_WRITE_TOOLS` in that file would turn writes back on, because the unprefixed names win over `LAST9_MCP_READ_ONLY`. The preset sets all four variables, and a `.env` file never replaces a variable that is already set. Some clients drop empty values; if yours does, check the folder for a `.env`."
+  ],
   "sources": [
     {
       "claim": "README: LAST9_MCP_READ_ONLY, LAST9_TOOLSETS",
       "url": "https://github.com/last9/last9-mcp-server#readme",
       "checked": "2026-10-27"
+    },
+    {
+      "claim": "v0.22.0 main.go calls godotenv.Load(); internal/toolsets/filter.go reads LAST9_READ_ONLY before LAST9_MCP_READ_ONLY and LAST9_ALLOW_WRITE_TOOLS before LAST9_MCP_ALLOW_WRITE_TOOLS; empty values are skipped",
+      "url": "https://github.com/last9/last9-mcp-server/blob/v0.22.0/internal/toolsets/filter.go",
+      "checked": "2026-11-03"
+    },
+    {
+      "claim": "godotenv.Load does not replace a variable that is already set (currentEnv check)",
+      "url": "https://github.com/joho/godotenv/blob/main/godotenv.go",
+      "checked": "2026-11-03"
     }
   ],
   "tested": {
@@ -120,7 +128,7 @@
     "server_version": null,
     "agents": {}
   },
-  "last_checked": "2026-10-27",
+  "last_checked": "2026-11-03",
   "affiliate": null,
   "alternatives": [
     "mcp-grafana",

@@ -66,11 +66,11 @@ test('B2: docker value flags (full table) and unknown docker options fail closed
   assert.equal(one({ command: 'podman', args: ['run', '-i', '--rm', 'grafana/mcp-grafana'] }).result.status, 'unknown');
 });
 
-test('B3: last9 allow-write flags and env are removed', () => {
+test('B3: last9 allow-write flags are removed and the env set safe', () => {
   const { entry, result } = one({ command: 'npx', args: ['-y', '@last9/mcp-server@0.22.0', '--allow-write-tools', 'create_alert'],
     env: { LAST9_MCP_ALLOW_WRITE_TOOLS: 'x', LAST9_ALLOW_WRITE_TOOLS: 'y', LAST9_READ_ONLY: 'false', LAST9_API_TOKEN: 't' } });
   assert.deepEqual(entry.args, ['-y', '@last9/mcp-server@0.22.0']);
-  assert.deepEqual(entry.env, { LAST9_API_TOKEN: 't', LAST9_MCP_READ_ONLY: 'true' });
+  assert.deepEqual(entry.env, { LAST9_API_TOKEN: 't', LAST9_READ_ONLY: 'true', LAST9_MCP_READ_ONLY: 'true', LAST9_ALLOW_WRITE_TOOLS: '', LAST9_MCP_ALLOW_WRITE_TOOLS: '' });
   assert.equal(result.status, 'locked');
   // Unpinned: the write flag goes and the version floor is pinned.
   assert.deepEqual(one({ command: 'npx', args: ['-y', '@last9/mcp-server', '--allow-write-tools=create_alert'] }).entry.args, ['-y', '@last9/mcp-server@>=0.20.0']);

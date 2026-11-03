@@ -127,3 +127,12 @@ test('review 5 item 4: kubectl-mcp-server needs npm 2.0.0 but PyPI 1.19.0', () =
   locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.24.0', 'kubectl-mcp', 'serve'] });
   assert.equal(status({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.18.0', 'kubectl-mcp', 'serve'] }), 'unsafe-version');
 });
+
+test('review 5 item 5: last9 sets both read-only names and empties both allow-write names', () => {
+  const want = { LAST9_READ_ONLY: 'true', LAST9_MCP_READ_ONLY: 'true', LAST9_ALLOW_WRITE_TOOLS: '', LAST9_MCP_ALLOW_WRITE_TOOLS: '' };
+  for (const env of [undefined, { LAST9_READ_ONLY: 'false', LAST9_ALLOW_WRITE_TOOLS: 'create_alert', LAST9_MCP_ALLOW_WRITE_TOOLS: 'patch_alert' }]) {
+    const { s } = locked({ command: 'npx', args: ['-y', '@last9/mcp-server@0.22.0'], ...(env ? { env } : {}) });
+    assert.deepEqual({ ...s.env }, { ...want, ...Object.fromEntries(Object.keys(s.env).filter(k => !(k in want)).map(k => [k, s.env[k]])) });
+    for (const [k, v] of Object.entries(want)) assert.equal(s.env[k], v, k);
+  }
+});
