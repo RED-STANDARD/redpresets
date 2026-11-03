@@ -316,7 +316,8 @@ code.nw,code.flag{white-space:nowrap}
 /* grid/flex children must be allowed to shrink, or a long <pre> line widens the whole page */
 .lock-grid>*,#out,#out .tabs,#out [role=tabpanel],.code{min-width:0;max-width:100%}
 .label{display:block;font-weight:650;margin-bottom:6px}
-textarea{width:100%;font:.84rem/1.5 var(--mono);padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--fg);resize:vertical;min-height:300px}
+textarea{width:100%;font:.84rem/1.5 var(--mono);padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);color:var(--fg);resize:vertical;min-height:min(18rem,40vh)}
+textarea[aria-invalid=true]{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
 textarea:focus-visible{outline:3px solid var(--fg);outline-offset:1px}
 .error{display:flex;gap:8px;align-items:flex-start;color:var(--danger);background:var(--danger-bg);border:1px solid var(--danger-line);border-left-width:4px;border-radius:4px;padding:10px 12px}
 .error[hidden]{display:none}
@@ -424,3 +425,18 @@ button:disabled{opacity:.5;cursor:not-allowed}
   table.tools tbody td.cat{font-size:13px;color:var(--muted)}
   .tools .arrow{display:inline;margin:0 4px}
 }
+
+/* round 4: phones never scroll sideways; results clear the sticky header */
+.keyflag code:not(.flag){overflow-wrap:anywhere}
+.hero .hero-alert>span:not(.new):not(.more){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){.menu-pop{left:auto;right:0;min-width:0;width:min(250px,calc(100vw - 32px))}}
+@media (max-width:360px){.btn-row.one-row{flex-wrap:wrap}}
+#out,[data-tabs]{scroll-margin-top:81px}
+.stale-bar{position:sticky;top:73px;z-index:4}
+@media (max-width:600px){#out .tabs [role=tablist]{display:grid;grid-template-columns:1fr 1fr}#out .tabs [role=tab]{text-align:left}}
+.nothing p{margin:0}
+.why{display:inline}.why summary{display:inline;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line)}.why[open]{display:block;margin-top:4px}
+.empty .ghost{opacity:.75;margin:0 0 14px;pointer-events:none;user-select:none}
+.empty .ghost .code{margin:10px 0 0}
+.empty .ghost pre{font-size:.78rem}
+.hero-grid>*{min-width:0}
