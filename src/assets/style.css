@@ -440,3 +440,16 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .empty .ghost .code{margin:10px 0 0}
 .empty .ghost pre{font-size:.78rem}
 .hero-grid>*{min-width:0}
+/* 404 + sticky footer */
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+body>main{flex:1 0 auto}
+.nf-search[hidden]{display:none}
+.nf-search{display:flex;gap:8px;margin:18px 0 28px;max-width:520px}
+.nf-search input{flex:1 1 auto;min-width:0;min-height:44px;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+.nf-search .btn{flex:none;min-height:44px}
+.nf-tools{list-style:none;padding:0;margin:0 0 24px;display:grid;gap:10px}
+.nf-tools a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.nf-tools a:hover{border-color:var(--red)}
+.nf-cta{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.nf-cta p{margin:0;flex:1 1 260px}
+.nf{padding-top:36px}

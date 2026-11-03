@@ -536,5 +536,19 @@ export function lockdownPage(d) {
 }
 
 export function notFound(d) {
-  return { path: '/404.html', title: 'Not found', description: 'This page does not exist on Red Presets. Browse read-only MCP presets instead.', noindex: true, body: `<div class="wrap narrow"><h1>Not found</h1><p>That page doesn't exist. <a href="/">Go home</a> or <a href="/#tools">browse tools</a>.</p></div>` };
+  const popular = ['kubernetes-mcp-server', 'mcp-grafana', 'github-mcp-server'].map(s => d.tools.find(t => t.slug === s && !isDead(t))).filter(Boolean);
+  const body = `<div class="wrap narrow nf">
+  <h1>Hmm, nothing here</h1>
+  <p class="lead">That page doesn't exist, or it moved. Try a search instead.</p>
+  <form class="nf-search" role="search" action="/" method="get" data-site-search hidden>
+    <label class="sr" for="nfq">Search the tools</label>
+    <input id="nfq" name="q" type="search" placeholder="Search tools, flags, CVEs" autocomplete="off" enterkeyhint="search">
+    <button type="submit" class="btn ghost sm">Search</button>
+  </form>
+  <h2>Popular presets</h2>
+  <ul class="nf-tools">${popular.map(t => `<li><a href="/tools/${t.slug}/"><strong>${esc(t.name)}</strong><span class="small muted">${esc(plain(t.summary))}</span></a></li>`).join('')}</ul>
+  <div class="card soft nf-cta"><p><strong>Got an mcp.json already?</strong> Paste it in and we'll switch on every read-only flag we know about.</p><a class="btn" href="/lockdown/">${icon('lock')}Lock down my config</a></div>
+  <p class="small muted"><a href="/">Go home</a> · <a href="/#tools">Browse all tools</a> · <a href="/deprecated/">Deprecated servers</a></p>
+</div>`;
+  return { path: '/404.html', title: 'Not found', description: 'This page does not exist on Red Presets. Browse read-only MCP presets instead.', noindex: true, body };
 }

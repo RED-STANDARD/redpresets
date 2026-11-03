@@ -166,3 +166,14 @@ if (hs && tq) {
   hq.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
   hs.querySelector('button').addEventListener('click', go);
 }
+
+// 404 search: sends the query to the home tool filter (form-action is 'none' in our CSP, so JS does the navigation)
+const ss = document.querySelector('[data-site-search]');
+if (ss) {
+  ss.hidden = false;
+  ss.addEventListener('submit', e => {
+    e.preventDefault();
+    const q = ss.querySelector('input').value.trim();
+    location.href = q ? `/?q=${encodeURIComponent(q)}#tools` : '/#tools';
+  });
+}
