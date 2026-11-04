@@ -640,10 +640,10 @@ function applyAction(entry, action, ctx, rule) {
   const region = () => serverRegion(entry, rule, ctx);
   const before = ctx.changes.length;
   // remove flag `name` (any form) in the server region, with its value when it takes one
-  const removeFlag = (name, withValue, label = 'Removed') => {
+  const removeFlag = (name, withValue, label = 'Removed', keep = new Set()) => {
     const r0 = region();
     for (let i = args.length - 1; i >= r0; i--) {
-      if (!is(args[i], name)) continue;
+      if (!is(args[i], name) || keep.has(args[i])) continue;
       const next = args[i + 1];
       const takesValue = bare(args[i], name) && next !== undefined && !String(next).startsWith('-') && (withValue || valued.has(name) || BOOLISH.test(next));
       ctx.changes.push(`${label} ${args[i]}${takesValue ? ' ' + next : ''}`);
@@ -737,7 +737,8 @@ function applyAction(entry, action, ctx, rule) {
       return ctx.changes.length > before || kept >= 0 ? (ctx.changes.length === before && ctx.already.push(`${action.flag} kept`), true) : false;
     }
     case 'remove_args': {
-      for (const name of action.args) removeFlag(name, action.with_value);
+      // keep: exact args the rule itself writes (an empty --flag= that another action adds).
+      for (const name of action.args) removeFlag(name, action.with_value, 'Removed', new Set(action.keep || []));
       break;
     }
     case 'set_env': {
@@ -1074,13 +1075,15 @@ function requirements(rule, transport, sub) {
       case 'set_header': req.header = { name: a.header, value: a.value }; break;
     }
   }
+  // A flag the rule removes in every other form and then sets itself (--allow-write-tools=).
+  for (const k of [...req.value.keys(), ...req.bool.keys()]) req.absent.delete(k);
   return req;
 }
 
 function vetEnvName(k, rule, req) {
   const U = k.toUpperCase();
   if (DANGER_ENV.test(k)) return `${k} changes how the server's runtime loads code or settings`;
-  if (REDIRECT_ENV.test(k)) return `${k} can send the server's calls through another host or skip the TLS check`;
+  if (REDIRECT_ENV.test(k) || (rule.vet?.redirect_env || []).includes(U)) return `${k} can send the server's calls, and its credential, to another host or skip the TLS check`;
   if (req.removeEnv.has(U)) return `${k} can turn writes back on`;
   const set = req.setEnv.get(U);
   if (set) return set.key === k ? null : `${k} is a different spelling of ${set.key}, and some systems treat them as the same variable`;

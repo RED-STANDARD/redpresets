@@ -69,14 +69,25 @@
           "LAST9_ALLOW_WRITE_TOOLS": "",
           "LAST9_MCP_ALLOW_WRITE_TOOLS": ""
         },
-        "note": "The server loads a .env file from the folder it starts in, and the unprefixed names (LAST9_READ_ONLY, LAST9_ALLOW_WRITE_TOOLS) win over the LAST9_MCP_ ones. A .env file never replaces a variable that is already set, even to empty, so we set all four. If your client drops empty env values, check that no .env in the server's working folder sets LAST9_READ_ONLY=false or LAST9_ALLOW_WRITE_TOOLS."
+        "note": "The server also reads a .env file from the folder it starts in, and a JSON settings file named by LAST9_CONFIG or -config. Command-line flags beat both, so we write --read-only and an empty --allow-write-tools= as arguments too. The env values cover a client that drops arguments. If your client drops empty env values, check that no .env in the server's working folder sets LAST9_READ_ONLY=false or LAST9_ALLOW_WRITE_TOOLS."
       },
       {
         "type": "remove_args",
         "args": [
           "--allow-write-tools"
         ],
-        "with_value": true
+        "with_value": true,
+        "keep": [
+          "--allow-write-tools="
+        ]
+      },
+      {
+        "type": "append_arg",
+        "arg": "--allow-write-tools="
+      },
+      {
+        "type": "append_arg",
+        "arg": "--read-only"
       }
     ],
     "min_version": {
@@ -90,7 +101,11 @@
       "older": "ignored",
       "verified": "2026-11-03"
     },
-    "vet": {}
+    "vet": {
+      "redirect_env": [
+        "LAST9_API_HOST"
+      ]
+    }
   },
   "base_config": {
     "command": "npx",
@@ -109,7 +124,8 @@
     "fetched": "2026-10-27"
   },
   "gotchas": [
-    "The server reads a `.env` file from its working folder. `LAST9_READ_ONLY=false` or `LAST9_ALLOW_WRITE_TOOLS` in that file would turn writes back on, because the unprefixed names win over `LAST9_MCP_READ_ONLY`. The preset sets all four variables, and a `.env` file never replaces a variable that is already set. Some clients drop empty values; if yours does, check the folder for a `.env`."
+    "The server reads a `.env` file from its working folder and a JSON settings file named by `LAST9_CONFIG` or `-config`. Either could turn writes back on. Command-line flags win over both, so the preset passes `--read-only` and an empty `--allow-write-tools=` as arguments, and sets all four env variables for clients that drop arguments. Some clients drop empty env values; if yours does, check the folder for a `.env`.",
+    "`LAST9_API_HOST` sends every call, with your token, to the host it names. We don't apply a config that sets it; set it yourself only if you run your own Last9 endpoint."
   ],
   "sources": [
     {

@@ -11,7 +11,7 @@ export function outEntry(r, x) {
 
 
 // An allow-list or write switch we set to empty is the safe setting, not a leftover:
-// drop empty env values (and the docker -e that passes them) before matching EVIL.
+// drop empty env values (and the docker -e that passes them) and empty --flag= args before matching EVIL.
 export function forOracle(entry) {
   if (!entry || typeof entry !== 'object') return entry;
   const env = { ...(entry.env || {}) };
@@ -23,6 +23,7 @@ export function forOracle(entry) {
     const s = String(a[i]);
     if ((s === '-e' || s === '--env') && (empty.has(a[i + 1]) || /^[A-Za-z_][\w]*=$/.test(String(a[i + 1] ?? '')))) { i++; continue; }
     if (/^(-e|--env=)[A-Za-z_]\w*=$/.test(s)) continue;
+    if (/^--[a-z][\w-]*=$/i.test(s)) continue;
     args.push(a[i]);
   }
   return { ...entry, env, args };

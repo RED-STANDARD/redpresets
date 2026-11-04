@@ -110,7 +110,7 @@ test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server'
   };
   // below the floor: rewritten to the floor, still denied until re-checked
   unsafe({ command: 'npx', args: ['argocd-mcp@0.2.0', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
-  unsafe({ command: 'npx', args: ['-y', '@last9/mcp-server@0.19.4'] }, ['-y', '@last9/mcp-server@>=0.20.0']);
+  unsafe({ command: 'npx', args: ['-y', '@last9/mcp-server@0.19.4'] }, ['-y', '@last9/mcp-server@>=0.20.0', '--read-only', '--allow-write-tools=']);
   unsafe({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.16.0', 'kubectl-mcp', 'serve'] },
     ['--from', 'kubectl-mcp-server>=1.19.0', 'kubectl-mcp', 'serve', '--read-only']);
   // unpinned and @latest: we can't tell which version runs
