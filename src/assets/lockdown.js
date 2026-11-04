@@ -1684,6 +1684,12 @@ function withAt(out, path, val, copied) {
 
 /** Lock down a whole pasted config. Every server map in the file is processed:
  *  mcpServers, servers and each projects[path].mcpServers (~/.claude.json). */
+/** Drop repeated files (same path and content), keeping the first. */
+function uniqueFiles(files) {
+  const seen = new Set();
+  return files.filter(f => { const k = JSON.stringify([f.path, f.content]); return seen.has(k) ? false : (seen.add(k), true); });
+}
+
 export function lockdown(text, rules, opts = {}) {
   const { root, maps, key, duplicates } = parseConfig(text);
   const results = [];
@@ -1737,7 +1743,8 @@ export function lockdown(text, rules, opts = {}) {
     scopes: maps.map(m => m.label),
     codexToml: toCodexToml(tomlServers, { modes, disable, date: opts.date }),
     claudeSettings: claudeDeny(results),
-    files: results.flatMap(r => r.ctx.files)
+    // one copy of each file: every kubernetes-mcp-server entry points at the same TOML
+    files: uniqueFiles(results.flatMap(r => r.ctx.files))
   };
 }
 

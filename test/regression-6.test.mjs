@@ -182,3 +182,14 @@ test('C: azure-mcp is written with a stable pin, and @latest gets a warning', as
   const { res } = locked({ command: 'npx', args: ['-y', '@azure/mcp@3.0.0', 'server', 'start'] });
   assert.doesNotMatch(res.ctx.warnings.join(' '), /prerelease/);
 });
+
+test('E: the same generated file is listed once, not once per server', () => {
+  const servers = {};
+  for (let i = 0; i < 50; i++) servers['k' + i] = { command: 'npx', args: ['-y', `kubernetes-mcp-server@0.1.${i % 2}`] };
+  servers.old = { command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.60'] };
+  const r = lockdown(JSON.stringify({ mcpServers: servers }), rules);
+  assert.equal(r.results.filter(x => LOCKED.has(x.status)).length, 51);
+  assert.equal(r.files.length, 1);
+  assert.match(r.files[0].path, /kubernetes-mcp-readonly\.toml$/);
+  assert.equal(r.results[0].ctx.files.length, 1, 'each result still records its own file');
+});
