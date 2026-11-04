@@ -88,7 +88,7 @@
       "version": "0.7.9",
       "source": "https://github.com/grafana/mcp-grafana/releases/tag/v0.7.9",
       "older": "exit",
-      "why": "Go's flag package exits on an unknown flag, so a release without --disable-write refuses to start.",
+      "why": "Go's flag package exits on an unknown flag, so a release without --disable-write refuses to start. The older Python releases on PyPI (0.1.x) are refused by version instead.",
       "verified": "2026-11-03"
     },
     "value_flags": [
@@ -108,6 +108,20 @@
       "flag_patterns": [
         "^--disable-[a-z][a-z-]*$"
       ]
+    },
+    "min_version": {
+      "package": "mcp-grafana",
+      "version": "0.7.9",
+      "versions": {
+        "pypi": "1.0.0"
+      },
+      "only": [
+        "pypi"
+      ],
+      "reason": "On PyPI, releases before 1.0.0 (0.1.0 to 0.1.2, January 2025) are an older Python package without --disable-write. From 1.0.0 the PyPI package ships the current server."
+    },
+    "pin": {
+      "pypi": "2.2.0"
     }
   },
   "base_config": {

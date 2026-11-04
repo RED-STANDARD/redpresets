@@ -89,13 +89,16 @@
       "env": [
         "AZURE_MCP_COLLECT_TELEMETRY"
       ]
+    },
+    "pin": {
+      "npm": "3.0.0"
     }
   },
   "base_config": {
     "command": "npx",
     "args": [
       "-y",
-      "@azure/mcp@latest",
+      "@azure/mcp@3.0.0",
       "server",
       "start"
     ]

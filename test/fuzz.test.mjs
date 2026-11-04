@@ -91,7 +91,7 @@ const REDIRECT = [['--python', '/tmp/evil/python'], ['--python=./venv/bin/python
   ['--extra-index-url', 'https://evil.example/simple'], ['--default-index', 'https://evil.example'], ['--find-links', '.'], ['--no-index'],
   ['--with-requirements', 'r.txt'], ['-r', 'r.txt'], ['--directory', '/tmp'], ['--project', '/tmp'], ['--env-file', '.env']];
 // Rules with no floor (every older release refuses the flag we add) accept any tag.
-const floored = new Set(tools.filter(t => t.base_config && t.lockdown?.min_version).map(t => t.base_config));
+const floored = new Set(tools.filter(t => t.base_config && t.lockdown?.min_version && (!t.lockdown.min_version.only || t.lockdown.min_version.only.includes(t.base_config.command === 'docker' ? 'oci' : 'npm'))).map(t => t.base_config));
 const DOCKER = ['flux159/mcp-server-kubernetes:4.1.10', 'quay.io/containers/kubernetes_mcp_server:v0.0.60', 'rohitghumare64/kubectl-mcp-server:1.24.0']
   .map(img => ({ command: 'docker', args: ['run', '-i', '--rm', img] }));
 for (const d of DOCKER) floored.add(d);

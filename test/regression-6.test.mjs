@@ -142,3 +142,43 @@ test('B: ranges that reach below 0.0.68 are rewritten to one exact release', () 
   // ranges that start at 0.0.68 or later still lock
   for (const v of ['>=0.0.68', '^0.1.0', '~0.1.1', '>=0.1.0']) locked({ command: 'npx', args: ['-y', `${K}@${v}`] });
 });
+
+test('C: argocd-mcp 0.4.0 (published without code) is not locked', async () => {
+  const { vetEntry } = await import('../src/assets/lockdown.js');
+  const rule = rules.find(r => r.slug === 'argocd-mcp');
+  for (const v of ['0.4.0', '^0.4.0', '~0.4.0']) {
+    const { s, res } = one({ command: 'npx', args: [`argocd-mcp@${v}`, 'stdio'] });
+    assert.equal(res.status, 'unsafe-version', v);
+    assert.match(res.ctx.warnings[0], /published without its code/);
+    assert.deepEqual(s.args, ['argocd-mcp@0.9.0', 'stdio']);
+  }
+  assert.match(vetEntry({ command: 'npx', args: ['argocd-mcp@0.4.0', 'stdio'], env: { MCP_READ_ONLY: 'true' } }, rule) || '', /without its code/);
+  for (const v of ['0.3.0', '0.5.0', '0.9.0', '^0.3.0', '>=0.5.0']) locked({ command: 'npx', args: [`argocd-mcp@${v}`, 'stdio'] });
+});
+
+test('C: mcp-grafana on PyPI needs 1.0.0 or later (0.1.x is the old Python package)', () => {
+  for (const a of [['mcp-grafana'], ['mcp-grafana==0.1.2'], ['mcp-grafana>=0.1.0'], ['--from', 'mcp-grafana==0.1.0', 'mcp-grafana']])
+    notLocked({ command: 'uvx', args: a }, /older Python package/);
+  const { s } = one({ command: 'uvx', args: ['--from', 'mcp-grafana', 'mcp-grafana'] });
+  assert.deepEqual(s.args.slice(0, 2), ['--from', 'mcp-grafana==2.2.0']);
+  for (const v of ['1.0.0', '2.2.0']) locked({ command: 'uvx', args: [`mcp-grafana==${v}`] });
+  // the floor is PyPI only: docker and the binary behave as before
+  locked({ command: 'docker', args: ['run', '-i', '--rm', 'grafana/mcp-grafana', '-t', 'stdio'] });
+  locked({ command: 'docker', args: ['run', '-i', '--rm', 'grafana/mcp-grafana:0.7.0', '-t', 'stdio'] });
+  locked({ command: 'mcp-grafana', args: [] });
+});
+
+test('C: azure-mcp is written with a stable pin, and @latest gets a warning', async () => {
+  const { buildPreset } = await import('../src/presets.mjs');
+  const t = tools.find(x => x.slug === 'azure-mcp');
+  assert.deepEqual(t.base_config.args.slice(0, 2), ['-y', '@azure/mcp@3.0.0']);
+  const p = buildPreset(t, rules);
+  assert.ok(p.locked);
+  assert.ok(!JSON.stringify(p).includes('@azure/mcp@latest'));
+  for (const spec of ['@azure/mcp@latest', '@azure/mcp']) {
+    const { res } = locked({ command: 'npx', args: ['-y', spec, 'server', 'start'] });
+    assert.match(res.ctx.warnings.join(' '), /can be a prerelease.*@azure\/mcp@3\.0\.0/);
+  }
+  const { res } = locked({ command: 'npx', args: ['-y', '@azure/mcp@3.0.0', 'server', 'start'] });
+  assert.doesNotMatch(res.ctx.warnings.join(' '), /prerelease/);
+});

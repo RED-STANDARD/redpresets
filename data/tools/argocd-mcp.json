@@ -71,7 +71,10 @@
     "min_version": {
       "package": "argocd-mcp",
       "version": "0.3.0",
-      "reason": "Releases before 0.3.0 have no MCP_READ_ONLY switch, so delete_application and sync_application stay on. (0.4.0 was published without its code, so pick 0.5.0 or later.)"
+      "reason": "Releases before 0.3.0 have no MCP_READ_ONLY switch, so delete_application and sync_application stay on.",
+      "broken": {
+        "0.4.0": "was published without its code, so it can't start. Pick 0.5.0 or later."
+      }
     },
     "pin": {
       "npm": "0.9.0"

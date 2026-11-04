@@ -148,7 +148,7 @@ test('N8: runner flags go after the executable (uvx --from, npx -p)', () => {
   ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve'] }));
   assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server@2.0.0', 'kubectl-mcp-server', 'serve', '--read-only'], 'unpinned -p gets the version floor');
   ({ s } = one({ command: 'uvx', args: ['--from=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
-  assert.deepEqual(s.args, ['--from=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
+  assert.deepEqual(s.args, ['--from=mcp-grafana==2.2.0', 'mcp-grafana', '--disable-write', '-t', 'stdio'], 'unpinned PyPI form gets the checked pin (review 6 C)');
   // the npm package has no kubectl-mcp command, and mcp-grafana is not an npm package of the project
   assertGuarded({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp', 'serve'] });
   assertGuarded({ command: 'npx', args: ['--package=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] });

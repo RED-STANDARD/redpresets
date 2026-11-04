@@ -36,7 +36,7 @@ test('1: a name only counts on the registry it was verified on', () => {
   guarded({ command: 'pipx', args: ['run', 'kubernetes-mcp-server-evil'] });
   // the verified forms still lock
   locked({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@4.1.10'] });
-  locked({ command: 'uvx', args: ['mcp-grafana'] });
+  locked({ command: 'uvx', args: ['mcp-grafana==2.2.0'] });
   locked({ command: 'uvx', args: ['kubernetes-mcp-server@0.0.60'] });
   locked({ command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.60'] });
 });
@@ -129,7 +129,8 @@ test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server'
 
 test('3: every preset pins at or above its floor, and the diff marks the pin', async () => {
   const { buildPreset } = await import('../src/presets.mjs');
-  for (const t of tools.filter(x => x.lockdown?.min_version && x.base_config)) {
+  // min_version.only: a floor for some registries only (mcp-grafana: PyPI), so a docker preset has no pin
+  for (const t of tools.filter(x => x.lockdown?.min_version && x.base_config && !(x.lockdown.min_version.only && x.base_config.command === 'docker'))) {
     const p = buildPreset(t, rules);
     assert.ok(p.locked, `${t.slug} preset → ${p.status}`);
     assert.notEqual(p.claude.includes(`"${t.lockdown.min_version.package}"`), true, `${t.slug} preset is pinned`);

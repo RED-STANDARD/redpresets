@@ -36,7 +36,14 @@ export function switchProblems(t) {
     out.push(`no min_version, but releases before ${ms.version} can start without the read-only switch: add min_version >= ${ms.version}`);
     return out;
   }
+  const only = Array.isArray(mv.only) ? mv.only : null;
+  if (only && only.some(e => !ECOS.includes(e) && e !== 'exe')) out.push(`min_version.only ${only.join(', ')} names an unknown ecosystem`);
   for (const eco of new Set(forms.map(f => f.type))) {
+    if (only && !only.includes(eco)) {
+      // no floor here: only fine when such releases refuse to start without the switch
+      if (ms.older !== 'exit') out.push(`min_version.only leaves ${eco} without a floor, but releases before ${ms.version} start without the read-only switch`);
+      continue;
+    }
     const floor = mv.versions?.[eco] || mv.version;
     const need = ms.versions?.[eco] || ms.version;
     if (cmpVer(floor, need) < 0) out.push(`min_version ${floor} (${eco}) is below min_version_with_switch ${need}`);

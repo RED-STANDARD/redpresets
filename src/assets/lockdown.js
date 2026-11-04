@@ -1255,7 +1255,7 @@ export function vetEntry(entry, rule) {
   if (!req.bool.size && !req.value.size && !req.setEnv.size && !req.removeEnv.size && !req.absent.size) return `we don't know a read-only switch for ${rule.name} run this way`;
   // version floor (CVE fixes)
   const mv0 = rule.min_version;
-  if (mv0) {
+  if (mv0 && floorApplies(mv0, s.kind === 'docker' ? 'oci' : s.kind === 'runner' ? ecoOf(s.runner) : 'exe')) {
     const mv = { ...mv0, version: floorOf(mv0, s.kind === 'docker' ? 'oci' : s.kind === 'runner' ? ecoOf(s.runner) : '') };
     if (s.kind === 'docker') {
       const ref = imageRef(s.image);
@@ -1332,6 +1332,10 @@ function exactBelow(pin, ver) {
   const v = exactVersion(pin);
   return !!v && cmpVersion(v, ver) < 0;
 }
+/** min_version.only limits the floor to some ecosystems (npm, pypi, oci, exe). */
+function floorApplies(mv, eco) {
+  return !mv.only || mv.only.includes(eco);
+}
 /** The exact release we write when a pin must change: the rule's checked pin for that
  *  ecosystem when it meets the floor, else the floor itself. */
 function pinTarget(rule, eco, floor) {
@@ -1360,6 +1364,9 @@ function versionVerdict(pin, min, mv = {}) {
   if (v.pre) return { ok: false, why: `${s} is a prerelease.` };
   const base = (range ? range[2] : s).replace(/^v/, '');
   if (cmpVersion(base, min) < 0) return { ok: false, why: `Pinned to ${base}${range ? ' (or a later version in that range)' : ''}.` };
+  // broken: single releases at or above the floor that don't work (e.g. published without code).
+  // A ^0.x or ~ range stays inside that minor line, so it can only ever install the broken release too.
+  if (mv.broken?.[base] && (exactVersion(pin) || (range && range[1] !== '>=' && (range[1] === '~' || /^v?0\./.test(base))))) return { ok: false, own: true, why: `${base} ${mv.broken[base]}` };
   // ranges_from: a range that reaches back below this release can run one of those
   // releases from a cache, so only an exact pin is safe there.
   if (mv.ranges_from && !exactVersion(pin) && cmpVersion(base, mv.ranges_from) < 0)
@@ -1437,7 +1444,8 @@ export function lockServer(name, original, rules, opts = {}) {
   if (isObj(entry.env) && !Object.keys(entry.env).length && !(isObj(original.env))) delete entry.env;
   if (isObj(entry.env) && !Object.keys(entry.env).length && isObj(original.env) && Object.keys(original.env).length) delete entry.env;
   let unsafe = null;
-  if (rule.min_version && applied && transport !== 'http' && transport !== 'proxy') {
+  const launchEco = transport === 'docker' ? 'oci' : launch.kind === 'runner' ? ecoOf(launch.runner) : 'exe';
+  if (rule.min_version && floorApplies(rule.min_version, launchEco) && applied && transport !== 'http' && transport !== 'proxy') {
     const mv0 = rule.min_version;
     const pin = versionPin(entry, transport, mv0.package, ctx.image, launch);
     const mv = { ...mv0, version: floorOf(mv0, pin?.kind === 'docker' ? 'oci' : pin?.eco) };
@@ -1459,7 +1467,7 @@ export function lockServer(name, original, rules, opts = {}) {
       ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
     } else if (!verdict.ok) {
       unsafe = verdict.own
-        ? `${verdict.why} We deny this server until it runs one exact release.`
+        ? `${verdict.why} We deny this server until it runs ${mv0.ranges_from ? 'one exact release' : 'a release we checked'}.`
         : `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
       // One exact release, never a range: a range lets npx or uvx reuse an old cached copy,
       // and ">" in an argument is a redirect when a Windows client starts the server through cmd.exe.
@@ -1472,10 +1480,20 @@ export function lockServer(name, original, rules, opts = {}) {
       } else if (pin && pin.kind === 'pkg') {
         unsafe += ` Install one exact release, for example: uvx --from "${pin.name}==${exact}" <command>.`;
       } else if (pin && pin.kind === 'docker') {
-        unsafe += verdict.own ? ` Change the image tag to one exact release (x.y.z), ${mv0.ranges_from} or later.` : ` Change the image tag to ${mv.version} or later.`;
+        unsafe += verdict.own && mv0.ranges_from ? ` Change the image tag to one exact release (x.y.z), ${mv0.ranges_from} or later.` : ` Change the image tag to ${pinTarget(rule, 'oci', mv.version)} or later.`;
       } else {
         unsafe += ` Check it with the program's --version, or run it through ${(rule.ids?.npm || [])[0] ? 'npx' : 'uvx'} with a pinned version.`;
       }
+    }
+  }
+  // A checked pin and no floor here: an unpinned or @latest launch runs whatever the
+  // registry calls latest today, which can be a prerelease. Say which release we checked.
+  if (!unsafe && applied && launch.kind === 'runner' && rule.pin?.[launchEco] && !(rule.min_version && floorApplies(rule.min_version, launchEco))) {
+    const names = new Set((rule.ids?.[launchEco] || []).map(x => normPkg(x.name)));
+    const p = launch.pkgs.find(x => names.has(normPkg(x.name)));
+    if (p && (!p.spec || p.spec === 'latest')) {
+      const want = `${p.raw}${launchEco === 'npm' ? '@' : '=='}${rule.pin[launchEco]}`;
+      ctx.warnings.push(`${p.raw}${p.spec ? '@' + p.spec : ''} runs whatever the registry calls latest today, which can be a prerelease or an old cached copy. We checked ${want}; pin it (or a later stable release) to run a known release.`);
     }
   }
   // keep_flag: releases from dropped_in on stop on the flag. Keep it only when the pin

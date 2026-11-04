@@ -24,6 +24,8 @@ test('switch-check: a floor below the switch version fails', () => {
   const s = get('argocd-mcp'); delete s.lockdown.min_version;
   assert.match(switchProblems(s).join(), /add min_version >= 0\.3\.0/);
   const e = get('mcp-grafana'); e.lockdown.min_version_with_switch.older = 'ignored';
+  assert.match(switchProblems(e).join(), /only leaves oci without a floor/);
+  delete e.lockdown.min_version;
   assert.match(switchProblems(e).join(), /add min_version/);
   const u = get('argocd-mcp'); u.lockdown.min_version_with_switch.source = 'http://x';
   assert.match(switchProblems(u).join(), /https/);
