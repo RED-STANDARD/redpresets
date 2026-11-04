@@ -148,12 +148,12 @@
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
   "stats": {
-    "stars": 2189,
-    "latest_release": "v0.0.69",
-    "release_date": "2026-10-23",
-    "last_push": "2026-10-27",
+    "stars": 2219,
+    "latest_release": "v0.1.1",
+    "release_date": "2026-10-29",
+    "last_push": "2026-11-03",
     "archived": false,
-    "fetched": "2026-10-27"
+    "fetched": "2026-11-03"
   },
   "gotchas": [
     "Exposes pod exec and resource create/delete tools unless read-only is set.",
@@ -185,6 +185,11 @@
     {
       "claim": "v0.0.68 CLI accepts only --version, --config and --config-dir",
       "url": "https://github.com/containers/kubernetes-mcp-server/blob/v0.0.68/pkg/kubernetes-mcp-server/cmd/root.go",
+      "checked": "2026-11-03"
+    },
+    {
+      "claim": "Latest release v0.1.1, published 2026-10-29",
+      "url": "https://github.com/containers/kubernetes-mcp-server/releases/tag/v0.1.1",
       "checked": "2026-11-03"
     }
   ],

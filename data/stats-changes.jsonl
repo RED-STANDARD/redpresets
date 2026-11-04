@@ -19,3 +19,4 @@
 {"date":"2026-10-27","slug":"signoz-mcp-server","flags":["new release: v0.15.0 → v0.16.0 (re-check read-only flags)"]}
 {"date":"2026-10-27","slug":"terraform-mcp-server","flags":["new release: v1.3.0 → v1.4.1 (re-check read-only flags)"]}
 {"date":"2026-10-27","slug":"trivy-mcp","flags":["stale: no push in 314 days — consider status \"stale\""]}
+{"date":"2026-11-03","slug":"kubernetes-mcp-server","flags":["new release: v0.0.69 → v0.1.1 (re-check read-only flags)"]}
