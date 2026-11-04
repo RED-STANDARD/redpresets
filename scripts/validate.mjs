@@ -4,7 +4,7 @@ import path from 'node:path';
 import { loadData, ROOT } from '../src/data.mjs';
 import { parseCsp } from '../src/csp.mjs';
 import { realDate, launchMode, siteChecks } from './launch-checks.mjs';
-import { switchProblems } from './switch-check.mjs';
+import { switchProblems, pinProblems } from './switch-check.mjs';
 
 const decode = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
@@ -59,6 +59,7 @@ for (const t of tools) {
       }
     }
     for (const p of switchProblems(t)) w(p);
+    for (const p of pinProblems(t)) w(p);
     for (const k of ['packages', 'bins', 'images']) if (ld.ids && k in ld.ids) w(`lockdown.ids.${k} is gone: list it in lockdown.identity.forms with evidence`);
   }
 }

@@ -109,14 +109,14 @@ test('3: version floors on argocd-mcp, kubectl-mcp-server and @last9/mcp-server'
     return res;
   };
   // below the floor: rewritten to the floor, still denied until re-checked
-  unsafe({ command: 'npx', args: ['argocd-mcp@0.2.0', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
-  unsafe({ command: 'npx', args: ['-y', '@last9/mcp-server@0.19.4'] }, ['-y', '@last9/mcp-server@>=0.20.0', '--read-only', '--allow-write-tools=']);
+  unsafe({ command: 'npx', args: ['argocd-mcp@0.2.0', 'stdio'] }, ['argocd-mcp@0.9.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['-y', '@last9/mcp-server@0.19.4'] }, ['-y', '@last9/mcp-server@0.22.0', '--read-only', '--allow-write-tools=']);
   unsafe({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.16.0', 'kubectl-mcp', 'serve'] },
-    ['--from', 'kubectl-mcp-server>=1.19.0', 'kubectl-mcp', 'serve', '--read-only']);
+    ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve', '--read-only']);
   // unpinned and @latest: we can't tell which version runs
-  unsafe({ command: 'npx', args: ['argocd-mcp', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
-  unsafe({ command: 'npx', args: ['argocd-mcp@latest', 'stdio'] }, ['argocd-mcp@>=0.3.0', 'stdio']);
-  unsafe({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@latest'] }, ['-y', 'mcp-server-kubernetes@>=4.1.10']);
+  unsafe({ command: 'npx', args: ['argocd-mcp', 'stdio'] }, ['argocd-mcp@0.9.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['argocd-mcp@latest', 'stdio'] }, ['argocd-mcp@0.9.0', 'stdio']);
+  unsafe({ command: 'npx', args: ['-y', 'mcp-server-kubernetes@latest'] }, ['-y', 'mcp-server-kubernetes@4.2.1']);
   // uvx kubectl-mcp-server runs a command the package doesn't have: identity first
   guarded({ command: 'uvx', args: ['kubectl-mcp-server@latest'] });
   // at or above the floor locks

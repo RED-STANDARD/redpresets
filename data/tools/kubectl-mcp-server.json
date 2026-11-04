@@ -106,6 +106,10 @@
       },
       "reason": "The read-only switch (MCP_SAFETY_MODE) first appears around 1.17; we ask for 1.19.0 on PyPI as a margin. On npm we ask for 2.0.0: the npm wrapper from 1.19.0 to 1.24.0 runs whatever kubectl_mcp_tool Python module is already installed, which can be an old release with write tools and no switch. 2.0.0 runs the PyPI release with the same version number."
     },
+    "pin": {
+      "npm": "2.0.0",
+      "pypi": "2.0.0"
+    },
     "min_version_with_switch": {
       "version": "1.17.0",
       "source": "https://github.com/rohitg00/kubectl-mcp-server/releases/tag/v1.17.0",
@@ -127,7 +131,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "kubectl-mcp-server@>=2.0.0"
+      "kubectl-mcp-server@2.0.0"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",

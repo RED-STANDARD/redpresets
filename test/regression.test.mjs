@@ -73,7 +73,7 @@ test('B3: last9 allow-write flags are removed and the env set safe', () => {
   assert.deepEqual(entry.env, { LAST9_API_TOKEN: 't', LAST9_READ_ONLY: 'true', LAST9_MCP_READ_ONLY: 'true', LAST9_ALLOW_WRITE_TOOLS: '', LAST9_MCP_ALLOW_WRITE_TOOLS: '' });
   assert.equal(result.status, 'locked');
   // Unpinned: the write flag goes and the version floor is pinned.
-  assert.deepEqual(one({ command: 'npx', args: ['-y', '@last9/mcp-server', '--allow-write-tools=create_alert'] }).entry.args, ['-y', '@last9/mcp-server@>=0.20.0', '--read-only', '--allow-write-tools=']);
+  assert.deepEqual(one({ command: 'npx', args: ['-y', '@last9/mcp-server', '--allow-write-tools=create_alert'] }).entry.args, ['-y', '@last9/mcp-server@0.22.0', '--read-only', '--allow-write-tools=']);
 });
 
 test('M1: grafana --enable-write-tools with a space-separated value', () => {
@@ -86,7 +86,7 @@ test('M2: mcp-server-kubernetes below 3.6.0, docker tags and prereleases are uns
     const r = run({ k8s: { command: 'npx', args: ['-y', pin] } });
     const res = r.results[0];
     assert.equal(res.status, 'unsafe-version', pin);
-    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@>=4.1.10'], 'pin rewritten');
+    assert.deepEqual(r.output.mcpServers.k8s.args, ['-y', 'mcp-server-kubernetes@4.2.1'], 'pin rewritten');
     assert.deepEqual(r.claudeSettings.permissions.deny, ['mcp__k8s']);
     assert.match(r.codexToml, /"prompt"/);
   }

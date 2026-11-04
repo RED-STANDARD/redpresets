@@ -1318,6 +1318,12 @@ function exactBelow(pin, ver) {
   else if ((pin.op !== '==' && pin.op !== '@') || !/^\d+\.\d+\.\d+$/.test(s)) return false;
   return cmpVersion(s.replace(/^v/, ''), ver) < 0;
 }
+/** The exact release we write when a pin must change: the rule's checked pin for that
+ *  ecosystem when it meets the floor, else the floor itself. */
+function pinTarget(rule, eco, floor) {
+  const p = rule.pin?.[eco];
+  return p && cmpVersion(p, floor) >= 0 ? p : floor;
+}
 const DOCKER_VER_TAG = /^v?\d+\.\d+(\.\d+)?$/;
 /** Decide whether a version spec is safe. Returns {ok, why}. */
 function versionVerdict(pin, min) {
@@ -1435,13 +1441,16 @@ export function lockServer(name, original, rules, opts = {}) {
       ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
     } else if (!verdict.ok) {
       unsafe = `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
+      // One exact release, never a range: a range lets npx or uvx reuse an old cached copy,
+      // and ">" in an argument is a redirect when a Windows client starts the server through cmd.exe.
+      const exact = pinTarget(rule, pin?.eco, mv.version);
       if (pin && pin.kind === 'pkg' && (pin.eco === 'npm' || pin.fromOpt)) {
         const before = entry.args[pin.index];
-        entry.args[pin.index] = `${pin.prefix}${pin.name}${pin.eco === 'npm' ? '@>=' : '>='}${mv.version}`;
+        entry.args[pin.index] = `${pin.prefix}${pin.name}${pin.eco === 'npm' ? '@' : '=='}${exact}`;
         ctx.changes.push(`Changed ${before} → ${entry.args[pin.index]}`);
-        unsafe += ` We rewrote the pin to ${entry.args[pin.index]}; restart the client so it installs it, then remove the deny rule.`;
+        unsafe += ` We rewrote the pin to ${entry.args[pin.index]}, a release we checked (later ones work too); restart the client so it installs it, then remove the deny rule.`;
       } else if (pin && pin.kind === 'pkg') {
-        unsafe += ` Install it with a version floor, for example: uvx --from "${pin.name}>=${mv.version}" <command>.`;
+        unsafe += ` Install one exact release, for example: uvx --from "${pin.name}==${exact}" <command>.`;
       } else if (pin && pin.kind === 'docker') {
         unsafe += ` Change the image tag to ${mv.version} or later.`;
       } else {
@@ -1707,7 +1716,7 @@ export function rulesFromTools(tools) {
     default_class: t.labels.default_class, flags: t.labels.flags,
     readonly_mode: t.readonly.mode, readonly_summary: t.readonly.summary.replace(/`/g, ''),
     credential: t.credential_layer.replace(/`/g, ''),
-    priority: t.lockdown.priority, ids: idsOf(t.lockdown), actions: t.lockdown.actions, min_version: t.lockdown.min_version || null,
+    priority: t.lockdown.priority, ids: idsOf(t.lockdown), actions: t.lockdown.actions, min_version: t.lockdown.min_version || null, pin: t.lockdown.pin || null,
     subcommands: t.lockdown.subcommands || [], subcommand_required: !!t.lockdown.subcommand_required, value_flags: t.lockdown.value_flags || [],
     flag_style: t.lockdown.flag_style || 'posix', refuse_args: t.lockdown.refuse_args || [],
     vet: t.lockdown.vet || {}

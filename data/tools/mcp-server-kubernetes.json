@@ -85,6 +85,9 @@
       "reason": "CVE-2026-46519 (fixed in 3.6.0): before 3.6.0 the restriction variables hid tools from the list but still let clients call them. 3.6.0 to 4.1.9 still let read-only mode switch the kubeconfig context (kubectl_context set) and pass file-reading output formats and extra kubectl flags through read tools; 4.1.10 (2026-10-26) blocks both. No advisory covers the 4.1.10 fixes: we read them in the published package.",
       "cve_fixed_in": "3.6.0"
     },
+    "pin": {
+      "npm": "4.2.1"
+    },
     "min_version_with_switch": {
       "version": "2.5.0",
       "source": "https://github.com/Flux159/mcp-server-kubernetes/releases/tag/v2.5.0",
@@ -106,7 +109,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "mcp-server-kubernetes@^4.1.10"
+      "mcp-server-kubernetes@4.2.1"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",

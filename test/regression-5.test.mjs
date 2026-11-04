@@ -58,7 +58,7 @@ test('1: kubernetes-mcp-server needs 0.0.44 for read_only in TOML', () => {
   for (const a of [['-y', 'kubernetes-mcp-server@0.0.43', '--read-only'], ['-y', 'kubernetes-mcp-server@0.0.20', '--read-only'], ['-y', 'kubernetes-mcp-server@latest'], ['-y', 'kubernetes-mcp-server']]) {
     const { s, res } = one({ command: 'npx', args: a });
     assert.equal(res.status, 'unsafe-version', a.join(' '));
-    assert.ok(s.args.includes('kubernetes-mcp-server@>=0.0.44'), 'pin rewritten to the floor');
+    assert.ok(s.args.includes('kubernetes-mcp-server@0.1.1'), 'pin rewritten to one exact checked release');
   }
   for (const a of [['kubernetes-mcp-server==0.0.43', '--read-only'], ['kubernetes-mcp-server@latest']]) assert.equal(status({ command: 'uvx', args: a }), 'unsafe-version');
   assert.equal(status({ command: 'kubernetes-mcp-server', args: ['--read-only'] }), 'unsafe-version');
@@ -97,9 +97,9 @@ test('1: the user\'s --read-only is kept where it still works, never weakened', 
   }
 });
 
-test('1: the tool page base config is pinned at the floor', () => {
+test('1: the tool page base config pins one exact release', () => {
   const t = tools.find(x => x.slug === 'kubernetes-mcp-server');
-  assert.deepEqual(t.base_config.args, ['-y', 'kubernetes-mcp-server@>=0.0.44']);
+  assert.deepEqual(t.base_config.args, ['-y', 'kubernetes-mcp-server@0.1.1']);
   assert.equal(status(t.base_config), 'locked');
 });
 
@@ -115,13 +115,13 @@ test('review 5 item 3: mcp-server-kubernetes needs 4.1.10 and empties ALLOWED_TO
   assert.ok(s.args.includes('ALLOWED_TOOLS=') && !s.args.some(a => /^ALLOWED_TOOLS=./.test(a)));
   // the unpinned form is rewritten to the new floor
   const u = one({ command: 'npx', args: ['-y', 'mcp-server-kubernetes'] });
-  assert.deepEqual(u.s.args, ['-y', 'mcp-server-kubernetes@>=4.1.10']);
+  assert.deepEqual(u.s.args, ['-y', 'mcp-server-kubernetes@4.2.1']);
 });
 
 test('review 5 item 4: kubectl-mcp-server needs npm 2.0.0 but PyPI 1.19.0', () => {
   for (const v of ['1.19.0', '1.24.0', '^1.19.0', '>=1.19.0']) assert.equal(status({ command: 'npx', args: ['-y', `kubectl-mcp-server@${v}`] }), 'unsafe-version', v);
   const u = one({ command: 'npx', args: ['-y', 'kubectl-mcp-server@1.24.0'] });
-  assert.deepEqual(u.s.args.slice(0, 2), ['-y', 'kubectl-mcp-server@>=2.0.0']);
+  assert.deepEqual(u.s.args.slice(0, 2), ['-y', 'kubectl-mcp-server@2.0.0']);
   for (const v of ['2.0.0', '^2.0.0', '>=2.0.0']) locked({ command: 'npx', args: ['-y', `kubectl-mcp-server@${v}`] });
   locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.19.0', 'kubectl-mcp', 'serve'] });
   locked({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.24.0', 'kubectl-mcp', 'serve'] });

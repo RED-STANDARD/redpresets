@@ -124,6 +124,10 @@
       "version": "0.0.44",
       "reason": "read_only in the --config TOML file first works in 0.0.44 (2025-07-02). 0.0.43 and earlier read --config but ignore read_only, so the server would allow writes."
     },
+    "pin": {
+      "npm": "0.1.1",
+      "pypi": "0.1.1"
+    },
     "min_version_with_switch": {
       "version": "0.0.44",
       "source": "https://github.com/containers/kubernetes-mcp-server/compare/v0.0.43...v0.0.44",
@@ -135,7 +139,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "kubernetes-mcp-server@>=0.0.44"
+      "kubernetes-mcp-server@0.1.1"
     ]
   },
   "credential_layer": "Bind the kubeconfig/service account the agent uses to a read-only ClusterRole (e.g. the built-in `view` role). `view` excludes Secrets; do not grant `get secrets` to agents.",
@@ -150,7 +154,7 @@
   "gotchas": [
     "Exposes pod exec and resource create/delete tools unless read-only is set.",
     "If you already pass `--config`, add `read_only = true` to that file instead.",
-    "Needs 0.0.44 or later: 0.0.43 and earlier read `--config` but ignore `read_only`. We pin `kubernetes-mcp-server@>=0.0.44`.",
+    "Needs 0.0.44 or later: 0.0.43 and earlier read `--config` but ignore `read_only`. We pin one exact release, `kubernetes-mcp-server@0.1.1`, so `npx` can't reuse an older cached copy.",
     "0.0.44 to 0.0.67 also honour `--read-only`, so we keep yours on an exact pin below 0.0.68. 0.0.68 and later stop on it, so we drop it from open ranges and `latest`."
   ],
   "sources": [

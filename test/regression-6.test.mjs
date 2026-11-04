@@ -61,3 +61,44 @@ test('A: a config file or non-empty allow list in args is not accepted as locked
   assert.equal(res.status, 'locked');
   notLocked({ ...ok, env: { ...base, LAST9_CONFIG: '/tmp/l9.json' } });
 });
+
+const META = /[<>|&^%]/;
+test('D: pins we write are one exact release with no cmd.exe redirect characters', () => {
+  const cases = [
+    [{ command: 'npx', args: ['argocd-mcp@0.2.0', 'stdio'] }, 'argocd-mcp@0.9.0'],
+    [{ command: 'npx', args: ['-y', '@last9/mcp-server'] }, '@last9/mcp-server@0.22.0'],
+    [{ command: 'npx', args: ['-y', 'kubectl-mcp-server@latest'] }, 'kubectl-mcp-server@2.0.0'],
+    [{ command: 'npx', args: ['-y', 'mcp-server-kubernetes@4.0.0'] }, 'mcp-server-kubernetes@4.2.1'],
+    [{ command: 'npx', args: ['-y', 'kubernetes-mcp-server@0.0.40'] }, 'kubernetes-mcp-server@0.1.1'],
+    [{ command: 'uvx', args: ['--from', 'kubectl-mcp-server==1.16.0', 'kubectl-mcp', 'serve'] }, 'kubectl-mcp-server==2.0.0'],
+    [{ command: 'uvx', args: ['--from', 'kubernetes-mcp-server', 'kubernetes-mcp-server'] }, 'kubernetes-mcp-server==0.1.1']
+  ];
+  for (const [entry, want] of cases) {
+    const { s, res } = one(entry);
+    assert.equal(res.status, 'unsafe-version', JSON.stringify(entry));
+    assert.ok(s.args.includes(want), `${JSON.stringify(s.args)} has ${want}`);
+    assert.ok(!s.args.some(a => META.test(a)), JSON.stringify(s.args));
+    // The rewritten pin locks on the next paste.
+    assert.ok(LOCKED.has(relock(s)), `${JSON.stringify(s)} → ${relock(s)}`);
+  }
+  // The uvx hint names an exact release too.
+  const { res } = one({ command: 'uvx', args: ['kubernetes-mcp-server@0.0.40'] });
+  assert.match(res.ctx.warnings.join(' '), /==0\.1\.1/);
+  assert.doesNotMatch(res.ctx.warnings.join(' '), />=/);
+});
+
+test('D: no tool page config contains a cmd.exe redirect, and validate catches one', async () => {
+  const { pinProblems } = await import('../scripts/switch-check.mjs');
+  for (const t of tools) {
+    assert.deepEqual(pinProblems(t), [], t.slug);
+    if (!t.base_config) continue;
+    for (const a of [t.base_config.command, ...(t.base_config.args || [])]) assert.ok(!META.test(a), `${t.slug}: ${a}`);
+  }
+  const k = structuredClone(tools.find(t => t.slug === 'kubernetes-mcp-server'));
+  k.base_config.args = ['-y', 'kubernetes-mcp-server@>=0.0.44'];
+  assert.match(pinProblems(k).join(), /cmd\.exe/);
+  k.lockdown.pin = { npm: '0.0.40' };
+  assert.match(pinProblems(k).join(), /below the floor/);
+  k.lockdown.pin = { npm: '0.2.0-beta.1' };
+  assert.match(pinProblems(k).join(), /exact stable/);
+});

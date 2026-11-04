@@ -44,3 +44,25 @@ export function switchProblems(t) {
   if (!forms.length && cmpVer(mv.version, ms.version) < 0) out.push(`min_version ${mv.version} is below min_version_with_switch ${ms.version}`);
   return out;
 }
+
+// Characters cmd.exe treats as redirects, pipes or escapes. A Windows client that starts
+// the server through cmd.exe would act on them, so a pin we write must not contain any.
+export const SHELL_META = /[<>|&^%]/;
+
+/** lockdown.pin: the exact stable release we write when a pin must change. */
+export function pinProblems(t) {
+  const ld = t.lockdown;
+  const out = [];
+  for (const [i, a] of [t.base_config?.command, ...(t.base_config?.args || [])].entries())
+    if (typeof a === 'string' && SHELL_META.test(a)) out.push(`base_config ${i ? 'args[' + (i - 1) + ']' : 'command'} ${JSON.stringify(a)} has a character cmd.exe treats specially (< > | & ^ %): pin one exact release`);
+  if (!ld?.pin) return out;
+  const forms = new Set((ld.identity?.forms || []).map(f => f.type));
+  for (const [eco, v] of Object.entries(ld.pin)) {
+    if (!['npm', 'pypi'].includes(eco)) { out.push(`lockdown.pin.${eco}: only npm and pypi pins are written`); continue; }
+    if (!forms.has(eco)) out.push(`lockdown.pin.${eco}: the rule has no ${eco} install form`);
+    if (!/^\d+\.\d+\.\d+$/.test(v)) { out.push(`lockdown.pin.${eco} ${v} is not an exact stable x.y.z`); continue; }
+    const floor = ld.min_version ? (ld.min_version.versions?.[eco] || ld.min_version.version) : ld.min_version_with_switch?.version;
+    if (floor && cmpVer(v, floor) < 0) out.push(`lockdown.pin.${eco} ${v} is below the floor ${floor}`);
+  }
+  return out;
+}

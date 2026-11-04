@@ -146,7 +146,7 @@ test('N8: runner flags go after the executable (uvx --from, npx -p)', () => {
   ({ s } = one({ command: 'uvx', args: ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve'] }));
   assert.deepEqual(s.args, ['--from', 'kubectl-mcp-server==2.0.0', 'kubectl-mcp', 'serve', '--read-only']);
   ({ s } = one({ command: 'npx', args: ['-p', 'kubectl-mcp-server', 'kubectl-mcp-server', 'serve'] }));
-  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server@>=2.0.0', 'kubectl-mcp-server', 'serve', '--read-only'], 'unpinned -p gets the version floor');
+  assert.deepEqual(s.args, ['-p', 'kubectl-mcp-server@2.0.0', 'kubectl-mcp-server', 'serve', '--read-only'], 'unpinned -p gets the version floor');
   ({ s } = one({ command: 'uvx', args: ['--from=mcp-grafana', 'mcp-grafana', '-t', 'stdio'] }));
   assert.deepEqual(s.args, ['--from=mcp-grafana', 'mcp-grafana', '--disable-write', '-t', 'stdio']);
   // the npm package has no kubectl-mcp command, and mcp-grafana is not an npm package of the project

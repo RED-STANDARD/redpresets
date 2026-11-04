@@ -95,6 +95,9 @@
       "version": "0.20.0",
       "reason": "LAST9_MCP_READ_ONLY first appears in 0.20.0. Older releases ignore it."
     },
+    "pin": {
+      "npm": "0.22.0"
+    },
     "min_version_with_switch": {
       "version": "0.20.0",
       "source": "https://github.com/last9/last9-mcp-server/releases/tag/v0.20.0",
@@ -111,7 +114,7 @@
     "command": "npx",
     "args": [
       "-y",
-      "@last9/mcp-server@>=0.20.0"
+      "@last9/mcp-server@0.22.0"
     ]
   },
   "credential_layer": "Use a read-only Last9 token.",
