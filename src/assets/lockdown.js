@@ -1262,11 +1262,19 @@ export function vetEntry(entry, rule) {
       if (!ref || ref.digest) return 'the image is pinned by digest, so we can\'t tell the version';
       const tag = ref.tag;
       if (!tag || tag === 'latest') { if (s.pulls.length !== 1 || s.pulls[0] !== 'always') return `an untagged image needs --pull=always, or it can be an old local copy older than ${mv.version}`; }
-      else if (versionVerdict({ kind: 'docker', spec: tag }, mv.version).ok !== true) return `image tag ${tag} may be older than ${mv.version}`;
+      else { const v = versionVerdict({ kind: 'docker', spec: tag }, mv.version, mv0); if (v.ok !== true) return v.own ? v.why : `image tag ${tag} may be older than ${mv.version}`; }
     } else if (s.kind === 'runner') {
       if (normPkg(s.pkg.name) !== normPkg(mv.package)) return `we can't tell which version of ${mv.package} runs`;
-      if (versionVerdict({ kind: 'pkg', ...s.pkg }, mv.version).ok !== true) return `${s.pkg.name}${s.pkg.op || '@'}${s.pkg.spec || '(no version)'} may be older than ${mv.version}`;
+      const v = versionVerdict({ kind: 'pkg', eco: ecoOf(s.runner), ...s.pkg }, mv.version, mv0);
+      if (v.ok !== true) return v.own ? v.why : `${s.pkg.name}${s.pkg.op || '@'}${s.pkg.spec || '(no version)'} may be older than ${mv.version}`;
     } else return `we can't tell which version of ${mv.package} is installed`;
+  }
+  // A flag that releases before dropped_in need (keep_flag add_below).
+  for (const a of rule.actions || []) {
+    if (a.type !== 'keep_flag' || !a.add_below || !a.dropped_in || (a.when && a.when !== transport)) continue;
+    const ref = s.kind === 'docker' ? imageRef(s.image) : null;
+    const pin = s.kind === 'docker' ? (ref ? { kind: 'docker', spec: ref.tag, digest: !!ref.digest } : null) : s.kind === 'runner' ? { kind: 'pkg', eco: ecoOf(s.runner), ...s.pkg } : null;
+    if (pin && exactBelow(pin, a.dropped_in) && !srv.includes(a.flag)) return `${a.flag} is missing, and releases before ${a.dropped_in} need it`;
   }
   return null;
 }
@@ -1310,13 +1318,19 @@ function versionPin(entry, transport, pkg, image, launch) {
   return { index: p.i, kind: 'pkg', eco: ecoOf(launch.runner), name: p.raw, op: p.op, spec: p.spec, prefix: arg.slice(0, arg.length - p.tok.length), fromOpt: !!p.fromOpt };
 }
 
-/** True when the pin names one release (npm x.y.z or ^0.0.z, pypi ==x.y.z, docker tag x.y.z) older than `ver`. */
-function exactBelow(pin, ver) {
+/** The one release a pin names (npm x.y.z or ^0.0.z, pypi ==x.y.z, docker tag x.y.z), or null for a range. */
+function exactVersion(pin) {
+  if (!pin) return null;
   let s = pin.spec || '';
-  if (pin.kind === 'docker') { if (pin.digest || !/^v?\d+\.\d+\.\d+$/.test(s)) return false; }
-  else if (pin.eco === 'npm') { if (/^\^0\.0\.\d+$/.test(s)) s = s.slice(1); if (pin.op !== '@' || !/^v?\d+\.\d+\.\d+$/.test(s)) return false; }
-  else if ((pin.op !== '==' && pin.op !== '@') || !/^\d+\.\d+\.\d+$/.test(s)) return false;
-  return cmpVersion(s.replace(/^v/, ''), ver) < 0;
+  if (pin.kind === 'docker') { if (pin.digest || !/^v?\d+\.\d+\.\d+$/.test(s)) return null; }
+  else if (pin.eco === 'npm') { if (/^\^0\.0\.\d+$/.test(s)) s = s.slice(1); if (pin.op !== '@' || !/^v?\d+\.\d+\.\d+$/.test(s)) return null; }
+  else if ((pin.op !== '==' && pin.op !== '@') || !/^\d+\.\d+\.\d+$/.test(s)) return null;
+  return s.replace(/^v/, '');
+}
+/** True when the pin names one release older than `ver`. */
+function exactBelow(pin, ver) {
+  const v = exactVersion(pin);
+  return !!v && cmpVersion(v, ver) < 0;
 }
 /** The exact release we write when a pin must change: the rule's checked pin for that
  *  ecosystem when it meets the floor, else the floor itself. */
@@ -1326,7 +1340,7 @@ function pinTarget(rule, eco, floor) {
 }
 const DOCKER_VER_TAG = /^v?\d+\.\d+(\.\d+)?$/;
 /** Decide whether a version spec is safe. Returns {ok, why}. */
-function versionVerdict(pin, min) {
+function versionVerdict(pin, min, mv = {}) {
   if (!pin) return { ok: false, why: 'We can\'t tell which version this command is.' };
   let s = pin.spec;
   if (pin.kind === 'docker') {
@@ -1346,6 +1360,10 @@ function versionVerdict(pin, min) {
   if (v.pre) return { ok: false, why: `${s} is a prerelease.` };
   const base = (range ? range[2] : s).replace(/^v/, '');
   if (cmpVersion(base, min) < 0) return { ok: false, why: `Pinned to ${base}${range ? ' (or a later version in that range)' : ''}.` };
+  // ranges_from: a range that reaches back below this release can run one of those
+  // releases from a cache, so only an exact pin is safe there.
+  if (mv.ranges_from && !exactVersion(pin) && cmpVersion(base, mv.ranges_from) < 0)
+    return { ok: false, own: true, why: `"${pin.spec}" is a range, so ${pin.kind === 'docker' ? 'the tag can point at' : 'npx or uvx can run a cached copy of'} any release in it from ${base} up. ${mv.ranges_reason || ''}`.trim() };
   return { ok: true, why: '' };
 }
 
@@ -1423,7 +1441,7 @@ export function lockServer(name, original, rules, opts = {}) {
     const mv0 = rule.min_version;
     const pin = versionPin(entry, transport, mv0.package, ctx.image, launch);
     const mv = { ...mv0, version: floorOf(mv0, pin?.kind === 'docker' ? 'oci' : pin?.eco) };
-    const verdict = versionVerdict(pin, mv.version);
+    const verdict = versionVerdict(pin, mv.version, mv0);
     if (verdict.ok === 'pull') {
       // Only --pull=always guarantees a fresh image: replace never/missing and duplicates.
       const a = entry.args;
@@ -1440,7 +1458,9 @@ export function lockServer(name, original, rules, opts = {}) {
       }
       ctx.warnings.push(`Needs ${mv.version} or later: ${mv.reason}`);
     } else if (!verdict.ok) {
-      unsafe = `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
+      unsafe = verdict.own
+        ? `${verdict.why} We deny this server until it runs one exact release.`
+        : `${verdict.why} ${mv.reason} Until you run ${mv.version} or later, the read-only switch is not enforced, so we deny this server.`;
       // One exact release, never a range: a range lets npx or uvx reuse an old cached copy,
       // and ">" in an argument is a redirect when a Windows client starts the server through cmd.exe.
       const exact = pinTarget(rule, pin?.eco, mv.version);
@@ -1452,7 +1472,7 @@ export function lockServer(name, original, rules, opts = {}) {
       } else if (pin && pin.kind === 'pkg') {
         unsafe += ` Install one exact release, for example: uvx --from "${pin.name}==${exact}" <command>.`;
       } else if (pin && pin.kind === 'docker') {
-        unsafe += ` Change the image tag to ${mv.version} or later.`;
+        unsafe += verdict.own ? ` Change the image tag to one exact release (x.y.z), ${mv0.ranges_from} or later.` : ` Change the image tag to ${mv.version} or later.`;
       } else {
         unsafe += ` Check it with the program's --version, or run it through ${(rule.ids?.npm || [])[0] ? 'npx' : 'uvx'} with a pinned version.`;
       }
@@ -1460,17 +1480,23 @@ export function lockServer(name, original, rules, opts = {}) {
   }
   // keep_flag: releases from dropped_in on stop on the flag. Keep it only when the pin
   // proves an older release runs; the floor guarantees the other switch works either way.
-  const kf = ctx.keepFlag;
-  if (kf && kf.dropped_in && transport !== 'http' && transport !== 'proxy') {
+  // add_below: those older releases also need it (they read settings that can undo the
+  // config file), so an exact pin below dropped_in gets the flag added.
+  const kfa = actions.find(a => a.type === 'keep_flag' && a.dropped_in && fits(a));
+  if (kfa && applied && transport !== 'http' && transport !== 'proxy') {
     const pin = versionPin(entry, transport, rule.min_version?.package || '', ctx.image, launch);
-    if (pin && !exactBelow(pin, kf.dropped_in)) {
-      const r0 = serverRegion(entry, rule, ctx);
-      const i = entry.args.findIndex((a, j) => j >= r0 && a === kf.flag);
-      if (i >= 0) {
+    const r0 = serverRegion(entry, rule, ctx);
+    const i = entry.args.findIndex((a, j) => j >= r0 && a === kfa.flag);
+    if (pin && !exactBelow(pin, kfa.dropped_in)) {
+      if (i >= 0 && ctx.keepFlag) {
         entry.args.splice(i, 1);
-        ctx.changes.push(`Removed ${kf.flag}`);
-        ctx.warnings.push(`${rule.name} ${kf.dropped_in} and later stop on ${kf.flag}, and this pin can install one of them. The config file's read-only setting does the same job.`);
+        ctx.changes.push(`Removed ${kfa.flag}`);
+        ctx.warnings.push(`${rule.name} ${kfa.dropped_in} and later stop on ${kfa.flag}, and this pin can install one of them. The config file's read-only setting does the same job.`);
       }
+    } else if (pin && kfa.add_below && i < 0 && !unsafe) {
+      entry.args.splice(r0, 0, kfa.flag);
+      ctx.changes.push(`Added ${kfa.flag}`);
+      if (kfa.below_note) ctx.warnings.push(kfa.below_note);
     }
   }
   const hasReadMode = actions.length > 0;

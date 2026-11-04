@@ -72,19 +72,20 @@ test('1: the user\'s --read-only is kept where it still works, never weakened', 
   assert.deepEqual(out(['kubernetes-mcp-server@0.0.44', '--read-only']), ['kubernetes-mcp-server@0.0.44', '--config', cfg, '--read-only']);
   assert.deepEqual(out(['kubernetes-mcp-server@0.0.67', '--read-only=true']), ['kubernetes-mcp-server@0.0.67', '--config', cfg, '--read-only']);
   assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only', '--read-only']), ['kubernetes-mcp-server@0.0.50', '--config', cfg, '--read-only']);
-  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only=false']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
-  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only', 'false']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
+  // a turned-off copy goes, and (review 6 B) releases below 0.0.68 get a bare --read-only back
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only=false']), ['kubernetes-mcp-server@0.0.50', '--read-only', '--config', cfg]);
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50', '--read-only', 'false']), ['kubernetes-mcp-server@0.0.50', '--read-only', '--config', cfg]);
   // 0.0.68+ stop on --read-only: dropped when the pin can install one of them
   assert.deepEqual(out(['kubernetes-mcp-server@0.0.68', '--read-only']), ['kubernetes-mcp-server@0.0.68', '--config', cfg]);
-  assert.deepEqual(out(['kubernetes-mcp-server@>=0.0.44', '--read-only']), ['kubernetes-mcp-server@>=0.0.44', '--config', cfg]);
-  // never added
-  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50']), ['kubernetes-mcp-server@0.0.50', '--config', cfg]);
+  assert.deepEqual(out(['kubernetes-mcp-server@^0.1.0', '--read-only']), ['kubernetes-mcp-server@^0.1.0', '--config', cfg]);
+  // review 6 B: added on an exact pin below 0.0.68 (conf.d can undo the TOML there)
+  assert.deepEqual(out(['kubernetes-mcp-server@0.0.50']), ['kubernetes-mcp-server@0.0.50', '--read-only', '--config', cfg]);
   // docker: kept on a release tag, dropped on latest
   const d = img => locked({ command: 'docker', args: ['run', '-i', '--rm', img, '--read-only'] }).s.args;
   assert.ok(d('quay.io/containers/kubernetes_mcp_server:v0.0.60').includes('--read-only'));
   assert.ok(!d('quay.io/containers/kubernetes_mcp_server:latest').includes('--read-only'));
   // our own output pasted back is "already", flag included
-  for (const a of [['kubernetes-mcp-server@0.0.50', '--read-only'], ['kubernetes-mcp-server@>=0.0.44']]) {
+  for (const a of [['kubernetes-mcp-server@0.0.50', '--read-only'], ['kubernetes-mcp-server@0.0.50'], ['kubernetes-mcp-server@^0.1.0'], ['kubernetes-mcp-server@0.1.1']]) {
     const r = lockdown(JSON.stringify({ mcpServers: { k: { command: 'npx', args: ['-y', ...a] } } }), rules);
     const again = lockdown(r.outputText, rules);
     assert.equal(again.results[0].status, 'already');

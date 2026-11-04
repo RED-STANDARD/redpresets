@@ -14,7 +14,7 @@ const LOCKED = new Set(['locked', 'already']);
 const notLocked = (entry, re) => {
   const { res } = one(entry);
   assert.ok(!LOCKED.has(res.status), `${JSON.stringify(entry)} → ${res.status}`);
-  if (re) assert.match(res.vet || res.reason || '', re);
+  if (re) assert.match([res.vet, res.reason, ...res.ctx.warnings].filter(Boolean).join(' '), re);
   return res;
 };
 const locked = entry => {
@@ -101,4 +101,44 @@ test('D: no tool page config contains a cmd.exe redirect, and validate catches o
   assert.match(pinProblems(k).join(), /below the floor/);
   k.lockdown.pin = { npm: '0.2.0-beta.1' };
   assert.match(pinProblems(k).join(), /exact stable/);
+});
+
+const K = 'kubernetes-mcp-server';
+const KIMG = 'quay.io/containers/kubernetes_mcp_server';
+test('B: exact pins 0.0.44–0.0.67 always get --read-only (conf.d can set read_only = false)', async () => {
+  const { vetEntry } = await import('../src/assets/lockdown.js');
+  const rule = rules.find(r => r.slug === K);
+  for (const v of ['0.0.44', '0.0.56', '0.0.60', '0.0.67', '^0.0.60']) {
+    const { s, res } = locked({ command: 'npx', args: ['-y', `${K}@${v}`] });
+    assert.ok(s.args.includes('--read-only'), `${v}: ${JSON.stringify(s.args)}`);
+    assert.ok(s.args.includes('--config'));
+    assert.match(res.ctx.warnings.join(' '), /conf\.d/);
+    assert.equal(relock(s), 'already');
+    assert.equal(vetEntry(s, rule), null);
+    // our own config without the flag is not accepted
+    assert.match(vetEntry({ ...s, args: s.args.filter(a => a !== '--read-only') }, rule) || '', /--read-only is missing/);
+  }
+  for (const a of [[`${K}==0.0.60`], [`${K}@0.0.60`], ['--from', `${K}==0.0.60`, K]]) {
+    const { s } = locked({ command: 'uvx', args: a });
+    assert.ok(s.args.includes('--read-only'), JSON.stringify(s.args));
+  }
+  const { s } = locked({ command: 'docker', args: ['run', '-i', '--rm', `${KIMG}:v0.0.60`] });
+  assert.ok(s.args.indexOf('--read-only') > s.args.indexOf(`${KIMG}:v0.0.60`), 'flag goes after the image');
+  // 0.0.68 and later: never added (they stop on it)
+  for (const v of ['0.0.68', '0.1.1']) assert.ok(!locked({ command: 'npx', args: ['-y', `${K}@${v}`] }).s.args.includes('--read-only'));
+  assert.ok(!locked({ command: 'docker', args: ['run', '-i', '--rm', `${KIMG}:latest`] }).s.args.includes('--read-only'));
+});
+
+test('B: ranges that reach below 0.0.68 are rewritten to one exact release', () => {
+  for (const v of ['>=0.0.44', '>=0.0.60', '~0.0.60', '>=0.0.67']) {
+    const { s, res } = one({ command: 'npx', args: ['-y', `${K}@${v}`] });
+    assert.equal(res.status, 'unsafe-version', v);
+    assert.match(res.ctx.warnings[0], /range/);
+    assert.deepEqual(s.args.slice(0, 2), ['-y', `${K}@0.1.1`]);
+    assert.ok(LOCKED.has(relock(s)), 'the exact pin then locks');
+  }
+  for (const a of [[`${K}>=0.0.44`], [`${K}~=0.0.60`], ['--from', `${K}>=0.0.50`, K]]) notLocked({ command: 'uvx', args: a }, /range/);
+  notLocked({ command: 'docker', args: ['run', '-i', '--rm', `${KIMG}:0.0`] });
+  // ranges that start at 0.0.68 or later still lock
+  for (const v of ['>=0.0.68', '^0.1.0', '~0.1.1', '>=0.1.0']) locked({ command: 'npx', args: ['-y', `${K}@${v}`] });
 });

@@ -86,14 +86,16 @@
       {
         "type": "keep_flag",
         "flag": "--read-only",
-        "dropped_in": "0.0.68"
+        "dropped_in": "0.0.68",
+        "add_below": true,
+        "below_note": "Releases 0.0.56 to 0.0.67 also load a conf.d folder next to the TOML file, and a file there can set read_only = false. --read-only beats it, so we added it. Keep the TOML file in a folder of its own."
       },
       {
         "type": "toml_config",
         "flag": "--config",
         "snippet": "read_only = true\n\n# Optional: hide Secrets from the agent entirely\n[[denied_resources]]\ngroup = \"\"\nversion = \"v1\"\nkind = \"Secret\"\n",
         "file": "kubernetes-mcp-readonly.toml",
-        "note": "Settings from environment variables and command-line flags beat the config file, so keep read_only out of both."
+        "note": "Settings from environment variables and command-line flags beat the config file, so keep read_only out of both. Keep the file in a folder of its own: releases 0.0.56 to 0.0.67 also load a conf.d folder next to it."
       }
     ],
     "value_flags": [
@@ -122,7 +124,9 @@
     "min_version": {
       "package": "kubernetes-mcp-server",
       "version": "0.0.44",
-      "reason": "read_only in the --config TOML file first works in 0.0.44 (2025-07-02). 0.0.43 and earlier read --config but ignore read_only, so the server would allow writes."
+      "reason": "read_only in the --config TOML file first works in 0.0.44 (2025-07-02). 0.0.43 and earlier read --config but ignore read_only, so the server would allow writes.",
+      "ranges_from": "0.0.68",
+      "ranges_reason": "Releases 0.0.56 to 0.0.67 also load a conf.d folder next to the TOML file, and a file there can set read_only = false."
     },
     "pin": {
       "npm": "0.1.1",
@@ -155,7 +159,7 @@
     "Exposes pod exec and resource create/delete tools unless read-only is set.",
     "If you already pass `--config`, add `read_only = true` to that file instead.",
     "Needs 0.0.44 or later: 0.0.43 and earlier read `--config` but ignore `read_only`. We pin one exact release, `kubernetes-mcp-server@0.1.1`, so `npx` can't reuse an older cached copy.",
-    "0.0.44 to 0.0.67 also honour `--read-only`, so we keep yours on an exact pin below 0.0.68. 0.0.68 and later stop on it, so we drop it from open ranges and `latest`."
+    "0.0.56 to 0.0.67 also load a `conf.d` folder next to the TOML file, and a file there can set `read_only = false`. On an exact pin below 0.0.68 we add `--read-only`, which beats it; 0.0.68 and later stop on `--read-only`, so we drop it there. A range or `latest` that can reach below 0.0.68 is denied until you pin one exact release."
   ],
   "sources": [
     {
