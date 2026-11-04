@@ -188,7 +188,7 @@ const HTTP_TYPES = new Set(['http', 'streamable-http', 'streamablehttp', 'sse', 
 
 /** Bump when the engine or the rules.json shape changes. The UI refuses to run
  *  if rules.json was built for a different engine (stale cache after a deploy). */
-export const ENGINE_VERSION = 15;
+export const ENGINE_VERSION = 16;
 
 // Windows runs npx.cmd / uvx.exe; treat them as the runner itself.
 const WIN_SHIMS = /^(npx|npm|pnpm|pnpx|bunx|bun|uvx|uv|pipx|yarn|docker|podman|nerdctl)\.(cmd|exe|bat|ps1)$/;
