@@ -5,7 +5,7 @@
   "description": "Read-only MCP setups for DevOps and SRE AI agents: Kubernetes, Terraform, cloud, observability and CI. Each labeled read, write or destructive.",
   "data_checked": "2026-11-03",
   "stats_fetched": "2026-10-27",
-  "terms_updated": "2026-11-02",
+  "terms_updated": "2026-12-07",
   "domain": "redpresets.dev",
   "owner": {
     "_note": "Who's behind the site. organization is shown on /about/ and in the footer; legal_name is used in Terms and the copyright line. person is optional: leave it empty until the owner picks a name to show. Never fill it in for them.",
@@ -17,6 +17,7 @@
   "launch": {
     "_note": "LAUNCH: flip these at launch. `LAUNCH=1 npm run validate` fails until they are set. When you set governing_law, set governing_law_set to that day and bump terms_updated (validate checks).",
     "email_live": false,
-    "governing_law": ""
+    "governing_law": "the State of New York, USA",
+    "governing_law_set": "2026-12-07"
   }
 }
