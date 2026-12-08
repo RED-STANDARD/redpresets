@@ -16,7 +16,7 @@
   },
   "launch": {
     "_note": "LAUNCH: flip these at launch. `LAUNCH=1 npm run validate` fails until they are set. When you set governing_law, set governing_law_set to that day and bump terms_updated (validate checks).",
-    "email_live": false,
+    "email_live": true,
     "governing_law": "the State of New York, USA",
     "governing_law_set": "2026-12-07"
   }
