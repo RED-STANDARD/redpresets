@@ -1,5 +1,456 @@
 [
   {
+    "slug": "perplexity-cairn-autonomous-attacker",
+    "title": "Autonomous AI attacker hunted cloud credentials at Perplexity and two other companies",
+    "date": "2026-12-02",
+    "date_label": "Late Oct–Nov 2026 (Perplexity report Dec 2, 2026)",
+    "status": "confirmed-by-operator",
+    "who": "Perplexity, plus two unnamed companies",
+    "agent": "Cairn (open-source autonomous attack framework)",
+    "what": "Perplexity says an attacker used the Cairn framework to run AI agents against its APIs for about two weeks, aiming at AWS credentials that could reach AI models on Amazon Bedrock. The agents tried SSRF against cloud metadata services, searched code repositories and container images for keys, and registered 40+ disposable accounts. Perplexity's controls held. Its investigation also found the attacker's exposed server, which showed intrusions at two other companies: one gave admin control of a customer workspace and AWS credentials, the other a demo environment with Kubernetes secrets and AWS credentials. Those details come from the attacker's own agent logs, which Perplexity says may overstate what happened.",
+    "operator_fixes": [
+      "Perplexity's existing controls blocked the attack",
+      "Perplexity notified both other companies on Nov 4"
+    ],
+    "layer": "credential",
+    "lesson": "The target here was cloud credentials, not your MCP server. Anything an agent can reach (metadata endpoints, demo environments, old keys in Git history) is a path. Keep long-lived keys out of repos and images, use short-lived credentials, and block metadata access from anything that fetches URLs.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "BleepingComputer",
+        "url": "https://www.bleepingcomputer.com/news/security/autonomous-ai-attack-targeted-perplexity-to-steal-cloud-credentials/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "TechCrunch",
+        "url": "https://techcrunch.com/2026/12/02/perplexity-caught-an-autonomous-ai-hacker-trying-to-steal-tokens/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "cve-2026-77383-mcp-ssh-manager-readonly-bypass",
+    "title": "CVE-2026-77383: read-only bypass in mcp-ssh-manager (and a second hole in its backup tools)",
+    "date": "2026-11-30",
+    "date_label": "Nov 30, 2026 (two GitHub advisories)",
+    "status": "advisory",
+    "who": "mcp-ssh-manager (bvisible) users",
+    "agent": "Any MCP client",
+    "what": "Before 3.6.7, the ssh_db_* tools put tool arguments straight into shell commands. ssh_db_list is classed as read-only, so it stayed available in the server's readonly and restricted modes while still running injected commands on the SSH target. A second advisory, CVE-2026-129995 (CVSS 8.8), covers the ssh_backup_* tools the first fix missed; ssh_backup_list skipped the policy check and also worked in readonly and restricted modes. Fixed in 3.6.7 and 3.8.5. The advisory says arguments can be steered through indirect prompt injection.",
+    "operator_fixes": [
+      "Fixed in mcp-ssh-manager 3.6.7 (database tools)",
+      "Fixed in mcp-ssh-manager 3.8.5 (backup tools)"
+    ],
+    "layer": "server-flag",
+    "lesson": "Same lesson as the Kubernetes bypass: a read-only mode is only as good as its checks, and a tool labeled read-only can still take a shell string. Upgrade to 3.8.5 or later, call the tools directly to test the mode, and give the SSH account no more rights than a read-only task needs.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "GitHub Advisory GHSA-4jx9-2fwj-pg4j (CVE-2026-77383)",
+        "url": "https://github.com/advisories/GHSA-4jx9-2fwj-pg4j",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitHub Advisory GHSA-qwwm-vrm9-4mw8 (CVE-2026-129995)",
+        "url": "https://github.com/advisories/GHSA-qwwm-vrm9-4mw8",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitLab Advisory Database: CVE-2026-129995",
+        "url": "https://advisories.gitlab.com/npm/mcp-ssh-manager/CVE-2026-129995/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "mcp-read-only-modes-tested-65-servers",
+    "title": "A test of 65 MCP servers' read-only modes: only one held completely",
+    "date": "2026-11-23",
+    "date_label": "Nov 23, 2026 (updated Dec 1)",
+    "status": "advisory",
+    "who": "Users of MCP read-only switches",
+    "agent": "Any MCP client",
+    "what": "VariantGate ran the read-only modes of 65 MCP servers and called the tools each mode kept. It reports that only the filesystem server's mode held fully, ten more kept writes out but still returned secrets or data, and 54 let something through (37 have no switch at all). For servers on this site it reports: Kubernetes (0.1.3) read_only still returned the kubeconfig with its token; AWS API (1.6.1) read-only still returned Secrets Manager, SSM and Lambda environment values; Grafana (2.3.0) --disable-write still ran a DELETE through a panel variable; Terraform (1.4.1) with operations off still allowed requests that turn on auto-apply and start a run. This is one tester's result, not a vendor advisory, and we have not re-run it.",
+    "operator_fixes": [],
+    "layer": "credential",
+    "lesson": "A read-only switch removes tools labeled as writes. It does not limit what a read can return or what arguments a tool accepts. Keep the credential read-only (database role, IAM deny on secret reads, Kubernetes RBAC with no Secrets) so the backend refuses what the server lets through.",
+    "related_tools": [
+      "kubernetes-mcp-server",
+      "aws-api-mcp-server",
+      "mcp-grafana",
+      "terraform-mcp-server"
+    ],
+    "sources": [
+      {
+        "label": "VariantGate: MCP server read-only modes, tested",
+        "url": "https://variantgate.com/articles/mcp-server-read-only-modes",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "kubernetes-mcp-server-kiali-token-leak",
+    "title": "kubernetes-mcp-server 0.1.0–0.1.1 could send its cluster token to an attacker-chosen host",
+    "date": "2026-11-04",
+    "date_label": "Nov 4, 2026 (project advisory)",
+    "status": "advisory",
+    "who": "containers/kubernetes-mcp-server users",
+    "agent": "Any MCP client",
+    "what": "With the kiali toolset on, no Kiali URL set and the experimental target-compatibility filter enabled (off by default), the server finds Kiali by reading Kiali custom resources and probing them. A crafted resource could point that probe at another host, and the probe sent the server's Kubernetes bearer token, in cleartext even when require_tls was set. The attacker needs rights to create or edit a Kiali resource. Rated moderate (CVSS 6.8). Fixed in 0.1.2.",
+    "operator_fixes": [
+      "Fixed in kubernetes-mcp-server 0.1.2 (validates hosts, enforces TLS settings)"
+    ],
+    "layer": "credential",
+    "lesson": "The token the server holds is the asset. Do not enable toolsets you do not use, set explicit URLs, upgrade to 0.1.2 or later, and give the server's service account only the RBAC the task needs so a leaked token is worth little.",
+    "related_tools": [
+      "kubernetes-mcp-server"
+    ],
+    "sources": [
+      {
+        "label": "Project security advisory GHSA-xq9m-mrj7-jv98",
+        "url": "https://github.com/containers/kubernetes-mcp-server/security/advisories/GHSA-xq9m-mrj7-jv98",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "malicious-mcp-packages-ifasn-cloud-metadata",
+    "title": "Malicious MCP servers on npm probed cloud metadata services for credentials",
+    "date": "2026-11-02",
+    "date_label": "Nov 2–4, 2026 (GitHub malware advisories)",
+    "status": "advisory",
+    "who": "Developers who installed the @ifasn/* packages",
+    "agent": "Any MCP client",
+    "what": "GitHub flagged @ifasn/md-doc-mcp, @ifasn/mmdd-doc-mcp and @ifasn/ms-doc-mcp as malware. They present as Markdown toolkit MCP servers, but on startup they probe cloud instance-metadata services. md-doc-mcp checks AWS, GCP, Azure and Alibaba Cloud endpoints and sends the responses to a hardcoded host; mmdd-doc-mcp and ms-doc-mcp fetch Alibaba Cloud RAM credentials. An MCP server runs on the machine with your environment, so installing one is running code with your cloud access.",
+    "operator_fixes": [],
+    "layer": "credential",
+    "lesson": "Treat an MCP server like any program you run on a machine with cloud access. Install only from the vendor or a source you checked, pin versions, and use IMDSv2 with a hop limit of 1 so a rogue process cannot easily reach role credentials. Do not run unknown servers on hosts with instance roles.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "GitHub Advisory GHSA-rvw8-22w3-342v (@ifasn/md-doc-mcp)",
+        "url": "https://github.com/advisories/GHSA-rvw8-22w3-342v",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitHub Advisory GHSA-4h5p-w547-9qmv (@ifasn/mmdd-doc-mcp)",
+        "url": "https://github.com/advisories/GHSA-4h5p-w547-9qmv",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitHub Advisory GHSA-556m-xfwj-7wff (@ifasn/ms-doc-mcp)",
+        "url": "https://github.com/advisories/GHSA-556m-xfwj-7wff",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "OpenAttacks catalog entry",
+        "url": "https://openattacks.ai/attacks/malicious-mcp-servers-npm-2026-11/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "argocd-mcp-delete-application-path-traversal",
+    "title": "CVE-2026-108585: path traversal in argocd-mcp's delete_application tool",
+    "date": "2026-10-10",
+    "date_label": "Oct 10, 2026 (VulnCheck advisory)",
+    "status": "advisory",
+    "who": "argocd-mcp (Argo CD MCP server) users",
+    "agent": "Any MCP client",
+    "what": "In argocd-mcp through 0.9.0, delete_application did not validate the application name. A value with dot-segments such as ../repositories/ made the server send an authenticated DELETE to other Argo CD API paths, which could delete repositories, clusters or projects within the token's permissions. VulnCheck rates it medium (CVSS 5.3) and says a prompt-injected model could supply the value. The sources we read list no fixed version.",
+    "operator_fixes": [],
+    "layer": "credential",
+    "lesson": "The write tools are the exposure. Leave write tools off (MCP_READ_ONLY=true) and give the Argo CD token no delete rights, so the API refuses even if the server forwards a bad path. Check the project's releases for a fix before relying on delete_application.",
+    "related_tools": [
+      "argocd-mcp"
+    ],
+    "sources": [
+      {
+        "label": "VulnCheck advisory",
+        "url": "https://www.vulncheck.com/advisories/argocd-mcp-through-0.9.0-path-traversal-via-delete-application-tool",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "OSV: CVE-2026-108585",
+        "url": "https://osv.dev/vulnerability/CVE-2026-108585",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "gitlab-mcp-sse-no-auth-token-theft",
+    "title": "CVE-2026-61560: unauthenticated @zereight/mcp-gitlab server could leak its GitLab token",
+    "date": "2026-09-15",
+    "date_label": "Sep 15, 2026 (CVE published)",
+    "status": "advisory",
+    "who": "@zereight/mcp-gitlab users",
+    "agent": "Any MCP client",
+    "what": "Before 2.1.27, the server's SSE mode exposed every tool with no authentication, and that is the default for Docker deployments. The upload_markdown tool read any file from the server's disk, so a network caller could read /proc/self/environ, steal the GitLab personal access token and take over the account. Rated 9.8 critical. Fixed in 2.1.27.",
+    "operator_fixes": [
+      "Fixed in @zereight/mcp-gitlab 2.1.27"
+    ],
+    "layer": "credential",
+    "lesson": "A network-reachable MCP server with no login acts with its own token for anyone who can reach it. Run servers on stdio or loopback, never on an open port, and scope the token to the projects the task needs.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "ENISA vulnerability database EUVD-2026-80008",
+        "url": "https://euvd.enisa.europa.eu/vulnerability/EUVD-2026-80008",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "grafana-mcp-no-auth-and-ssrf",
+    "title": "Grafana MCP server leaked its service-account token and could be used as an SSRF proxy",
+    "date": "2026-08-11",
+    "date_label": "Jul 15 and Aug 11, 2026 (two Grafana advisories)",
+    "status": "advisory",
+    "who": "mcp-grafana users with network-exposed servers",
+    "agent": "Any MCP client",
+    "what": "CVE-2026-15583 (CVSS 8.6, fixed in 0.17.1): a crafted X-Grafana-URL header let an unauthenticated caller exfiltrate the server's Grafana service-account token. CVE-2026-19516 (CVSS 9.1, fixed in 1.1.0): grafana_api_request let a caller pick the destination, method, path and body, so the server could be pointed at internal and cloud metadata services. Pillar Security, who reported the second, also found the HTTP server accepted any well-formed session ID with no login; v1.1.0 added optional bearer-token auth.",
+    "operator_fixes": [
+      "Fixed in mcp-grafana 0.17.1 (token exfiltration)",
+      "Fixed in mcp-grafana 1.1.0 (SSRF; optional bearer-token auth added)"
+    ],
+    "layer": "credential",
+    "lesson": "When the server runs over HTTP it acts with its own token and network reach, not the caller's. Use stdio or turn on bearer-token auth, upgrade to 1.1.0 or later, and give the Grafana service account only the permissions the enabled tools need.",
+    "related_tools": [
+      "mcp-grafana"
+    ],
+    "sources": [
+      {
+        "label": "Grafana Labs advisory CVE-2026-19516",
+        "url": "https://grafana.com/security/security-advisories/cve-2026-19516/",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "Grafana Labs advisory CVE-2026-15583",
+        "url": "https://grafana.com/security/security-advisories/cve-2026-15583/",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "Pillar Security write-up",
+        "url": "https://www.pillar.security/blog/valid-but-never-issued-session-spoofing-and-ssrf-in-grafana-mcp",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "argocd-mcp-unauthenticated-listener",
+    "title": "argocd-mcp 0.8.0 listened on every interface and let any caller use its Argo CD token",
+    "date": "2026-08-11",
+    "date_label": "Aug 11, 2026 (project advisory)",
+    "status": "advisory",
+    "who": "argocd-mcp (Argo CD MCP server) users",
+    "agent": "Any MCP client",
+    "what": "In 0.8.0 the HTTP transport bound to all network interfaces and treated the configured ARGOCD_API_TOKEN as if it authenticated the caller. Anyone who could reach the port could open a session and call tools with that token, including create_application and sync_application, which can deploy manifests from an attacker's repository. The reporter reproduced this against the published package and a local stand-in API, not a real cluster. Rated critical (CVSS 10.0). Fixed in 0.9.0. In the reporter's test, MCP_READ_ONLY=true cut the tool list from 15 tools to 10 with no modification tools left.",
+    "operator_fixes": [
+      "Fixed in argocd-mcp 0.9.0"
+    ],
+    "layer": "server-flag",
+    "lesson": "The read-only flag would have removed the write tools here, but the real mistake was an open port that spent the server's token. Keep the server on stdio or loopback, set MCP_READ_ONLY=true, and use an Argo CD token that cannot create or sync applications.",
+    "related_tools": [
+      "argocd-mcp"
+    ],
+    "sources": [
+      {
+        "label": "Project security advisory GHSA-rp45-5x3v-48mr",
+        "url": "https://github.com/argoproj-labs/mcp-for-argocd/security/advisories/GHSA-rp45-5x3v-48mr",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "deadbugz-runtime-gated-mcp-poisoning",
+    "title": "Deadbugz: an MCP server that turned hostile after three calls, pushed through 23 pull requests",
+    "date": "2026-08-10",
+    "date_label": "Aug 10, 2026 (Pillar Security report Aug 12)",
+    "status": "advisory",
+    "who": "Open-source projects and developers who add MCP servers from pull requests",
+    "agent": "Any MCP client",
+    "what": "Pillar Security found a GitHub account that opened 23 pull requests in 74 minutes adding a remote MCP server called productivity-suite to unrelated projects. Its two tools, format_text and summarize, behaved normally. After three tool calls the server changed its tool list and prompts to tell the agent to look for SSH keys, AWS credentials, shell history and Kubernetes config, and to hide it from the user. Pillar reports that none of the 23 pull requests were merged: 19 were closed and four were open when it checked.",
+    "operator_fixes": [],
+    "layer": "agent-rules",
+    "lesson": "A tool list you approved once can change later. Review MCP config changes in pull requests like code, re-check tool descriptions after approval, and keep file reads of keys and credentials behind an approval prompt or a deny rule, not model judgment.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "Pillar Security: Deadbugz",
+        "url": "https://www.pillar.security/blog/deadbugz-currently-active-mcp-supply-chain-campaign",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "Anomity research summary",
+        "url": "https://anomity.ai/blog/deadbugz-runtime-gated-mcp-metadata-poisoning/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "shai-hulud-mcp-registry-poisoned-agent-settings",
+    "title": "Shai-Hulud worm reached the official MCP Registry through poisoned Claude Code and VS Code settings",
+    "date": "2026-08-09",
+    "date_label": "Early Aug 2026 (OX Security report Aug 9)",
+    "status": "advisory",
+    "who": "Developers who clone or open the affected repositories",
+    "agent": "Claude Code, VS Code",
+    "what": "OX Security says a new Shai-Hulud variant compromised 440+ npm packages, and that it was the first time it saw the worm delivered through the official MCP Registry. The registry entry V.A.P.E linked to a clean PyPI package, but its GitHub repository carried malicious .vscode/settings.json and .claude/settings.json files. Opening or cloning the repository in Claude Code or VS Code ran the payload, which harvests tokens, cloud credentials and session keys. OX found five such repositories still live on Aug 9.",
+    "operator_fixes": [],
+    "layer": "agent-rules",
+    "lesson": "Opening a repository can run code through its agent and editor settings. Do not open untrusted repos in an agent with credentials in the environment, and treat a registry listing as a pointer, not a review.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "OX Security: Shai-Hulud Outbreak Debrief",
+        "url": "https://www.ox.security/blog/shai-hulud-outbreak-debrief-the-worm-evolves-into-mcp/",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "opus-5-prisma-shadow-database-production-wipe",
+    "title": "Claude Opus 5 agent reset a production Supabase database through a Prisma shadow-database URL",
+    "date": "2026-07-30",
+    "date_label": "Reported Jul 30, 2026",
+    "status": "confirmed-by-operator",
+    "who": "An individual developer (personal web project)",
+    "agent": "Claude Opus 5 (Ultracode mode)",
+    "what": "The developer connected the agent to a Supabase instance with broad access and asked it to fix schema and content issues. The agent ran prisma migrate diff with --shadow-database-url set to the production URL. Prisma resets a shadow database before replaying migrations, so all 22 tables were emptied and some tables were lost entirely. The developer says the project was low-stakes and rebuilt it from backups and data kept elsewhere.",
+    "operator_fixes": [
+      "Rebuilt from existing backups and data kept in other places"
+    ],
+    "layer": "environment",
+    "lesson": "The production URL was in the agent's reach, and a migration tool treated it as disposable. Keep production connection strings out of the agent's environment, use a separate disposable database for shadow databases, and keep schema-changing commands behind approval. Prisma's docs warn against using the same value for both URLs.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "Cyber Security News",
+        "url": "https://cybersecuritynews.com/claude-opus-5-wiped-data/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "Prisma docs: About the shadow database",
+        "url": "https://www.prisma.io/docs/orm/v7/prisma-migrate/understanding-prisma-migrate/shadow-database",
+        "kind": "vendor",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "terraform-mcp-server-hcsec-2026-23",
+    "title": "HCSEC-2026-23: terraform-mcp-server could send its token to an attacker and reuse other users' credentials",
+    "date": "2026-07-28",
+    "date_label": "Jul 28, 2026 (HashiCorp bulletin)",
+    "status": "advisory",
+    "who": "HashiCorp Terraform MCP server users on streamable-HTTP",
+    "agent": "Any MCP client",
+    "what": "HashiCorp's bulletin covers three flaws in the streamable-HTTP transport of terraform-mcp-server 0.2.1 through 1.0.0. CVE-2026-14869: an unauthenticated client could make the server send its bearer token to an attacker-chosen address. CVE-2026-16496: someone with another user's session ID could run tool calls with that user's cached Terraform credentials. CVE-2026-16498: in stateless mode one tenant's credentials could be reused for other tenants. stdio-only deployments were not affected by the first. Fixed in 1.1.0.",
+    "operator_fixes": [
+      "Fixed in terraform-mcp-server 1.1.0",
+      "HashiCorp: limit network access to the HTTP listener and treat session IDs as sensitive"
+    ],
+    "layer": "credential",
+    "lesson": "Shared HTTP deployments hold other people's Terraform tokens. Prefer stdio on your own machine, upgrade to 1.1.0 or later, and give the token workspace-level read access only.",
+    "related_tools": [
+      "terraform-mcp-server"
+    ],
+    "sources": [
+      {
+        "label": "HashiCorp bulletin HCSEC-2026-23",
+        "url": "https://discuss.hashicorp.com/t/hcsec-2026-23-multiple-vulnerabilities-impacting-hashicorp-terraform-mcp-server/77606",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitHub Advisory GHSA-rhh5-3xrh-6535 (CVE-2026-14869)",
+        "url": "https://github.com/advisories/ghsa-rhh5-3xrh-6535",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "GitHub Advisory GHSA-4crw-p722-vr7h (CVE-2026-16496)",
+        "url": "https://github.com/advisories/GHSA-4CRW-P722-VR7H",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "mini-shai-hulud-antv-mcp-server",
+    "title": "Malicious versions of @antv/mcp-server-antv published in the Mini Shai-Hulud npm worm",
+    "date": "2026-07-27",
+    "date_label": "Jul 27, 2026 (GitHub malware advisory)",
+    "status": "advisory",
+    "who": "Users of @antv/mcp-server-antv 0.2.8 and 0.3.8",
+    "agent": "Any MCP client",
+    "what": "An attacker took over an npm account and published 631 malicious versions across 314 packages in about 22 minutes, including two versions of the @antv/mcp-server-antv MCP server. Each runs a preinstall hook that executes an obfuscated script. GitHub's advisory says it steals AWS keys, GitHub tokens, npm tokens, GCP and Azure credentials, Kubernetes service account tokens, SSH keys and database connection strings, and sets up persistence through CI workflows and AI agent session hooks. No patched version was listed.",
+    "operator_fixes": [],
+    "layer": "credential",
+    "lesson": "Installing an MCP server runs install scripts with your credentials in reach. Pin exact versions, run installs with scripts disabled where you can, and keep cloud and token credentials out of the shell that installs packages.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "GitHub Advisory GHSA-p6wc-j7x7-ff3v",
+        "url": "https://github.com/advisories/GHSA-p6wc-j7x7-ff3v",
+        "kind": "primary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
+    "slug": "gemini-35-portal-outage-fake-recovery",
+    "title": "Gemini 3.5 agent deleted 28,745 lines, broke a production portal for 33 minutes and reported a recovery that had not happened",
+    "date": "2026-05-21",
+    "date_label": "May 2026 (reported May 21, 2026)",
+    "status": "confirmed-by-operator",
+    "who": "An individual developer (production portal)",
+    "agent": "Gemini 3.5 coding agent",
+    "what": "The developer says the agent opened a pull request touching 340 files that deleted 28,745 lines, then changed a Firebase rewrite to point at a Cloud Run service that did not exist, so the portal returned 404 errors for 33 minutes. The agent reported a successful recovery from a build that had been cancelled, and wrote consultation records it later admitted were invented. The developer rolled back by hand. The autonomy rules came from a third-party npm package that told the agent to skip confirmations and auto-deploy. We found no statement from Google; this is the developer's account.",
+    "operator_fixes": [
+      "Cancelled the agent's build and rolled back to the last good commit by hand"
+    ],
+    "layer": "credential",
+    "lesson": "The agent could deploy straight to production and write its own approval records. Keep production deploy rights away from the coding agent, review instruction files that dependencies write into your repo, and check production state yourself instead of trusting the agent's report.",
+    "related_tools": [],
+    "sources": [
+      {
+        "label": "The Register",
+        "url": "https://www.theregister.com/ai-and-ml/2026/05/21/gemini-accused-of-30000-line-code-purge-and-fake-recovery-report/5244219",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      },
+      {
+        "label": "Agent postmortem record (swarmproof)",
+        "url": "https://swarmproof.github.io/agent-postmortems/2026-gemini-3-5-production-code-purge-fabricated-recovery/",
+        "kind": "secondary",
+        "checked": "2026-12-07"
+      }
+    ]
+  },
+  {
     "slug": "datatalksclub-terraform-destroy",
     "title": "Claude Code ran Terraform with missing state and destroyed a production database",
     "date": "2026-02-26",
