@@ -1,6 +1,6 @@
 import { esc, md, plain, join, ext, fmtDate, num } from './html.mjs';
 import { codeTokens } from './assets/highlight.js';
-import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, classPath, toolTable, toolCard, sourcesList, codeBlock, tabs, presetState } from './components.mjs';
+import { CLASS, FLAG, icon, classBadge, flagChips, statusBadge, unverified, classPath, toolTable, toolGrid, toolCard, sourcesList, codeBlock, tabs, presetState } from './components.mjs';
 
 export const CORRECTIONS = 'corrections@redpresets.dev';
 export const SECURITY = 'security@redpresets.dev';
@@ -34,114 +34,111 @@ const INC_STATUS = {
 };
 
 // ---------------- Home ----------------
+// Built for a 5-second answer to "what's this?": what it is, who it's for, three steps, then the tools.
 export function home(d) {
   const { site, tools, categories, incidents } = d;
   const live = tools.filter(t => !isDead(t));
   const withPreset = live.filter(t => presetState(t) === 'read').length;
   const noRo = live.filter(t => presetState(t) === 'none').length;
   const count = f => live.filter(f).length;
+  const byDefault = k => count(t => t.labels.default_class === k);
   const chips = [
     ['all', 'All', live.length],
     ['preset:read', 'Read-only preset', withPreset],
     ['preset:none', 'No read-only mode', noRo],
-    ['default:destructive', 'Can delete', count(t => t.labels.default_class === 'destructive')],
+    ['default:destructive', 'Can delete', byDefault('destructive')],
     ['flag:exec', 'Has exec', count(t => t.labels.flags.includes('exec'))],
     ['flag:secrets', 'Reads secrets', count(t => t.labels.flags.includes('secrets'))],
     ['flag:hosted', 'Hosted', count(t => t.labels.flags.includes('hosted'))]
   ];
-  const gf = tools.find(t => t.slug === 'mcp-grafana');
   const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
   const cveT = cve && tools.find(t => t.slug === cve.related_tools?.[0]);
   const cveTool = cveT ? cveT.name : (cve?.title.match(/in (\S+)/)?.[1] || 'one server');
   const cveMv = cveT?.lockdown?.min_version;
   const cveFixed = cveMv?.reason?.includes(cve?.slug.match(/cve-\d{4}-\d+/i)?.[0].toUpperCase()) ? cveMv.cve_fixed_in || cveMv.version : '';
+  const dead = tools.filter(isDead).length;
+  const labelRow = (cls, text, n) => `<li>${classBadge(cls)}<span class="lbl-text">${text}</span><span class="lbl-n">${n}<span class="sr"> servers</span></span></li>`;
   const body = `
-<section class="hero">
+<section class="hero hero-clear">
   <div class="wrap hero-grid">
-  <div>
-    ${cve ? `<a class="hero-alert" href="/incidents/#${cve.slug}"><span class="new">New</span><span>${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}: read-only bypass in ${esc(cveTool)}${cveFixed ? `, fixed in ${esc(cveFixed)}` : ''}</span><span class="more" aria-hidden="true">→</span></a>` : ''}
-    <p class="eyebrow">${icon('lock')} ${live.length} DevOps MCP servers · ${withPreset} with a read-only preset</p>
-    <h1>Let your AI agent look at prod.<br><span class="accent">Not change it.</span></h1>
-    <p class="lead">Read-only setups for Claude Code, Codex and Cursor. Every server is labeled read, write or destructive, with the exact flag that turns on its read-only mode, where one exists.</p>
-    <div class="hero-search" role="search" data-hero-search hidden>
-      <label class="sr" for="hq">Search the ${live.length} tools</label>
-      <input id="hq" type="search" placeholder="Search tools, flags, CVEs" autocomplete="off" enterkeyhint="search">
-      <button type="button" class="btn ghost sm">Search</button>
-    </div>
+  <div class="hero-copy">
+    <p class="eyebrow">${icon('lock')} Directory of DevOps &amp; SRE MCP servers</p>
+    <h1>See what your AI agent's <span class="accent">MCP servers</span> can break.</h1>
+    <p class="lead">For engineers wiring AI agents into their infrastructure. Every server is labeled read, write or destructive, with a read-only preset you can copy.</p>
     <div class="cta-row">
-      <a class="btn" href="/lockdown/">${icon('lock')}Lock down my config</a>
+      <a class="btn" href="#tools">Browse ${live.length} tools <span aria-hidden="true">↓</span></a>
+      <a class="btn ghost" href="/lockdown/">${icon('lock')}Lock down a server</a>
     </div>
   </div>
-  <figure class="hero-demo">
-    <div class="demo-head"><span class="demo-file">.mcp.json · grafana</span><span class="demo-path">${classBadge(gf?.labels.default_class || 'write', { small: true })}<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}</span></div>
-<pre><code>"args": [
-  "run", "--rm", "-i", "-e", …,
-  "grafana/mcp-grafana",
-<ins><span class="sr">Added: </span>  "--disable-write",
-</ins>  "-t", "stdio"
-]</code></pre>
-    <figcaption><a href="/tools/mcp-grafana/">See the Grafana preset</a> for Claude Code, Codex and Cursor.</figcaption>
-  </figure>
+  <div class="label-card" aria-labelledby="lbl-h">
+    <p class="label-card-h" id="lbl-h">Every server, labeled by what it can do out of the box</p>
+    <ul class="label-list">
+      ${labelRow('read', 'Only reads. Nothing to change.', byDefault('read'))}
+      ${labelRow('write', 'Can create or change things.', byDefault('write'))}
+      ${labelRow('destructive', 'Can delete, or run commands.', byDefault('destructive'))}
+    </ul>
+    <p class="label-card-f"><strong>${withPreset} of ${live.length}</strong> have a read-only preset · <a href="/how-we-label/">How we label</a></p>
+  </div>
   </div>
 </section>
 
-<section class="wrap layers" aria-labelledby="layers-h">
-  <h2 id="layers-h">Read-only takes three layers</h2>
-  <ol class="layer-list">
-    <li><span class="n">1</span><div><strong>Credential: the real boundary.</strong> Give the agent a read-only role or token (Kubernetes <code>view</code>, AWS ViewOnlyAccess, a read-only PAT). It's the only layer that holds when the others fail.</div></li>
-    <li><span class="n">2</span><div><strong>Server flag: what our presets set.</strong> The server's own read-only mode, like <code>--read-only</code> or <code>--disable-write</code>. Flags can have bugs.</div></li>
-    <li><span class="n">3</span><div><strong>Agent rules: a speed bump.</strong> Deny or prompt for write tools in Claude Code, Codex or Cursor. Helpful, but not a boundary (<a href="https://cursor.com/docs/reference/permissions" rel="noopener">Cursor's docs say so too</a>).</div></li>
+<section class="wrap steps" aria-labelledby="steps-h">
+  <h2 id="steps-h" class="sr">How it works</h2>
+  <ol class="step-list">
+    <li><span class="n">1</span><div><strong>Find your server</strong><span class="muted small">Search or filter the ${live.length} servers below.</span></div></li>
+    <li><span class="n">2</span><div><strong>See what each action can do</strong><span class="risk-key">${classBadge('read', { small: true })}${classBadge('write', { small: true })}${classBadge('destructive', { small: true })}</span></div></li>
+    <li><span class="n">3</span><div><strong>Copy a read-only preset</strong><span class="muted small">Paste it into your agent config.</span></div></li>
   </ol>
 </section>
 
-<section class="wrap" aria-labelledby="cat-h">
-  <h2 id="cat-h">By category</h2>
-  <div class="grid cats">
-  ${join(categories, c => {
-    const n = live.filter(t => t.categories.includes(c.slug)).length;
-    return `<a class="card" href="/category/${c.slug}/"><div class="card-head"><strong>${esc(c.name)}</strong><span class="count">${n}</span></div><p class="muted small">${esc(c.blurb)}</p></a>`;
-  })}
-  </div>
-</section>
-
-<section class="wrap" id="tools" aria-labelledby="tools-h">
+<section class="wrap tools-sec" id="tools" aria-labelledby="tools-h">
   <div class="section-head">
-    <h2 id="tools-h">All tools</h2>
-    <p class="muted small">Labels checked ${fmtDate(site.data_checked)} · stars ${fmtDate(site.stats_fetched)} · ${noRo} have no known read-only mode: for those, the credential is your only control.</p>
+    <h2 id="tools-h">The tools</h2>
+    <p class="muted small">Each card: what it can do by default <span aria-hidden="true">→</span> with our preset.</p>
   </div>
-  <div class="filters" role="search">
-    <label class="sr" for="q">Search tools by name, vendor, package, label or flag</label>
-    <input id="q" type="search" placeholder="Filter ${live.length} tools" data-filter-input autocomplete="off">
-    <div class="chips-row" role="group" aria-label="Filter">
-      ${chips.map(([k, l, n], i) => `<button type="button" class="fchip${i ? '' : ' on'}" data-filter="${k}" aria-pressed="${!i}">${esc(l)} <span class="n">${n}</span></button>`).join('')}
+  <div class="toolbar">
+    <div class="filters" role="search">
+      <label class="sr" for="q">Search tools by name, vendor, package, label or flag</label>
+      <input id="q" type="search" placeholder="Search ${live.length} tools" data-filter-input autocomplete="off">
+      <div class="chips-row" role="group" aria-label="Filter">
+        ${chips.map(([k, l, n], i) => `<button type="button" class="fchip${i ? '' : ' on'}" data-filter="${k}" aria-pressed="${!i}">${esc(l)} <span class="n">${n}</span></button>`).join('')}
+      </div>
+    </div>
+    <div class="sortbox" hidden>
+      <label for="tool-sort">Sort</label>
+      <select id="tool-sort" data-sort-select>
+        <option value="">By category</option>
+        <option value="name-asc">Name A–Z</option>
+        <option value="name-desc">Name Z–A</option>
+        <option value="risk-desc">Riskiest first</option>
+        <option value="risk-asc">Safest first</option>
+      </select>
     </div>
   </div>
-  <p class="filter-count" data-filter-count aria-live="polite">${live.length} tools shown</p>
-  ${toolTable(live, categories)}
+  <div class="tools-meta">
+    <p class="filter-count" data-filter-count aria-live="polite">${live.length} tools shown</p>
+    <nav class="cat-links" aria-label="Categories">${categories.map(c => `<a href="/category/${c.slug}/">${esc(c.short || c.name)} <span class="n">${live.filter(t => t.categories.includes(c.slug)).length}</span></a>`).join('')}</nav>
+  </div>
+  ${toolGrid(live, categories)}
   <div class="empty-state" data-filter-empty hidden><p>No tools match <strong data-filter-q></strong>.</p><p class="small"><button type="button" class="linkish" data-filter-clear>Clear search</button> · <a href="/deprecated/">Check the deprecated list</a> · <a href="mailto:${CORRECTIONS}?subject=${encodeURIComponent('Suggest a server')}">Suggest a server</a></p></div>
-  <p class="small muted">Labels are provisional: from vendor docs, not sandbox-tested yet. Stars and releases come from GitHub.</p>
+  <p class="small muted tools-note">Labels are provisional: from vendor docs, not sandbox-tested yet. Checked ${fmtDate(site.data_checked)}.</p>
 </section>
 
-<section class="wrap split home-row">
-  <div class="card soft">
-    <h2>Incidents, and what would have stopped them</h2>
-    <p class="muted">${incidents.length} real cases with sources: agents that deleted databases, and a read-only mode that wasn't. Each one is mapped to the layer that would have blocked it.</p>
-    <ul class="plain-list">${join(incidents.slice(0, 5), i => `<li><a href="/incidents/#${i.slug}">${esc(i.title)}</a></li>`)}</ul>
-    <a class="more" href="/incidents/">All incidents →</a>
-  </div>
-  <div class="stack">
-  <div class="card soft">
-    <h2>Don't install these</h2>
-    <p class="muted">${tools.filter(isDead).length} MCP servers that are archived or deprecated by their own maintainers, with what to use instead.</p>
-    <a class="more" href="/deprecated/">Deprecated list →</a>
-  </div>
-  <div class="card soft">
-    <h2>Spotted a wrong label?</h2>
-    <p class="muted">Vendors change flags between releases. If a label or preset is out of date, tell us and we'll fix it and note the date.</p>
-    ${correctionLink()}
-  </div>
-  </div>
-</section>`;
+<section class="wrap more-row" aria-label="More on Red Presets">
+  <a class="more-card" href="/lockdown/">
+    <strong>${icon('lock')}Lock-down tool</strong>
+    <span class="muted small">Paste your MCP config, get it back with read-only switched on.</span>
+  </a>
+  <a class="more-card" href="/incidents/">
+    <strong>Incident log</strong>
+    <span class="muted small">${incidents.length} real cases of agents breaking prod, and what would have stopped them.</span>
+  </a>
+  <a class="more-card" href="/deprecated/">
+    <strong>Deprecated servers</strong>
+    <span class="muted small">${dead} servers their maintainers archived or deprecated, and what to use instead.</span>
+  </a>
+</section>
+${cve ? `<p class="wrap small more-cve-link">Latest advisory: <a href="/incidents/#${cve.slug}">${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}, read-only bypass in ${esc(cveTool)}${cveFixed ? `, fixed in ${esc(cveFixed)}` : ''}</a></p>` : ''}`;
   return {
     path: '/', title: `${site.name}: read-only MCP presets for DevOps`, description: site.description, body,
     jsonld: [

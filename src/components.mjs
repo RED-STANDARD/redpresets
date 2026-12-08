@@ -62,9 +62,7 @@ export function searchText(t, cats) {
 
 export function toolRow(t, cats, { showCat = true } = {}) {
   const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
-  // sort keys: risk after our preset (no preset first, then by default class)
-  const risk = (presetState(t) === 'read' ? 0 : 10) + ({ read: 0, write: 2, unknown: 3, destructive: 4 }[t.labels.default_class] ?? 3);
-  return `<tr data-name="${esc(searchText(t, cats))}" data-sort-name="${esc(t.name.toLowerCase())}" data-sort-cat="${esc(catNames.toLowerCase())}" data-sort-risk="${risk}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}">
+  return `<tr ${toolAttrs(t, cats)}>
   <td><a href="/tools/${t.slug}/" class="tname">${esc(t.name)}</a>${t.vendor.official ? '<span class="official" title="Published by the vendor">official</span>' : ''} ${statusBadge(t.status)}<div class="muted small">${esc(t.vendor.name)}</div></td>
   ${showCat ? `<td class="hide-sm cat">${esc(catNames)}</td>` : ''}
   <td class="cls">${classPath(t)}</td>
@@ -84,6 +82,38 @@ export function toolCard(t) {
   <p class="muted small">${md(t.summary)}</p>
   <div class="card-foot">${classPath(t)}</div>
 </a>`;
+}
+
+/** Data attributes the home filter and sort read (shared by table rows and home cards). */
+function toolAttrs(t, cats) {
+  const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
+  const risk = (presetState(t) === 'read' ? 0 : 10) + ({ read: 0, write: 2, unknown: 3, destructive: 4 }[t.labels.default_class] ?? 3);
+  return `data-name="${esc(searchText(t, cats))}" data-sort-name="${esc(t.name.toLowerCase())}" data-sort-cat="${esc(catNames.toLowerCase())}" data-sort-risk="${risk}" data-preset="${presetState(t)}" data-default="${t.labels.default_class}" data-flags="${esc((t.labels.flags || []).join(' '))}" data-cat="${t.categories.join(' ')}"`;
+}
+
+/** Home card: name, one-line summary, category, and "By default → With our preset" labels. */
+export function toolTile(t, cats) {
+  const catNames = t.categories.map(c => cats.find(x => x.slug === c)?.short || c).join(', ');
+  const d = t.labels.default_class, st = presetState(t);
+  let after;
+  if (st === 'read' && d === 'read') after = `<span class="muted xs note-after">already, nothing to change</span>`;
+  else if (st === 'read') after = `<span class="arrow" aria-hidden="true">→</span><span class="sr">with our preset:</span>${classBadge('read', { small: true })}`;
+  else if (st === 'nopreset') after = `<span class="muted xs note-after">already, nothing to change</span>`;
+  else after = `<span class="arrow" aria-hidden="true">→</span><span class="sr">safest setup:</span>${classBadge(null, { small: true })}`;
+  return `<li class="tile" ${toolAttrs(t, cats)}>
+  <a class="tile-link" href="/tools/${t.slug}/">
+    <span class="tile-head"><span class="tile-name">${esc(t.name)}</span>${statusBadge(t.status)}</span>
+    <span class="tile-desc">${md(t.summary)}</span>
+  </a>
+  <span class="tile-foot">
+    <span class="tile-risk"><span class="sr">By default: </span>${classBadge(d, { small: true })}${after}</span>
+    <span class="tile-meta muted xs">${esc(catNames)}${t.vendor.official ? ' · <span title="Published by the vendor">official</span>' : ''}</span>
+  </span>
+</li>`;
+}
+
+export function toolGrid(tools, cats) {
+  return `<ul class="tiles" data-tool-list>${join(tools, t => toolTile(t, cats))}</ul>`;
 }
 
 export function sourcesList(sources) {

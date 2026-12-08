@@ -63,8 +63,10 @@ window.redInitTabs = initTabs;
 // tool table filter: free text over name/vendor/package/labels/flags, plus one chip
 const q = document.querySelector('[data-filter-input]');
 if (q) {
-  const table = document.querySelector('table.tools');
-  const rows = $$('tbody tr', table);
+  // home: card grid ([data-tool-list] > li.tile); category pages: table.tools rows
+  const list = document.querySelector('[data-tool-list]');
+  const table = list || document.querySelector('table.tools');
+  const rows = list ? $$(':scope > li', list) : $$('tbody tr', table);
   const empty = document.querySelector('[data-filter-empty]');
   const count = document.querySelector('[data-filter-count]');
   const echo = document.querySelector('[data-filter-q]');
@@ -85,7 +87,7 @@ if (q) {
     if (echo) echo.textContent = q.value.trim() ? `“${q.value.trim()}”` : 'this filter';
     const clr = document.querySelector('[data-filter-clear]');
     if (clr) clr.textContent = q.value.trim() && mode !== 'all' ? 'Clear search and filters' : mode !== 'all' ? 'Clear filters' : 'Clear search';
-    table.querySelector('thead').hidden = shown === 0;
+    const thead = table.querySelector('thead'); if (thead) thead.hidden = shown === 0;
     if (count) count.textContent = `${shown} tool${shown === 1 ? '' : 's'} shown`;
     // chip counts follow the text query, so "Can delete 12" never sits next to 4 visible rows
     for (const b of $$('[data-filter]')) {
@@ -176,4 +178,32 @@ if (ss) {
     const q = ss.querySelector('input').value.trim();
     location.href = q ? `/?q=${encodeURIComponent(q)}#tools` : '/#tools';
   });
+}
+
+// home card sort (select shown only when JS runs): shares ?sort= with the table pages
+const sortSel = document.querySelector('[data-sort-select]');
+const cardList = document.querySelector('[data-tool-list]');
+if (sortSel && cardList) {
+  sortSel.closest('.sortbox').hidden = false;
+  const original = Array.from(cardList.children);
+  const sortCards = (value, save) => {
+    const m = /^(\w+)-(asc|desc)$/.exec(value || '');
+    const items = original.slice();
+    if (m && [...sortSel.options].some(o => o.value === value)) {
+      const prop = 'sort' + m[1][0].toUpperCase() + m[1].slice(1);
+      const dir = m[2] === 'desc' ? -1 : 1;
+      const cmp = m[1] === 'risk' ? (a, b) => a.dataset[prop] - b.dataset[prop] : (a, b) => a.dataset[prop].localeCompare(b.dataset[prop]);
+      items.sort((a, b) => dir * cmp(a, b) || a.dataset.sortName.localeCompare(b.dataset.sortName));
+      sortSel.value = value;
+    } else sortSel.value = '';
+    cardList.append(...items);
+    if (save) {
+      const u = new URL(location.href);
+      sortSel.value ? u.searchParams.set('sort', sortSel.value) : u.searchParams.delete('sort');
+      if (u.href !== location.href) history.replaceState(null, '', u);
+    }
+  };
+  sortSel.addEventListener('change', () => sortCards(sortSel.value, true));
+  const initial = new URLSearchParams(location.search).get('sort');
+  if (initial) sortCards(initial, false);
 }
