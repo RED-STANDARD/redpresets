@@ -43,10 +43,15 @@ test('every incident has its own correction link, and updates render as dated li
   assert.match(incidentsPage(withUpdate).body, /Updated Nov 1, 2026:<\/strong> Added the vendor statement\./);
 });
 
-test('the hero names the newest CVE and links its incident; the CVE id finds the tool', () => {
-  const cve = d.incidents.filter(i => i.slug.startsWith('cve-')).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const id = cve.slug.match(/cve-\d{4}-\d+/)[0].toUpperCase();
+test('the home page links the newest incident that involves a listed tool; the CVE id finds the tool', () => {
+  const live = d.tools.filter(t => t.status !== 'deprecated' && t.status !== 'archived');
+  const latest = [...d.incidents].sort((a, b) => b.date.localeCompare(a.date)).find(i => i.related_tools?.some(s => live.some(t => t.slug === s)));
   const body = home(d).body;
-  assert.ok(body.includes(`href="/incidents/#${cve.slug}"`) && body.includes(id));
-  for (const s of cve.related_tools) assert.ok(searchText(d.tools.find(t => t.slug === s), d.categories).includes(id.toLowerCase()));
+  assert.ok(latest && body.includes(`href="/incidents/#${latest.slug}"`), 'latest incident linked');
+  // a CVE id in the data still finds the tool it names through the filter text
+  const cve = d.incidents.filter(i => i.slug.startsWith('cve-') && i.related_tools?.length).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (cve) {
+    const id = cve.slug.match(/cve-\d{4}-\d+/)[0].toUpperCase();
+    for (const s of cve.related_tools) assert.ok(searchText(d.tools.find(t => t.slug === s), d.categories).includes(id.toLowerCase()));
+  }
 });

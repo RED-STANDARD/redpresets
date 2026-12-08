@@ -488,8 +488,11 @@ body>main{flex:1 0 auto}
   .hero-clear .hero-grid{grid-template-columns:1fr;gap:24px}
 }
 @media (max-width:480px){
-  .label-list li{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
-  .label-list .lbl-text{grid-column:1/-1;font-size:.9rem}
+  .label-card{padding:16px}
+  .label-list{gap:8px}
+  .label-list li{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;padding:9px 10px}
+  .label-list .lbl-text{font-size:.82rem;line-height:1.3}
+  .label-list .lbl-n{font-size:1.2rem}
 }
 
 /* 3 steps */
@@ -499,11 +502,9 @@ body>main{flex:1 0 auto}
 .step-list .n{background:var(--red);color:var(--on-red)}
 .step-list strong{display:block;font-size:1.02rem;line-height:1.3}
 .step-list .muted{display:block;margin-top:3px}
-.step-list li:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:1.1rem;z-index:1;background:var(--bg);padding:0 2px}
 .risk-key{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 @media (max-width:760px){
   .step-list{grid-template-columns:1fr;gap:10px}
-  .step-list li:not(:last-child)::after{display:none}
   .steps{margin-top:20px}
 }
 
@@ -521,7 +522,7 @@ body>main{flex:1 0 auto}
 .cat-links{display:flex;flex-wrap:wrap;gap:6px}
 .cat-links a{display:inline-flex;align-items:center;gap:6px;font-size:.82rem;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--fg);text-decoration:none;background:var(--card)}
 .cat-links a:hover{border-color:var(--red)}
-.cat-links .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.cat-links .cn{color:var(--muted);font-variant-numeric:tabular-nums;font-weight:650}
 
 .tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tile{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 14px;box-shadow:var(--shadow);position:relative;min-width:0}
@@ -535,11 +536,17 @@ body>main{flex:1 0 auto}
 .tile-name{font-weight:750;font-size:1.06rem;letter-spacing:-.01em;line-height:1.3}
 .tile:hover .tile-name{color:var(--red-ink)}
 .tile-desc{color:var(--muted);font-size:.9rem;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tile-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.tile-foot{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .tile-risk{display:inline-flex;align-items:center;flex-wrap:wrap;gap:2px 0}
 .tile-risk .arrow{margin:0 5px}
 .tile-risk .note-after{margin-left:7px}
-.tile-meta{white-space:nowrap}
+.tile-meta{display:block}
+/* risk stripe on top of each card: ink = reads, amber = writes, magenta = can delete */
+.tile{border-top:3px solid var(--line)}
+.tile[data-default=read]{border-top-color:var(--ink)}
+.tile[data-default=write]{border-top-color:var(--amber-line)}
+.tile[data-default=destructive]{border-top-color:var(--danger)}
+.tile[data-default=unknown]{border-top-color:var(--muted)}
 @media (max-width:980px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:600px){.tiles{grid-template-columns:minmax(0,1fr);gap:10px}.tile{padding:14px 16px 12px}}
 

@@ -51,11 +51,8 @@ export function home(d) {
     ['flag:secrets', 'Reads secrets', count(t => t.labels.flags.includes('secrets'))],
     ['flag:hosted', 'Hosted', count(t => t.labels.flags.includes('hosted'))]
   ];
-  const cve = d.incidents.filter(i => /^cve-\d{4}-\d+/.test(i.slug)).sort((a, b) => b.date.localeCompare(a.date))[0];
-  const cveT = cve && tools.find(t => t.slug === cve.related_tools?.[0]);
-  const cveTool = cveT ? cveT.name : (cve?.title.match(/in (\S+)/)?.[1] || 'one server');
-  const cveMv = cveT?.lockdown?.min_version;
-  const cveFixed = cveMv?.reason?.includes(cve?.slug.match(/cve-\d{4}-\d+/i)?.[0].toUpperCase()) ? cveMv.cve_fixed_in || cveMv.version : '';
+  // Newest incident that involves a server we list (not an unlisted package), so the link points at the directory's own subject.
+  const latest = [...incidents].sort((a, b) => b.date.localeCompare(a.date)).find(i => i.related_tools?.some(s => live.some(t => t.slug === s)));
   const dead = tools.filter(isDead).length;
   const labelRow = (cls, text, n) => `<li>${classBadge(cls)}<span class="lbl-text">${text}</span><span class="lbl-n">${n}<span class="sr"> servers</span></span></li>`;
   const body = `
@@ -71,7 +68,7 @@ export function home(d) {
     </div>
   </div>
   <div class="label-card" aria-labelledby="lbl-h">
-    <p class="label-card-h" id="lbl-h">Every server, labeled by what it can do out of the box</p>
+    <p class="label-card-h" id="lbl-h">What each server can do by default</p>
     <ul class="label-list">
       ${labelRow('read', 'Only reads. Nothing to change.', byDefault('read'))}
       ${labelRow('write', 'Can create or change things.', byDefault('write'))}
@@ -117,7 +114,7 @@ export function home(d) {
   </div>
   <div class="tools-meta">
     <p class="filter-count" data-filter-count aria-live="polite">${live.length} tools shown</p>
-    <nav class="cat-links" aria-label="Categories">${categories.map(c => `<a href="/category/${c.slug}/">${esc(c.short || c.name)} <span class="n">${live.filter(t => t.categories.includes(c.slug)).length}</span></a>`).join('')}</nav>
+    <nav class="cat-links" aria-label="Categories">${categories.map(c => `<a href="/category/${c.slug}/">${esc(c.short || c.name)} <span class="cn">${live.filter(t => t.categories.includes(c.slug)).length}</span></a>`).join('')}</nav>
   </div>
   ${toolGrid(live, categories)}
   <div class="empty-state" data-filter-empty hidden><p>No tools match <strong data-filter-q></strong>.</p><p class="small"><button type="button" class="linkish" data-filter-clear>Clear search</button> · <a href="/deprecated/">Check the deprecated list</a> · <a href="mailto:${CORRECTIONS}?subject=${encodeURIComponent('Suggest a server')}">Suggest a server</a></p></div>
@@ -138,7 +135,7 @@ export function home(d) {
     <span class="muted small">${dead} servers their maintainers archived or deprecated, and what to use instead.</span>
   </a>
 </section>
-${cve ? `<p class="wrap small more-cve-link">Latest advisory: <a href="/incidents/#${cve.slug}">${esc(cve.slug.match(/cve-\d{4}-\d+/i)[0].toUpperCase())}, read-only bypass in ${esc(cveTool)}${cveFixed ? `, fixed in ${esc(cveFixed)}` : ''}</a></p>` : ''}`;
+${latest ? `<p class="wrap small more-cve-link">Latest incident on a listed tool: <a href="/incidents/#${latest.slug}">${esc(latest.title)}</a></p>` : ''}`;
   return {
     path: '/', title: `${site.name}: read-only MCP presets for DevOps`, description: site.description, body,
     jsonld: [
